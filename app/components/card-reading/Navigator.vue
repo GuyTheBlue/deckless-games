@@ -1,9 +1,11 @@
 <script setup lang="ts">
 import type { Card, CardMark } from '~/types/game'
+import { markOfCard, pickedQuestionOf } from '~~/layers/trivia/app/utils/card-reading'
 
 // Free navigation across turns: prev/next, a "turn N of M" counter and a jump
 // grid where every card is one tap away. One card = one turn, so the grid has
-// one button per turn; each carries the card's colour and its verdict.
+// one button per turn; each carries the card's colour and the verdict of the
+// ONE question picked off it.
 const props = defineProps<{
   cards: Card[]
   /** Index of the card (= turn) in play. */
@@ -20,12 +22,9 @@ const total = computed(() => props.cards.length)
 const atStart = computed(() => props.currentIndex <= 0)
 const atEnd = computed(() => props.currentIndex >= total.value - 1)
 
-/** A turn/card only reads as correct/wrong once every question on it is marked. */
+/** A turn/card reads as correct/wrong once its picked question is marked. */
 function turnMark(index: number): CardMark {
-  const questions = props.cards[index]?.questions ?? []
-  if (questions.length === 0) return null
-  if (questions.some(question => question.answerState === 'unanswered')) return null
-  return questions.some(question => question.answerState === 'incorrect') ? 'wrong' : 'correct'
+  return markOfCard(props.cards[index])
 }
 
 function buttonClasses(index: number): Record<string, boolean> {
@@ -38,7 +37,9 @@ function buttonClasses(index: number): Record<string, boolean> {
 }
 
 function colorAt(index: number): string {
-  return props.cards[index]?.questions[0]?.question.color || 'var(--color-nes-cyan)'
+  const card = props.cards[index]
+  if (!card) return 'var(--color-nes-cyan)'
+  return pickedQuestionOf(card)?.question.color || card.questions[0]?.question.color || 'var(--color-nes-cyan)'
 }
 
 function labelFor(index: number): string {

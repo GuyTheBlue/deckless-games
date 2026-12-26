@@ -20,8 +20,10 @@ export interface Question {
 }
 
 /**
- * One question sitting on a card: its own face state (revealed or not) and
- * its own verdict. A card holds several of these in card-reading mode.
+ * One question sitting on a card: its own face state (revealed or not) and its
+ * verdict. A card holds several of these in card-reading mode, but only the
+ * card's picked question is ever read, revealed and marked — one mark per
+ * turn. Trivia mode deals one question per card and answers it directly.
  */
 export interface CardQuestion {
   question: Question
@@ -36,6 +38,13 @@ export interface CardQuestion {
 export interface Card {
   id: string
   questions: CardQuestion[]
+  /**
+   * Index of the ONE question the reader picked to play off this card, or
+   * null until they pick. One card = one turn, so only the picked question is
+   * ever read, revealed and marked. Trivia mode (one question per card) pins
+   * this to 0.
+   */
+  pickedQuestionIndex: number | null
 }
 
 /** A player at the table. A single entry is solo mode. */
@@ -60,8 +69,6 @@ export interface GameSession {
   cards: Card[]
   /** Index into `cards` of the card (turn) in play. */
   currentIndex: number
-  /** Index into the current card's questions of the question in play. */
-  currentQuestionIndex: number
   score: number
   status: 'idle' | 'playing' | 'finished'
   /** Everyone at the table; one entry = solo mode. */

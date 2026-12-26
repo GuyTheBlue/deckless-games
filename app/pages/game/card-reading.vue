@@ -1,10 +1,12 @@
 <script setup lang="ts">
 import type { CardReadingConfig } from '~/composables/useCardReading'
 
-// Card-reading game mode: read the question aloud, reveal the answer, mark it
-// correct/wrong. Free navigation — every card stays reachable and every mark
-// stays editable. Setup → play → results, with the session held in useState so
-// a trip back to the menu does not lose the deck.
+// Card-reading game mode — the physical trivia board game model: pick a card
+// (one turn), pick ONE question off it, read it aloud, reveal the answer, mark
+// that question correct/wrong, then move to the next card. One mark per turn.
+// Free navigation — every card stays reachable and every mark stays editable.
+// Setup → play → results, with the session held in useState so a trip back to
+// the menu does not lose the deck.
 const config = useRuntimeConfig()
 
 if (config.public.features.trivia === false) {
@@ -15,7 +17,6 @@ const { questions, filterQuestions } = useQuestions()
 const {
   session,
   card,
-  questionIndex,
   mark,
   total,
   summary,
@@ -29,7 +30,7 @@ const {
   goTo,
   next,
   prev,
-  goToCardQuestion,
+  pick,
   reveal,
   setVerdict,
   finish,
@@ -113,14 +114,13 @@ useSeoMeta({
           :card="card"
           :index="session.currentIndex"
           :total="total"
-          :question-index="questionIndex"
           :mark="mark"
           :reader-name="reader?.name ?? 'You'"
           :answerer-name="answererName"
           @reveal="reveal(true)"
           @hide="reveal(false)"
           @mark="setVerdict"
-          @question="goToCardQuestion"
+          @pick="pick"
         />
 
         <CardReadingNavigator

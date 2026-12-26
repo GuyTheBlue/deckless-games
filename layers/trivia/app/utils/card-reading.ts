@@ -1,15 +1,21 @@
 /**
  * Card-reading engine — pure, dependency-free rules for the read-aloud mode.
  *
- * The model is the physical one: 1 card = X questions, 1 turn = 1 card, so
- * N turns = N cards. A session deals (questions per card) × (turns) questions
- * and groups them into `turns` cards of `questionsPerCard` questions each.
+ * The model is the physical trivia board game: 1 card = X questions, 1 turn =
+ * 1 card, so N turns = N cards. A session deals (questions per card) ×
+ * (turns) questions and groups them into `turns` cards of `questionsPerCard`
+ * questions each.
  *
- * The reader reads each question on the card out loud, reveals the answer,
- * then marks it CORRECT or WRONG. Navigation is free: no wizard, no locked
- * answers — any card (turn) and any question on that card can be visited and
- * any mark changed at any time. With 2+ players the reader role rotates one
- * seat along per turn (per card).
+ * One turn plays ONE question: the reader picks a single question off the
+ * card (`pickQuestion`), reads it out loud, reveals the answer and marks that
+ * question CORRECT or WRONG — one mark per turn/card. The remaining questions
+ * on the card are never played; the table moves on to the next card.
+ *
+ * Navigation is free: no wizard, no locked answers — any card (turn) can be
+ * visited, any question on it can be picked, and the turn's mark changed at
+ * any time. Picking a different question on a card clears the verdict that
+ * was given to the one put back down (a card carries one mark). With 2+
+ * players the reader role rotates one seat along per turn (per card).
  *
  * Nothing in here touches Vue or Nuxt, so it is unit tested directly
  * (tests/unit/card-reading-engine.test.ts). The shared types live in
@@ -58,6 +64,7 @@ export interface PlayerTally {
 }
 
 export interface ScoreSummary {
+  /** Cards (turns) dealt — one mark per card. */
   total: number
   correct: number
   wrong: number
@@ -85,7 +92,7 @@ export function createCardQuestion(question: Question): CardQuestion {
   return { question, revealed: false, answerState: 'unanswered' }
 }
 
-/** The reader's mark for one question on a card. */
+/** The verdict carried by one question (null = unanswered). */
 export function markOfQuestion(question: CardQuestion | undefined): CardMark {
   if (!question) return null
   if (question.answerState === 'correct') return 'correct'
@@ -93,18 +100,28 @@ export function markOfQuestion(question: CardQuestion | undefined): CardMark {
   return null
 }
 
-/** Deck-wide verdict totals across every question on every card. */
+/** The one question the reader picked off a card, or undefined until they pick. */
+export function pickedQuestionOf(card: Card | undefined): CardQuestion | undefined {
+  if (!card || card.pickedQuestionIndex === null) return undefined
+  return card.questions[card.pickedQuestionIndex]
+}
+
+/** The single verdict for a turn: the mark on the card's picked question. */
+export function markOfCard(card: Card | undefined): CardMark {
+  return markOfQuestion(pickedQuestionOf(card))
+}
+
+/** Turn-wide totals: one verdict per card (per turn), never per question. */
 function scoreCards(cards: readonly Card[]): ScoreSummary {
   let correct = 0
   let wrong = 0
   let unanswered = 0
 
   for (const card of cards) {
-    for (const question of card.questions) {
-      if (question.answerState === 'correct') correct++
-      else if (question.answerState === 'incorrect') wrong++
-      else unanswered++
-    }
+    const mark = markOfCard(card)
+    if (mark === 'correct') correct++
+    else if (mark === 'wrong') wrong++
+    else unanswered++
   }
 
   return { total: correct + wrong + unanswered, correct, wrong, unanswered }
@@ -113,7 +130,7 @@ function scoreCards(cards: readonly Card[]): ScoreSummary {
 /**
  * Deal a fresh card-reading session: filter the bank, pick
  * (questions per card) × (turns) distinct questions, cut them into one card
- * per turn, seat the players.
+ * per turn, seat the players. Every card starts with no question picked.
  */
 export function createCardReadingSession(
   bank: readonly Question[],
@@ -133,7 +150,8 @@ export function createCardReadingSession(
     const slice = picked.slice(start, start + perCard)
     cards.push({
       id: `card-${cards.length + 1}`,
-      questions: slice.map(createCardQuestion)
+      questions: slice.map(createCardQuestion),
+      pickedQuestionIndex: null
     })
   }
 
@@ -144,7 +162,6 @@ export function createCardReadingSession(
     finishedAt: null,
     cards,
     currentIndex: 0,
-    currentQuestionIndex: 0,
     score: 0,
     status: cards.length > 0 ? 'playing' : 'finished',
     players,
@@ -175,23 +192,22 @@ export function clampCardIndex(session: GameSession, index: number): number {
   return Math.min(session.cards.length - 1, Math.max(0, Math.trunc(index)))
 }
 
-/** Clamp a question index into the card currently in play. */
-export function clampQuestionIndex(session: GameSession, index: number): number {
-  const size = session.cards[session.currentIndex]?.questions.length ?? 0
+/** Clamp a question index onto a card (0 when the card holds no questions). */
+export function clampPickIndex(card: Card | undefined, index: number): number {
+  const size = card?.questions.length ?? 0
   if (size === 0) return 0
   if (typeof index !== 'number' || !Number.isFinite(index)) return 0
   return Math.min(size - 1, Math.max(0, Math.trunc(index)))
 }
 
-/** Keep `revealed` mirroring the question in play — one source of truth per question. */
+/** Keep `revealed` mirroring the picked question on the card in play. */
 function withCurrent(session: GameSession): GameSession {
-  const question = session.cards[session.currentIndex]?.questions[session.currentQuestionIndex]
-  return { ...session, revealed: question?.revealed ?? false }
+  return { ...session, revealed: pickedQuestionOf(session.cards[session.currentIndex])?.revealed ?? false }
 }
 
-/** Jump straight to any card (turn); lands on its first question. Free navigation. */
+/** Jump straight to any card (turn). Each card keeps its own pick. Free navigation. */
 export function goToCard(session: GameSession, index: number): GameSession {
-  return withCurrent({ ...session, currentIndex: clampCardIndex(session, index), currentQuestionIndex: 0 })
+  return withCurrent({ ...session, currentIndex: clampCardIndex(session, index) })
 }
 
 export function nextCard(session: GameSession): GameSession {
@@ -202,43 +218,57 @@ export function prevCard(session: GameSession): GameSession {
   return goToCard(session, session.currentIndex - 1)
 }
 
-/** Jump to any question on the card in play. Free navigation, never finishes. */
-export function goToQuestion(session: GameSession, index: number): GameSession {
-  return withCurrent({ ...session, currentQuestionIndex: clampQuestionIndex(session, index) })
+/**
+ * Pick the ONE question to play off the card in play. Clamps out-of-range
+ * indexes. Picking the question that is already picked changes nothing;
+ * picking a different one clears the verdict given to the question put back
+ * down, because a card carries exactly one mark per turn.
+ */
+export function pickQuestion(session: GameSession, index: number): GameSession {
+  const card = session.cards[session.currentIndex]
+  if (!card || card.questions.length === 0) return session
+
+  const at = clampPickIndex(card, index)
+  if (!card.questions[at]) return session
+  if (card.pickedQuestionIndex === at) return session
+
+  const questions = card.questions.map((q, qi) => {
+    if (qi === at || q.answerState === 'unanswered') return q
+    return { ...q, answerState: 'unanswered' as const }
+  })
+
+  const cards = session.cards.map((c, i) => (i === session.currentIndex
+    ? { ...c, pickedQuestionIndex: at, questions }
+    : c))
+
+  return withCurrent({ ...session, cards, score: scoreCards(cards).correct })
 }
 
-export function nextQuestion(session: GameSession): GameSession {
-  return goToQuestion(session, session.currentQuestionIndex + 1)
-}
-
-export function prevQuestion(session: GameSession): GameSession {
-  return goToQuestion(session, session.currentQuestionIndex - 1)
-}
-
-/** Flip one question's answer face-up or face-down (default: the one in play). */
+/**
+ * Flip the picked question's answer face-up or face-down (default: the card
+ * in play). No pick yet = nothing to flip.
+ */
 export function setRevealed(
   session: GameSession,
   revealed: boolean,
-  cardIndex: number = session.currentIndex,
-  questionIndex: number = session.currentQuestionIndex
+  cardIndex?: number
 ): GameSession {
-  const at = clampCardIndex(session, cardIndex)
+  const at = cardIndex === undefined ? session.currentIndex : clampCardIndex(session, cardIndex)
   const card = session.cards[at]
-  if (!card) return session
-
-  const qAt = clampInt(questionIndex, 0, Math.max(0, card.questions.length - 1))
-  if (!card.questions[qAt]) return session
+  const pickedIndex = card?.pickedQuestionIndex
+  if (!card || pickedIndex === null || pickedIndex === undefined) return session
+  if (!card.questions[pickedIndex]) return session
 
   const cards = session.cards.map((c, i) => (i === at
-    ? { ...c, questions: c.questions.map((q, qi) => (qi === qAt ? { ...q, revealed } : q)) }
+    ? { ...c, questions: c.questions.map((q, qi) => (qi === pickedIndex ? { ...q, revealed } : q)) }
     : c))
 
   return withCurrent({ ...session, cards })
 }
 
-/** Reveal (or hide) the answer of the question in play. */
+/** Reveal (or hide) the picked question's answer on the card in play. */
 export function revealAnswer(session: GameSession, revealed = true): GameSession {
-  return setRevealed(session, revealed, session.currentIndex, session.currentQuestionIndex)
+  return setRevealed(session, revealed, session.currentIndex)
 }
 
 function applyMark(question: CardQuestion, mark: CardMark): CardQuestion {
@@ -255,31 +285,34 @@ function applyMark(question: CardQuestion, mark: CardMark): CardQuestion {
 }
 
 /**
- * Set the verdict on one question (default: the question in play). Passing
- * null clears it back to unanswered. Always editable.
+ * Set the turn's verdict: one mark per card, stamped on the picked question
+ * (default: the card in play). Passing null clears it back to unanswered. A
+ * card with no question picked has nothing to mark, so it is left alone.
+ * Always editable.
  */
 export function setMark(
   session: GameSession,
   mark: CardMark,
-  cardIndex?: number,
-  questionIndex?: number
+  cardIndex?: number
 ): GameSession {
   const at = cardIndex === undefined ? session.currentIndex : clampCardIndex(session, cardIndex)
   const card = session.cards[at]
-  if (!card) return session
-
-  const qWanted = questionIndex === undefined
-    ? (at === session.currentIndex ? session.currentQuestionIndex : 0)
-    : questionIndex
-  const qAt = clampInt(qWanted, 0, Math.max(0, card.questions.length - 1))
-  if (!card.questions[qAt]) return session
+  const pickedIndex = card?.pickedQuestionIndex
+  if (!card || pickedIndex === null || pickedIndex === undefined) return session
+  if (!card.questions[pickedIndex]) return session
 
   const cards = session.cards.map((c, i) => (i === at
-    ? { ...c, questions: c.questions.map((q, qi) => (qi === qAt ? applyMark(q, mark) : q)) }
+    ? {
+        ...c,
+        questions: c.questions.map((q, qi) => {
+          if (qi === pickedIndex) return applyMark(q, mark)
+          // One mark per card: any stray verdict on another question is wiped.
+          return q.answerState === 'unanswered' ? q : { ...q, answerState: 'unanswered' as const }
+        })
+      }
     : c))
 
-  const score = scoreCards(cards).correct
-  return withCurrent({ ...session, cards, score })
+  return withCurrent({ ...session, cards, score: scoreCards(cards).correct })
 }
 
 /**
@@ -306,7 +339,7 @@ export function readerFor(session: GameSession, cardIndex: number = session.curr
 }
 
 /**
- * The player whose answers are being marked on a card (turn).
+ * The player whose answer is being marked on a card (turn).
  * - solo: the only player
  * - rotate: the seat after the reader
  * - stay: the other seats take turns, in order
@@ -325,12 +358,12 @@ export function answererFor(session: GameSession, cardIndex: number = session.cu
   return others[((Math.trunc(cardIndex) % others.length) + others.length) % others.length]
 }
 
-/** Deck-wide verdict totals over every question on every card. */
+/** Turn-wide tally: one verdict per card, counted once. */
 export function scoreSummary(session: GameSession): ScoreSummary {
   return scoreCards(session.cards)
 }
 
-/** Correct/wrong per player across all turns, attributed through `answererFor`. */
+/** Correct/wrong per player across all turns — at most one mark per turn. */
 export function playerTallies(session: GameSession): PlayerTally[] {
   const tallies: PlayerTally[] = session.players.map(player => ({
     playerId: player.id,
@@ -348,20 +381,18 @@ export function playerTallies(session: GameSession): PlayerTally[] {
     const row = tallies.find(tally => tally.playerId === answerer.id)
     if (!row) return
 
-    for (const question of card.questions) {
-      if (question.answerState === 'correct') row.correct++
-      else if (question.answerState === 'incorrect') row.wrong++
-    }
+    const mark = markOfCard(card)
+    if (mark === 'correct') row.correct++
+    else if (mark === 'wrong') row.wrong++
   })
 
   return tallies
 }
 
-/** True when every question on every card has a verdict. */
+/** True when every card (turn) in the deck carries its one verdict. */
 export function isDeckComplete(session: GameSession): boolean {
-  const questions = session.cards.flatMap(card => card.questions)
-  if (questions.length === 0) return false
-  return questions.every(question => question.answerState !== 'unanswered')
+  if (session.cards.length === 0) return false
+  return session.cards.every(card => markOfCard(card) !== null)
 }
 
 /** Close the session out (free navigation means this is a player action). */
