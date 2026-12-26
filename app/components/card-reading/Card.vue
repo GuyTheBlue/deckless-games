@@ -1,19 +1,18 @@
 <script setup lang="ts">
 import type { Card, CardMark, CardQuestion } from '~/types/game'
 
-// One card in play — one card = one turn, and a card holds X questions. The
-// reader reads the current question aloud, reveals the answer, marks it
-// CORRECT or WRONG, then steps through the rest of the card. Marks are always
-// editable — tapping the active mark clears it.
+// One card in play — one card = one turn. A card holds X colour-coded
+// questions; the reader picks ONE of them off the card (tap a dot), reads it
+// aloud, reveals the answer and marks it CORRECT or WRONG. That single mark is
+// the turn's verdict, then the table moves on to the next card. Marks are
+// always editable — tapping the active mark clears it.
 const props = defineProps<{
   card: Card
   /** 0-based position of this card (= turn) in the deck. */
   index: number
   /** Cards dealt — the same number as turns. */
   total: number
-  /** 0-based position of the question in play inside the card. */
-  questionIndex: number
-  /** Verdict for the question in play. */
+  /** The turn's verdict: the mark on the picked question. */
   mark: CardMark
   readerName: string
   /** Who is answering (null in solo mode — the reader is also the answerer). */
@@ -24,109 +23,129 @@ const emit = defineEmits<{
   reveal: []
   hide: []
   mark: [mark: CardMark]
-  question: [index: number]
+  pick: [index: number]
 }>()
 
 const questions = computed(() => props.card.questions)
-const current = computed<CardQuestion | undefined>(() => questions.value[props.questionIndex])
+const pickedIndex = computed(() => props.card.pickedQuestionIndex)
+const current = computed<CardQuestion | undefined>(() => (
+  pickedIndex.value === null ? undefined : questions.value[pickedIndex.value]
+))
 const question = computed(() => current.value?.question)
 const revealed = computed(() => current.value?.revealed ?? false)
+const cardColor = computed(() => question.value?.color || 'var(--color-nes-cyan)')
 
 function toggle(value: Exclude<CardMark, null>) {
   emit('mark', props.mark === value ? null : value)
 }
 
-function questionStateClass(entry: CardQuestion, index: number): Record<string, boolean> {
+function questionStateClass(_entry: CardQuestion, index: number): Record<string, boolean> {
+  const picked = index === pickedIndex.value
   return {
-    'gg-rcard__q--current': index === props.questionIndex,
-    'gg-rcard__q--correct': entry.answerState === 'correct',
-    'gg-rcard__q--wrong': entry.answerState === 'incorrect'
+    'gg-rcard__q--picked': picked,
+    'gg-rcard__q--correct': picked && props.mark === 'correct',
+    'gg-rcard__q--wrong': picked && props.mark === 'wrong'
   }
+}
+
+function questionColor(entry: CardQuestion): string {
+  return entry.question.color || 'var(--color-nes-cyan)'
 }
 </script>
 
 <template>
-  <article v-if="question" class="gg-rcard" :style="{ '--q-color': question.color || 'var(--color-nes-cyan)' }">
+  <article v-if="questions.length" class="gg-rcard" :style="{ '--q-color': cardColor }">
     <UiPixelPanel accent="yellow" class="gg-rcard__panel">
       <span class="gg-rcard__stripe" aria-hidden="true" />
 
       <header class="gg-rcard__meta">
-        <span class="gg-rcard__badge font-pixel">{{ question.difficulty }}</span>
-        <span class="gg-rcard__dot" aria-hidden="true" />
-        <span class="gg-rcard__counter font-pixel">Q{{ questionIndex + 1 }} / {{ questions.length }}</span>
+        <span v-if="question" class="gg-rcard__badge font-pixel">{{ question.difficulty }}</span>
+        <span v-else class="gg-rcard__badge font-pixel">PICK ONE</span>
+        <span class="gg-rcard__counter font-pixel">
+          <template v-if="pickedIndex !== null">Q{{ pickedIndex + 1 }} / {{ questions.length }}</template>
+          <template v-else>{{ questions.length }} QUESTION{{ questions.length === 1 ? '' : 'S' }}</template>
+        </span>
         <span class="gg-rcard__turn-tag font-pixel">TURN {{ index + 1 }} / {{ total }}</span>
       </header>
 
-      <ul class="gg-rcard__qs" role="group" aria-label="Questions on this card">
+      <ul class="gg-rcard__qs" role="group" aria-label="Pick one question off this card">
         <li v-for="(entry, qIndex) in questions" :key="entry.question.id">
           <button
             type="button"
             class="gg-rcard__q font-pixel"
             :class="questionStateClass(entry, qIndex)"
-            :aria-label="`Question ${qIndex + 1} on this card`"
-            :aria-current="qIndex === questionIndex ? 'true' : undefined"
-            @click="emit('question', qIndex)"
+            :style="{ '--q-color': questionColor(entry) }"
+            :aria-label="`Pick question ${qIndex + 1} on this card`"
+            :aria-pressed="qIndex === pickedIndex"
+            :aria-current="qIndex === pickedIndex ? 'true' : undefined"
+            @click="emit('pick', qIndex)"
           >
             {{ qIndex + 1 }}
           </button>
         </li>
       </ul>
 
-      <p class="gg-rcard__question">
-        {{ question.question }}
-      </p>
+      <template v-if="question">
+        <p class="gg-rcard__question">
+          {{ question.question }}
+        </p>
 
-      <p class="gg-rcard__turn font-pixel">
-        READER: {{ readerName }}<template v-if="answererName"> · ANSWERING: {{ answererName }}</template>
-      </p>
+        <p class="gg-rcard__turn font-pixel">
+          READER: {{ readerName }}<template v-if="answererName"> · ANSWERING: {{ answererName }}</template>
+        </p>
 
-      <div v-if="!revealed" class="gg-rcard__actions">
-        <button
-          type="button"
-          class="gg-rcard__btn gg-rcard__btn--reveal font-pixel"
-          @click="emit('reveal')"
-        >
-          REVEAL ANSWER
-        </button>
-      </div>
-
-      <div v-else class="gg-rcard__answer">
-        <div class="gg-rcard__answer-box">
-          <p class="gg-rcard__answer-label font-pixel">
-            ANSWER
-          </p>
-          <p class="gg-rcard__answer-text font-pixel">
-            {{ question.answer }}
-          </p>
-        </div>
-
-        <div class="gg-rcard__marks" role="group" aria-label="Mark the answer">
+        <div v-if="!revealed" class="gg-rcard__actions">
           <button
             type="button"
-            class="gg-rcard__btn gg-rcard__btn--correct font-pixel"
-            :class="{ 'gg-rcard__btn--on': mark === 'correct' }"
-            :aria-pressed="mark === 'correct'"
-            data-mark="correct"
-            @click="toggle('correct')"
+            class="gg-rcard__btn gg-rcard__btn--reveal font-pixel"
+            @click="emit('reveal')"
           >
-            CORRECT
-          </button>
-          <button
-            type="button"
-            class="gg-rcard__btn gg-rcard__btn--wrong font-pixel"
-            :class="{ 'gg-rcard__btn--on': mark === 'wrong' }"
-            :aria-pressed="mark === 'wrong'"
-            data-mark="wrong"
-            @click="toggle('wrong')"
-          >
-            WRONG
+            REVEAL ANSWER
           </button>
         </div>
 
-        <button type="button" class="gg-rcard__hide font-pixel" @click="emit('hide')">
-          HIDE ANSWER
-        </button>
-      </div>
+        <div v-else class="gg-rcard__answer">
+          <div class="gg-rcard__answer-box">
+            <p class="gg-rcard__answer-label font-pixel">
+              ANSWER
+            </p>
+            <p class="gg-rcard__answer-text font-pixel">
+              {{ question.answer }}
+            </p>
+          </div>
+
+          <div class="gg-rcard__marks" role="group" aria-label="Mark the answer">
+            <button
+              type="button"
+              class="gg-rcard__btn gg-rcard__btn--correct font-pixel"
+              :class="{ 'gg-rcard__btn--on': mark === 'correct' }"
+              :aria-pressed="mark === 'correct'"
+              data-mark="correct"
+              @click="toggle('correct')"
+            >
+              CORRECT
+            </button>
+            <button
+              type="button"
+              class="gg-rcard__btn gg-rcard__btn--wrong font-pixel"
+              :class="{ 'gg-rcard__btn--on': mark === 'wrong' }"
+              :aria-pressed="mark === 'wrong'"
+              data-mark="wrong"
+              @click="toggle('wrong')"
+            >
+              WRONG
+            </button>
+          </div>
+
+          <button type="button" class="gg-rcard__hide font-pixel" @click="emit('hide')">
+            HIDE ANSWER
+          </button>
+        </div>
+      </template>
+
+      <p v-else class="gg-rcard__empty font-pixel">
+        ONE QUESTION PER TURN — TAP A DOT TO PICK THE ONE YOU READ.
+      </p>
     </UiPixelPanel>
   </article>
 </template>
@@ -170,13 +189,6 @@ function questionStateClass(entry: CardQuestion, index: number): Record<string, 
   background: var(--color-nes-cyan);
 }
 
-.gg-rcard__dot {
-  width: 14px;
-  height: 14px;
-  border: 2px solid var(--color-nes-black);
-  background: var(--q-color);
-}
-
 .gg-rcard__counter {
   margin-left: auto;
   font-size: 8px;
@@ -194,25 +206,32 @@ function questionStateClass(entry: CardQuestion, index: number): Record<string, 
 .gg-rcard__qs {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.4rem;
+  gap: 0.5rem;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
+/* One colour-coded dot per question on the card; the number labels it. */
 .gg-rcard__q {
-  min-width: 36px;
-  min-height: 36px;
-  font-size: 8px;
+  min-width: 42px;
+  min-height: 42px;
+  font-size: 9px;
   color: var(--color-nes-white);
   background: var(--color-nes-black);
-  border: 2px solid var(--color-nes-cyan);
+  border: 3px solid var(--q-color);
   cursor: pointer;
 }
 
-.gg-rcard__q--current {
+.gg-rcard__q:hover,
+.gg-rcard__q:focus-visible {
+  outline: 2px solid var(--color-nes-white);
+  outline-offset: 1px;
+}
+
+.gg-rcard__q--picked {
   color: var(--color-nes-black);
-  background: var(--color-nes-white);
+  background: var(--q-color);
   border-color: var(--color-nes-white);
 }
 
@@ -226,6 +245,7 @@ function questionStateClass(entry: CardQuestion, index: number): Record<string, 
   text-decoration: line-through;
   opacity: 0.6;
   border-style: dashed;
+  border-color: var(--color-nes-white);
 }
 
 .gg-rcard__question {
@@ -233,6 +253,13 @@ function questionStateClass(entry: CardQuestion, index: number): Record<string, 
   line-height: 1.75;
   color: var(--color-nes-white);
   text-shadow: 2px 2px 0 var(--color-nes-black);
+}
+
+.gg-rcard__empty {
+  font-size: 8px;
+  line-height: 1.8;
+  letter-spacing: 0.1em;
+  color: var(--color-nes-cyan);
 }
 
 .gg-rcard__turn {
