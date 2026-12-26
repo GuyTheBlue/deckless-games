@@ -19,10 +19,13 @@ app/
   app.vue                     UApp + NuxtLayout shell
   pages/index.vue             landing (retro title + game menu)
   pages/game/[id].vue         play page (reads the games registry)
+  pages/game/card-reading.vue read-aloud mode: setup → play → results
   components/landing/         HeroTitle, GameMenu
   components/game/            GameCard, QuestionPrompt, AnswerList, ScoreBoard
+  components/card-reading/    Setup, Card, Navigator, Scoreboard (read-aloud mode)
   components/ui/              PixelPanel (pixel-art border primitive)
   composables/useGame.ts      reactive session wrapper
+  composables/useCardReading.ts  read-aloud session wrapper (free nav, marks)
   composables/useQuestions.ts question bank access
   layouts/default.vue         nav + CRT scanline shell
   plugins/pocketbase.client.ts  $pb PocketBase client
@@ -46,15 +49,15 @@ from `LAYER_FLAGS`:
 | Flag env | Layer | Holds |
 |---|---|---|
 | `GUY_GAMES_LAYER_CORE` | `layers/core` | NavBar, auth stub |
-| `GUY_GAMES_LAYER_TRIVIA` | `layers/trivia` | trivia rules engine |
+| `GUY_GAMES_LAYER_TRIVIA` | `layers/trivia` | trivia rules engine + card-reading engine |
 
 ```bash
 GUY_GAMES_LAYER_TRIVIA=false pnpm build   # builds without the trivia engine
 ```
 
 The flag is also copied into `runtimeConfig.public.features`, so the landing menu
-hides the Friends Trivia card and `/game/friends-trivia` 404s when the layer is
-off. A layer's `~` alias points at the LAYER's srcDir — cross-layer imports go
+hides both Friends Trivia menu cards and `/game/friends-trivia` + `/game/card-reading`
+404 when the layer is off. A layer's `~` alias points at the LAYER's srcDir — cross-layer imports go
 by relative path.
 
 ## Skins
