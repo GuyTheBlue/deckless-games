@@ -1,0 +1,184 @@
+<script setup lang="ts">
+import { findGame } from '~/utils/games'
+
+// Play page. The route id picks the game from the registry; everything below
+// the shell is the trivia layer's engine wrapped by useGame().
+const route = useRoute()
+const config = useRuntimeConfig()
+const gameId = String(route.params.id ?? '')
+const game = findGame(gameId, config.public.features)
+
+if (!game) {
+  throw createError({ statusCode: 404, statusMessage: 'Game not found', fatal: true })
+}
+
+const CARDS_PER_GAME = 10
+
+const { session, card, progress, isPlaying, isFinished, start, answer, reveal, next } = useGame(gameId)
+const selected = ref<string | null>(null)
+
+onMounted(() => {
+  if (!session.value) start({ count: CARDS_PER_GAME })
+})
+
+function onAnswer(choice: string | null) {
+  if (choice !== null) selected.value = choice
+  answer(choice)
+}
+
+function onNext() {
+  selected.value = null
+  next()
+}
+
+function playAgain() {
+  selected.value = null
+  start({ count: CARDS_PER_GAME })
+}
+
+const isLastCard = computed(() => progress.value.total > 0 && progress.value.total - progress.value.answered <= 1)
+
+useSeoMeta({
+  title: () => `${game.title} — Guy's Games`
+})
+</script>
+
+<template>
+  <div class="gg-play">
+    <h1 class="gg-play__title font-pixel">
+      {{ game.title }}
+    </h1>
+
+    <UiPixelPanel v-if="!session" accent="cyan" class="gg-play__panel">
+      <p class="gg-play__loading font-pixel gg-blink">LOADING...</p>
+    </UiPixelPanel>
+
+    <template v-else>
+      <GameScoreBoard
+        :score="progress.score"
+        :answered="progress.answered"
+        :total="progress.total"
+        :index="session.currentIndex"
+      />
+
+      <GameCard
+        v-if="isPlaying && card"
+        :card="card"
+        :selected="selected"
+        @reveal="reveal"
+        @answer="onAnswer"
+      />
+
+      <div v-if="isPlaying && card?.revealed" class="gg-play__next">
+        <button type="button" class="gg-play__btn font-pixel" @click="onNext">
+          {{ isLastCard ? 'FINISH' : 'NEXT CARD' }}
+        </button>
+      </div>
+
+      <UiPixelPanel v-if="isFinished" accent="yellow" class="gg-play__panel gg-play__panel--over">
+        <h2 class="gg-play__over-title font-pixel">GAME OVER</h2>
+        <p class="gg-play__score font-pixel">
+          {{ progress.score }} / {{ progress.total }}
+        </p>
+        <div class="gg-play__actions">
+          <button type="button" class="gg-play__btn font-pixel" @click="playAgain">
+            PLAY AGAIN
+          </button>
+          <NuxtLink to="/" class="gg-play__btn gg-play__btn--ghost font-pixel">
+            BACK TO MENU
+          </NuxtLink>
+        </div>
+      </UiPixelPanel>
+    </template>
+  </div>
+</template>
+
+<style scoped>
+.gg-play {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  padding: 1.25rem 1rem 2.5rem;
+  width: 100%;
+  max-width: 40rem;
+  margin: 0 auto;
+}
+
+.gg-play__title {
+  font-size: clamp(0.9rem, 4.5vw, 1.4rem);
+  text-align: center;
+  color: var(--color-nes-yellow);
+  text-shadow: 3px 3px 0 var(--color-nes-black);
+  text-transform: uppercase;
+  line-height: 1.4;
+}
+
+.gg-play__panel {
+  padding: 1.5rem 1.25rem;
+  text-align: center;
+}
+
+.gg-play__loading {
+  font-size: 10px;
+  color: var(--color-nes-cyan);
+  letter-spacing: 0.15em;
+}
+
+.gg-play__next {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.gg-play__btn {
+  display: inline-block;
+  font-size: 10px;
+  letter-spacing: 0.1em;
+  text-decoration: none;
+  padding: 0.75rem 1rem;
+  color: var(--color-nes-black);
+  background: var(--color-nes-cyan);
+  border: 3px solid var(--color-nes-black);
+  box-shadow: 4px 4px 0 0 var(--color-nes-yellow);
+  cursor: pointer;
+}
+
+.gg-play__btn:hover,
+.gg-play__btn:focus-visible {
+  transform: translate(-2px, -2px);
+  box-shadow: 6px 6px 0 0 var(--color-nes-yellow);
+  outline: none;
+}
+
+.gg-play__btn--ghost {
+  background: transparent;
+  color: var(--color-nes-white);
+  border-color: var(--color-nes-cyan);
+  box-shadow: 4px 4px 0 0 rgba(53, 224, 255, 0.25);
+}
+
+.gg-play__over-title {
+  font-size: 1rem;
+  color: var(--color-nes-yellow);
+  letter-spacing: 0.15em;
+}
+
+.gg-play__score {
+  margin: 1rem 0 1.5rem;
+  font-size: 1.5rem;
+  color: var(--color-nes-cyan);
+}
+
+.gg-play__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  justify-content: center;
+}
+
+@media (min-width: 768px) {
+  .gg-play {
+    padding: 2.5rem 2rem 3rem;
+    max-width: 44rem;
+  }
+}
+</style>

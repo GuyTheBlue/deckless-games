@@ -1,0 +1,34 @@
+# Nuxt dev/build outputs
+.output
+.data
+.nuxt
+.nitro
+.cache
+dist
+
+# ESLint
+.eslintcache
+
+# Node dependencies
+node_modules
+
+# Logs
+logs
+*.log
+
+# Misc
+.DS_Store
+.fleet
+.idea
+
+# Local env files
+.env
+.env.*
+!.env.example
+
+# Local PocketBase data (the binary + DATA, not migrations)
+pocketbase/*
+!pocketbase/pb_migrations/
+!pocketbase/pb_migrations/*
+!pocketbase/pb_hooks/
+!pocketbase/pb_hooks/*

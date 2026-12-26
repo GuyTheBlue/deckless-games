@@ -1,0 +1,131 @@
+/**
+ * Trivia engine — pure, dependency-free game logic for the Friends trivia game.
+ *
+ * Lives in layers/trivia so the whole game feature (rules + registry entry) can
+ * be switched off from nuxt.config (GUY_GAMES_LAYER_TRIVIA=false) without
+ * touching the app shell. Nothing in here touches Vue or Nuxt, so it is unit
+ * tested directly (tests/unit/trivia-engine.test.ts).
+ */
+// Relative on purpose: `~` inside a layer resolves to the LAYER's srcDir, not
+// the root app's. app/types/game.ts is the single home for the shared types.
+import type { Card, GameSession, Question, QuestionFilter } from '../../../../app/types/game'
+
+/** Fisher-Yates shuffle that never mutates the input array. */
+export function shuffle<T>(items: readonly T[], rng: () => number = Math.random): T[] {
+  const out = [...items]
+  for (let i = out.length - 1; i > 0; i--) {
+    const j = Math.floor(rng() * (i + 1))
+    const a = out[i] as T
+    const b = out[j] as T
+    out[i] = b
+    out[j] = a
+  }
+  return out
+}
+
+/** Filter the bank by difficulty, type and tags ('all' / empty means no filter). */
+export function filterQuestions(questions: readonly Question[], filter: QuestionFilter = {}): Question[] {
+  const wantDifficulty = filter.difficulty && filter.difficulty !== 'all' ? filter.difficulty : null
+  const wantType = filter.type && filter.type !== 'all' ? filter.type : null
+  const wantTags = filter.tags?.length ? filter.tags : null
+
+  return questions.filter((q) => {
+    if (wantDifficulty && q.difficulty !== wantDifficulty) return false
+    if (wantType && q.type !== wantType) return false
+    if (wantTags && !wantTags.every(tag => q.tags.includes(tag))) return false
+    return true
+  })
+}
+
+/** Pick up to `count` questions at random (shuffled, no repeats). */
+export function pickQuestions(
+  questions: readonly Question[],
+  count: number,
+  rng: () => number = Math.random
+): Question[] {
+  if (count <= 0) return []
+  return shuffle(questions, rng).slice(0, count)
+}
+
+/** A card starts face-down with its question hidden. */
+export function createCard(question: Question): Card {
+  return { id: question.id, question, revealed: false, answerState: 'unanswered' }
+}
+
+/** Open a fresh session with the dealt questions. */
+export function createSession(
+  gameId: string,
+  questions: readonly Question[],
+  now: Date = new Date()
+): GameSession {
+  return {
+    id: `session-${now.getTime()}-${Math.floor(Math.random() * 1e6).toString(36)}`,
+    gameId,
+    startedAt: now.toISOString(),
+    finishedAt: null,
+    cards: questions.map(createCard),
+    currentIndex: 0,
+    score: 0,
+    status: questions.length > 0 ? 'playing' : 'finished'
+  }
+}
+
+/** Is this choice the right answer? Case/whitespace tolerant for typed answers. */
+export function isCorrectAnswer(question: Question, choice: string): boolean {
+  return normalise(question.answer) === normalise(choice)
+}
+
+function normalise(value: string): string {
+  return value.trim().toLowerCase().replace(/[.!?]+$/, '')
+}
+
+/** The card currently in play, or undefined when the session is over. */
+export function currentCard(session: GameSession): Card | undefined {
+  return session.cards[session.currentIndex]
+}
+
+/**
+ * Score the current card. Returns a NEW session (no mutation) so callers can
+ * keep the previous state around. Reveals the answer either way.
+ */
+export function answerCurrentCard(session: GameSession, choice: string | null): GameSession {
+  const card = currentCard(session)
+  if (!card) return session
+
+  const correct = choice !== null && isCorrectAnswer(card.question, choice)
+  const alreadyScored = card.answerState === 'correct'
+  const answerState = correct
+    ? 'correct' as const
+    : card.answerState === 'unanswered' ? 'incorrect' as const : card.answerState
+
+  const cards = session.cards.map((c, index) =>
+    index === session.currentIndex ? { ...c, revealed: true, answerState } : c
+  )
+
+  return { ...session, cards, score: session.score + (correct && !alreadyScored ? 1 : 0) }
+}
+
+/** Flip the current card face-up without scoring (read-aloud / card game mode). */
+export function revealCurrentCard(session: GameSession): GameSession {
+  const card = currentCard(session)
+  if (!card) return session
+  const cards = session.cards.map((c, index) =>
+    index === session.currentIndex ? { ...c, revealed: true } : c
+  )
+  return { ...session, cards }
+}
+
+/** Move to the next card; past the last one the session finishes. */
+export function advanceSession(session: GameSession, now: Date = new Date()): GameSession {
+  const next = session.currentIndex + 1
+  if (next >= session.cards.length) {
+    return { ...session, currentIndex: session.cards.length, status: 'finished', finishedAt: now.toISOString() }
+  }
+  return { ...session, currentIndex: next }
+}
+
+/** Answered-correctly count vs cards played. */
+export function sessionProgress(session: GameSession): { answered: number, total: number, score: number } {
+  const answered = session.cards.filter(c => c.answerState !== 'unanswered').length
+  return { answered, total: session.cards.length, score: session.score }
+}

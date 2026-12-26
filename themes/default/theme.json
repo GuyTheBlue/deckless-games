@@ -1,0 +1,12 @@
+{
+  "name": "Guy's Games",
+  "short_name": "Guy's Games",
+  "description": "Retro 8-bit games by Gsquared Productions.",
+  "background_color": "#0b0b1a",
+  "theme_color": "#0b0b1a",
+  "start_url": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "icon_base": "/icons",
+  "icon_scale": 1.0
+}

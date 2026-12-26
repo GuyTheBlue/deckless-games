@@ -1,0 +1,67 @@
+import { beforeAll, describe, expect, it } from 'vitest'
+
+/**
+ * E2E tier — hits a RUNNING server (dev or preview) over HTTP.
+ * Start one first:
+ *   pnpm build && PORT=3000 node .output/server/index.mjs &
+ * Base URL: E2E_BASE_URL (default http://127.0.0.1:3000).
+ */
+const BASE_URL = process.env.E2E_BASE_URL ?? 'http://127.0.0.1:3000'
+
+let serverUp = false
+
+beforeAll(async () => {
+  try {
+    const res = await fetch(BASE_URL, { signal: AbortSignal.timeout(5000) })
+    serverUp = res.ok
+  }
+  catch {
+    serverUp = false
+  }
+  if (!serverUp) {
+    console.warn(`[e2e] no server answering at ${BASE_URL} — start one (pnpm dev, or pnpm build + node .output/server/index.mjs). Skipping.`)
+  }
+})
+
+describe('landing page', () => {
+  it('serves the retro landing page', async (ctx) => {
+    if (!serverUp) return ctx.skip()
+
+    const res = await fetch(`${BASE_URL}/`)
+    const html = await res.text()
+
+    expect(res.status).toBe(200)
+    expect(html).toContain('GUY')
+    expect(html).toContain('Gsquared Productions')
+    expect(html).toContain('Friends Trivia')
+    expect(html).toContain('/game/friends-trivia')
+    // The menu and hero must actually RENDER, not resolve to empty placeholders
+    // (Nuxt prefixes component names by directory — a misnamed tag renders nothing).
+    expect(html).toContain('SELECT GAME')
+    expect(html).toContain('PRESS START')
+  })
+
+  it('links a web app manifest and theme colour', async (ctx) => {
+    if (!serverUp) return ctx.skip()
+
+    const html = await (await fetch(`${BASE_URL}/`)).text()
+
+    expect(html).toMatch(/<link[^>]+rel="manifest"/)
+    expect(html).toContain('theme-color')
+  })
+
+  it('serves the trivia play page', async (ctx) => {
+    if (!serverUp) return ctx.skip()
+
+    const res = await fetch(`${BASE_URL}/game/friends-trivia`)
+    expect(res.status).toBe(200)
+    expect(await res.text()).toContain('Friends Trivia')
+  })
+
+  it('404s an unknown game', async (ctx) => {
+    if (!serverUp) return ctx.skip()
+
+    const res = await fetch(`${BASE_URL}/game/does-not-exist`)
+    expect(res.status).toBe(404)
+  })
+})

@@ -1,0 +1,82 @@
+# Guy's Games
+
+Retro 8-bit game platform by **Gsquared Productions**. Nuxt 4 PWA — mobile-first,
+desktop gets the board-game layout.
+
+Stack: Nuxt 4 · Nuxt UI 4 · Tailwind CSS 4 · `@vite-pwa/nuxt` · PocketBase JS SDK · TypeScript · Vitest.
+
+## Run it
+
+```bash
+pnpm install
+pnpm dev          # http://localhost:3000
+```
+
+## Layout
+
+```
+app/
+  app.vue                     UApp + NuxtLayout shell
+  pages/index.vue             landing (retro title + game menu)
+  pages/game/[id].vue         play page (reads the games registry)
+  components/landing/         HeroTitle, GameMenu
+  components/game/            GameCard, QuestionPrompt, AnswerList, ScoreBoard
+  components/ui/              PixelPanel (pixel-art border primitive)
+  composables/useGame.ts      reactive session wrapper
+  composables/useQuestions.ts question bank access
+  layouts/default.vue         nav + CRT scanline shell
+  plugins/pocketbase.client.ts  $pb PocketBase client
+  utils/games.ts              games registry (feature-gated)
+  types/game.ts               Card, Question, GameSession, GameSummary
+  assets/css/main.css         Tailwind + Nuxt UI + retro palette tokens
+data/friends-questions.json   727 Friends trivia questions (copied from the research set)
+layers/core/                  shell layer: NavBar, auth stub
+layers/trivia/                trivia layer: rules engine (auto-imported utils)
+server/api/pocketbase/        PocketBase proxy stubs
+themes/default/theme.json     skin: PWA colours + icon base
+public/icons/                 generated retro PWA icons (scripts/generate-icons.mjs)
+tests/unit, tests/e2e         vitest suites
+```
+
+## Layers (features on/off)
+
+`layers/<name>` are real Nuxt layers listed in `nuxt.config.ts` `extends`, built
+from `LAYER_FLAGS`:
+
+| Flag env | Layer | Holds |
+|---|---|---|
+| `GUY_GAMES_LAYER_CORE` | `layers/core` | NavBar, auth stub |
+| `GUY_GAMES_LAYER_TRIVIA` | `layers/trivia` | trivia rules engine |
+
+```bash
+GUY_GAMES_LAYER_TRIVIA=false pnpm build   # builds without the trivia engine
+```
+
+The flag is also copied into `runtimeConfig.public.features`, so the landing menu
+hides the Friends Trivia card and `/game/friends-trivia` 404s when the layer is
+off. A layer's `~` alias points at the LAYER's srcDir — cross-layer imports go
+by relative path.
+
+## Skins
+
+`themes/<skin>/theme.json` drives the PWA manifest (name, colours, orientation,
+`icon_base`). Pick one at build time with `DEPLOYED_SKIN=<skin>` (default:
+`default`). Bad colour values fail the build instead of shipping a white splash.
+See `themes/default/README.md`.
+
+## Env
+
+| var | default | what |
+|---|---|---|
+| `NUXT_PUBLIC_POCKETBASE_URL` | `http://127.0.0.1:8090` | PocketBase base URL ($pb + server proxy stub) |
+
+## Gates
+
+```bash
+pnpm lint          # eslint (nuxt eslint config)
+pnpm typecheck     # nuxt typecheck (vue-tsc)
+pnpm test:unit     # vitest unit tier
+pnpm build         # production build
+pnpm test:e2e      # e2e — needs a server: pnpm build && node .output/server/index.mjs
+pnpm pwa:icons     # regenerate PWA icons + favicon.svg
+```
