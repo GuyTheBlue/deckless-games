@@ -1,13 +1,14 @@
-import type { CardMark, GameSession, QuestionDifficulty, ReaderMode } from '~/types/game'
+import type { CardMark, GameSession, Question, QuestionDifficulty, ReaderMode } from '~/types/game'
 import {
   answererFor,
   createCardReadingSession,
   finishSession,
   goToCard,
-  goToQuestion,
   isDeckComplete,
-  markOfQuestion,
+  markOfCard,
   nextCard,
+  pickQuestion,
+  pickedQuestionOf,
   playerTallies,
   prevCard,
   readerFor,
@@ -41,11 +42,12 @@ export function useCardReading() {
 
   /** The card in play — one card = one turn. */
   const card = computed(() => session.value?.cards[session.value.currentIndex])
-  /** 0-based position of the question in play inside the current card. */
-  const questionIndex = computed(() => session.value?.currentQuestionIndex ?? 0)
-  /** How many questions the card in play holds (X). */
-  const questionsOnCard = computed(() => card.value?.questions.length ?? 0)
-  const mark = computed<CardMark>(() => markOfQuestion(card.value?.questions[questionIndex.value]))
+  /** Index of the ONE question picked off the card in play (null until picked). */
+  const pickedIndex = computed(() => card.value?.pickedQuestionIndex ?? null)
+  /** The question the reader picked to read this turn. */
+  const question = computed<Question | undefined>(() => pickedQuestionOf(card.value)?.question)
+  /** The turn's verdict — one mark per card, stamped on its picked question. */
+  const mark = computed<CardMark>(() => markOfCard(card.value))
   const revealed = computed(() => session.value?.revealed ?? false)
   /** Cards dealt = turns. */
   const total = computed(() => session.value?.cards.length ?? 0)
@@ -91,17 +93,17 @@ export function useCardReading() {
     if (session.value) session.value = prevCard(session.value)
   }
 
-  /** Jump to another question on the card in play. */
-  function goToCardQuestion(index: number) {
-    if (session.value) session.value = goToQuestion(session.value, index)
+  /** Pick the ONE question to read off the card in play. */
+  function pick(index: number) {
+    if (session.value) session.value = pickQuestion(session.value, index)
   }
 
   function reveal(value = true) {
     if (session.value) session.value = revealAnswer(session.value, value)
   }
 
-  function setVerdict(value: CardMark, cardIndex?: number, questionIndex?: number) {
-    if (session.value) session.value = setMark(session.value, value, cardIndex, questionIndex)
+  function setVerdict(value: CardMark, cardIndex?: number) {
+    if (session.value) session.value = setMark(session.value, value, cardIndex)
   }
 
   function finish() {
@@ -118,8 +120,8 @@ export function useCardReading() {
     session,
     config,
     card,
-    questionIndex,
-    questionsOnCard,
+    pickedIndex,
+    question,
     mark,
     revealed,
     total,
@@ -134,7 +136,7 @@ export function useCardReading() {
     goTo,
     next,
     prev,
-    goToCardQuestion,
+    pick,
     reveal,
     setVerdict,
     finish,

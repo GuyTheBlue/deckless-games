@@ -51,7 +51,9 @@ export function pickQuestions(
 export function createCard(question: Question): Card {
   return {
     id: question.id,
-    questions: [{ question, revealed: false, answerState: 'unanswered' }]
+    questions: [{ question, revealed: false, answerState: 'unanswered' }],
+    // One question per card: the only question on it is the one in play.
+    pickedQuestionIndex: 0
   }
 }
 
@@ -75,7 +77,6 @@ export function createSession(
     finishedAt: null,
     cards,
     currentIndex: 0,
-    currentQuestionIndex: 0,
     score: 0,
     status: cards.length > 0 ? 'playing' : 'finished',
     // Trivia mode is one implicit player; card-reading mode fills these in.
@@ -144,7 +145,7 @@ export function advanceSession(session: GameSession, now: Date = new Date()): Ga
   if (next >= session.cards.length) {
     return { ...session, currentIndex: session.cards.length, status: 'finished', finishedAt: now.toISOString() }
   }
-  return { ...session, currentIndex: next, currentQuestionIndex: 0 }
+  return { ...session, currentIndex: next }
 }
 
 /** Answered-correctly count vs cards played. */

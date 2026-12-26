@@ -233,6 +233,9 @@ function submit() {
             +
           </button>
         </div>
+        <p class="gg-setup__hint">
+          THE READER PICKS ONE OF THEM PER TURN
+        </p>
       </div>
 
       <div class="gg-setup__block">

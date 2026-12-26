@@ -2,19 +2,19 @@ import { describe, expect, it } from 'vitest'
 import {
   answererFor,
   clampCardIndex,
-  clampQuestionIndex,
+  clampPickIndex,
   createCardReadingSession,
   finishSession,
   goToCard,
-  goToQuestion,
   isDeckComplete,
+  markOfCard,
   markOfQuestion,
   nextCard,
-  nextQuestion,
   normalisePlayers,
+  pickQuestion,
+  pickedQuestionOf,
   playerTallies,
   prevCard,
-  prevQuestion,
   questionsOfTurn,
   readerFor,
   readerIndexAt,
@@ -84,7 +84,6 @@ describe('createCardReadingSession', () => {
     expect(session.cards).toHaveLength(1)
     expect(session.cards[0]?.questions).toHaveLength(10)
     expect(session.currentIndex).toBe(0)
-    expect(session.currentQuestionIndex).toBe(0)
     expect(session.revealed).toBe(false)
     expect(session.score).toBe(0)
     expect(session.cards.every(card =>
@@ -94,6 +93,14 @@ describe('createCardReadingSession', () => {
     expect(session.readerMode).toBe('rotate')
     expect(session.startedAt).toBe('2026-12-26T10:00:00.000Z')
     expect(session.finishedAt).toBeNull()
+  })
+
+  it('leaves every card with no question picked until the reader picks one', () => {
+    const session = createCardReadingSession(BANK, { questionsPerCard: 3, turns: 3, rng: seeded(2) })
+
+    expect(session.cards.every(card => card.pickedQuestionIndex === null)).toBe(true)
+    expect(session.cards.every(card => pickedQuestionOf(card) === undefined)).toBe(true)
+    expect(session.cards.every(card => markOfCard(card) === null)).toBe(true)
   })
 
   it('filters by difficulty before dealing', () => {
@@ -180,8 +187,8 @@ describe('createCardReadingSession', () => {
   })
 })
 
-describe('free navigation', () => {
-  const session = createCardReadingSession(BANK, { questionsPerCard: 2, turns: 4, rng: seeded(6) })
+describe('card (turn) navigation', () => {
+  const session = createCardReadingSession(BANK, { questionsPerCard: 3, turns: 4, rng: seeded(6) })
 
   it('jumps straight to any card (turn) and clamps out-of-range indexes', () => {
     expect(goToCard(session, 2).currentIndex).toBe(2)
@@ -192,47 +199,97 @@ describe('free navigation', () => {
     expect(turnOfCard(session, 2)).toBe(3)
   })
 
-  it('lands on the first question of a card and steps through its questions', () => {
-    expect(goToCard(session, 1).currentQuestionIndex).toBe(0)
-
-    const second = nextQuestion(session)
-    expect(second.currentQuestionIndex).toBe(1)
-    expect(second.currentIndex).toBe(0)
-    expect(nextQuestion(second).currentQuestionIndex).toBe(1)
-    expect(prevQuestion(session).currentQuestionIndex).toBe(0)
-
-    expect(goToQuestion(session, 1).currentQuestionIndex).toBe(1)
-    expect(goToQuestion(session, 9).currentQuestionIndex).toBe(1)
-    expect(clampQuestionIndex(session, -1)).toBe(0)
-    expect(goToCard(second, 2).currentQuestionIndex).toBe(0)
-  })
-
-  it('steps with prev/next without ever finishing the session', () => {
+  it('steps card to card with prev/next without ever finishing the session', () => {
     const last = goToCard(session, 3)
     expect(nextCard(last).currentIndex).toBe(3)
     expect(nextCard(last).status).toBe('playing')
     expect(prevCard(goToCard(session, 1)).currentIndex).toBe(0)
     expect(prevCard(session).currentIndex).toBe(0)
+    expect(nextCard(session).currentIndex).toBe(1)
+  })
+
+  it('keeps each card\'s own pick when navigating between cards', () => {
+    const picked = pickQuestion(session, 2)
+    const moved = nextCard(goToCard(picked, 1))
+    expect(picked.cards[0]?.pickedQuestionIndex).toBe(2)
+    expect(moved.cards[1]?.pickedQuestionIndex).toBeNull()
+    expect(prevCard(nextCard(picked)).cards[0]?.pickedQuestionIndex).toBe(2)
   })
 
   it('never mutates the session handed in', () => {
     goToCard(session, 2)
-    goToQuestion(session, 1)
-    setMark(session, 'correct', 1, 0)
+    pickQuestion(session, 1)
     revealAnswer(session, true)
+    setMark(session, 'correct', 1)
     expect(session.currentIndex).toBe(0)
-    expect(session.currentQuestionIndex).toBe(0)
     expect(session.cards.every(card =>
-      card.questions.every(q => q.answerState === 'unanswered' && q.revealed === false)
+      card.pickedQuestionIndex === null
+      && card.questions.every(q => q.answerState === 'unanswered' && q.revealed === false)
     )).toBe(true)
+  })
+})
+
+describe('pickQuestion — one question per card', () => {
+  const session = createCardReadingSession(BANK, { questionsPerCard: 3, turns: 2, rng: seeded(10) })
+
+  it('picks one question off the card in play and clamps the index', () => {
+    const picked = pickQuestion(session, 1)
+
+    expect(picked.cards[0]?.pickedQuestionIndex).toBe(1)
+    expect(pickedQuestionOf(picked.cards[0])?.question.id).toBe(session.cards[0]?.questions[1]?.question.id)
+    expect(picked.cards[1]?.pickedQuestionIndex).toBeNull()
+
+    expect(pickQuestion(session, 99).cards[0]?.pickedQuestionIndex).toBe(2)
+    expect(pickQuestion(session, -5).cards[0]?.pickedQuestionIndex).toBe(0)
+    expect(clampPickIndex(session.cards[0], 9)).toBe(2)
+    expect(clampPickIndex(session.cards[0], Number.NaN)).toBe(0)
+  })
+
+  it('re-picking the same question changes nothing', () => {
+    const picked = pickQuestion(session, 1)
+    expect(pickQuestion(picked, 1)).toEqual(picked)
+  })
+
+  it('picking a different question clears the verdict on the one put back down', () => {
+    let s = pickQuestion(session, 0)
+    s = setMark(s, 'correct')
+    expect(markOfCard(s.cards[0])).toBe('correct')
+    expect(s.score).toBe(1)
+
+    const switched = pickQuestion(s, 2)
+    expect(switched.cards[0]?.pickedQuestionIndex).toBe(2)
+    expect(markOfCard(switched.cards[0])).toBeNull()
+    expect(switched.cards[0]?.questions[0]?.answerState).toBe('unanswered')
+    expect(switched.cards[0]?.questions[2]?.answerState).toBe('unanswered')
+    expect(switched.score).toBe(0)
+  })
+
+  it('picking on one card leaves the other cards untouched', () => {
+    const second = goToCard(session, 1)
+    const picked = pickQuestion(second, 1)
+
+    expect(picked.cards[1]?.pickedQuestionIndex).toBe(1)
+    expect(picked.cards[0]?.pickedQuestionIndex).toBeNull()
+  })
+
+  it('ignores a pick on an empty deck', () => {
+    const empty = createCardReadingSession([], { questionsPerCard: 3, turns: 1 })
+    expect(pickQuestion(empty, 1)).toEqual(empty)
   })
 })
 
 describe('reveal', () => {
   const session = createCardReadingSession(BANK, { questionsPerCard: 3, turns: 2, rng: seeded(7) })
 
-  it('reveals and hides the answer of the question in play only', () => {
+  it('does nothing until a question has been picked', () => {
     const shown = revealAnswer(session)
+    expect(shown.revealed).toBe(false)
+    expect(shown.cards[0]?.questions.every(q => q.revealed === false)).toBe(true)
+  })
+
+  it('reveals and hides the answer of the picked question only', () => {
+    const picked = pickQuestion(session, 0)
+    const shown = revealAnswer(picked)
     expect(shown.revealed).toBe(true)
     expect(shown.cards[0]?.questions[0]?.revealed).toBe(true)
     expect(shown.cards[0]?.questions[1]?.revealed).toBe(false)
@@ -243,76 +300,95 @@ describe('reveal', () => {
     expect(hidden.cards[0]?.questions[0]?.revealed).toBe(false)
   })
 
-  it('remembers reveal state per question while navigating the card', () => {
-    const revealedFirst = revealAnswer(session)
-    const movedOn = nextQuestion(revealedFirst)
+  it('remembers reveal state per card while navigating turns', () => {
+    const revealedFirst = revealAnswer(pickQuestion(session, 1))
+    const movedOn = nextCard(revealedFirst)
     expect(movedOn.revealed).toBe(false)
 
-    const back = prevQuestion(movedOn)
+    const back = prevCard(movedOn)
     expect(back.revealed).toBe(true)
 
-    const secondRevealed = setRevealed(back, true, 0, 2)
-    expect(secondRevealed.cards[0]?.questions[0]?.revealed).toBe(true)
-    expect(secondRevealed.cards[0]?.questions[2]?.revealed).toBe(true)
-    expect(goToQuestion(secondRevealed, 2).revealed).toBe(true)
-    expect(goToQuestion(secondRevealed, 1).revealed).toBe(false)
+    const secondRevealed = setRevealed(pickQuestion(movedOn, 2), true, 1)
+    expect(secondRevealed.cards[0]?.questions[1]?.revealed).toBe(true)
+    expect(secondRevealed.cards[1]?.questions[2]?.revealed).toBe(true)
+    expect(goToCard(secondRevealed, 0).revealed).toBe(true)
+    expect(goToCard(secondRevealed, 1).revealed).toBe(true)
   })
 })
 
-describe('marks', () => {
-  const session = createCardReadingSession(BANK, { questionsPerCard: 2, turns: 2, rng: seeded(8) })
+describe('marks — one mark per turn (card)', () => {
+  const session = createCardReadingSession(BANK, { questionsPerCard: 3, turns: 2, rng: seeded(8) })
+  const picked = pickQuestion(session, 0)
 
-  it('marks the question in play correct, reveals it and scores it', () => {
-    const marked = setMark(session, 'correct')
+  it('marks nothing until a question has been picked', () => {
+    const untouched = setMark(session, 'correct')
+    expect(untouched).toEqual(session)
+    expect(scoreSummary(untouched)).toEqual({ total: 2, correct: 0, wrong: 0, unanswered: 2 })
+    expect(markOfCard(untouched.cards[0])).toBeNull()
+  })
+
+  it('marks the picked question correct, reveals it and scores the turn', () => {
+    const marked = setMark(picked, 'correct')
 
     expect(marked.cards[0]?.questions[0]?.answerState).toBe('correct')
     expect(marked.cards[0]?.questions[0]?.revealed).toBe(true)
     expect(marked.revealed).toBe(true)
     expect(marked.score).toBe(1)
     expect(markOfQuestion(marked.cards[0]?.questions[0])).toBe('correct')
+    expect(markOfCard(marked.cards[0])).toBe('correct')
   })
 
-  it('keeps marks editable in both directions and clearable', () => {
-    const correct = setMark(session, 'correct')
+  it('only ever marks the picked question — the rest of the card stays unanswered', () => {
+    const marked = setMark(picked, 'correct')
+    expect(marked.cards[0]?.questions.slice(1).every(q => q.answerState === 'unanswered')).toBe(true)
+    expect(marked.cards[1]?.questions.every(q => q.answerState === 'unanswered')).toBe(true)
+  })
+
+  it('keeps the turn mark editable in both directions and clearable', () => {
+    const correct = setMark(picked, 'correct')
     const flipped = setMark(correct, 'wrong')
 
     expect(flipped.cards[0]?.questions[0]?.answerState).toBe('incorrect')
     expect(flipped.score).toBe(0)
     expect(flipped.revealed).toBe(true)
+    expect(markOfCard(flipped.cards[0])).toBe('wrong')
 
     const cleared = setMark(flipped, null)
     expect(cleared.cards[0]?.questions[0]?.answerState).toBe('unanswered')
     expect(cleared.cards[0]?.questions[0]?.revealed).toBe(true)
     expect(cleared.score).toBe(0)
-    expect(markOfQuestion(cleared.cards[0]?.questions[0])).toBeNull()
+    expect(markOfCard(cleared.cards[0])).toBeNull()
   })
 
-  it('marks a question other than the one in play, on any card', () => {
-    const sameCard = setMark(session, 'correct', 0, 1)
-    expect(sameCard.cards[0]?.questions[1]?.answerState).toBe('correct')
-    expect(sameCard.cards[0]?.questions[0]?.answerState).toBe('unanswered')
-    expect(sameCard.currentQuestionIndex).toBe(0)
-    expect(sameCard.score).toBe(1)
+  it('marks a card other than the one in play, leaving the card in play untouched', () => {
+    // Card 2 has nothing picked, so a verdict on it is ignored.
+    const otherCard = setMark(pickQuestion(session, 0), 'correct', 1)
 
-    const otherCard = setMark(session, 'correct', 1, 1)
-    expect(otherCard.cards[1]?.questions[1]?.answerState).toBe('correct')
+    expect(otherCard.cards[1]?.pickedQuestionIndex).toBeNull()
+    expect(otherCard.cards[1]?.questions[0]?.answerState).toBe('unanswered')
     expect(otherCard.cards[0]?.questions[0]?.answerState).toBe('unanswered')
-    expect(otherCard.currentIndex).toBe(0)
-    expect(otherCard.score).toBe(1)
+    expect(otherCard.score).toBe(0)
+    expect(otherCard).toEqual(pickQuestion(session, 0))
+
+    const pickedSecond = setMark(pickQuestion(goToCard(session, 1), 1), 'correct', 1)
+    expect(pickedSecond.cards[1]?.questions[1]?.answerState).toBe('correct')
+    expect(pickedSecond.cards[0]?.questions[0]?.answerState).toBe('unanswered')
+    expect(pickedSecond.currentIndex).toBe(1)
+    expect(pickedSecond.score).toBe(1)
   })
 
-  it('scores the whole deck (every question) and reports what is left', () => {
-    let s = setMark(session, 'correct', 0, 0)
-    s = setMark(s, 'correct', 0, 1)
-    s = setMark(s, 'wrong', 1, 0)
+  it('scores the deck per turn (card), not per question on the card', () => {
+    // 3 questions on each of 2 cards, but only ONE verdict per card.
+    let s = setMark(picked, 'correct')
+    s = setMark(pickQuestion(goToCard(s, 1), 2), 'wrong', 1)
 
-    expect(scoreSummary(s)).toEqual({ total: 4, correct: 2, wrong: 1, unanswered: 1 })
-    expect(s.score).toBe(2)
+    expect(scoreSummary(s)).toEqual({ total: 2, correct: 1, wrong: 1, unanswered: 0 })
+    expect(s.score).toBe(1)
+    expect(isDeckComplete(s)).toBe(true)
+
+    s = setMark(s, null, 1)
+    expect(scoreSummary(s)).toEqual({ total: 2, correct: 1, wrong: 0, unanswered: 1 })
     expect(isDeckComplete(s)).toBe(false)
-
-    const done = setMark(s, 'wrong', 1, 1)
-    expect(isDeckComplete(done)).toBe(true)
-    expect(scoreSummary(done)).toEqual({ total: 4, correct: 2, wrong: 2, unanswered: 0 })
   })
 
   it('ignores marks on an empty deck', () => {
@@ -370,38 +446,34 @@ describe('reader rotation', () => {
 })
 
 describe('playerTallies', () => {
-  it('attributes every question verdict across all turns to the answering player', () => {
-    // Two players, rotating, 4 turns (cards) of 2 questions each:
+  it('attributes one verdict per turn (card) to the answering player', () => {
+    // Two players, rotating, 4 turns (cards) of 3 questions each:
     // turn 1 reader Alice/answerer Bob, turn 2 reader Bob/answerer Alice,
     // turn 3 reader Alice/answerer Bob, turn 4 reader Bob/answerer Alice.
     let session = createCardReadingSession(BANK, {
-      questionsPerCard: 2,
+      questionsPerCard: 3,
       turns: 4,
       players: [{ name: 'Alice' }, { name: 'Bob' }],
       readerMode: 'rotate',
       rng: seeded(14)
     })
 
-    session = setMark(session, 'correct', 0, 0) // Bob correct
-    session = setMark(session, 'correct', 0, 1) // Bob correct
-    session = setMark(session, 'wrong', 1, 0) // Alice wrong
-    session = setMark(session, 'correct', 1, 1) // Alice correct
-    session = setMark(session, 'correct', 2, 0) // Bob correct
-    session = setMark(session, 'correct', 2, 1) // Bob correct
-    session = setMark(session, 'correct', 3, 0) // Alice correct
-    session = setMark(session, 'correct', 3, 1) // Alice correct
+    session = setMark(pickQuestion(session, 0), 'correct') // turn 1: Bob correct
+    session = setMark(pickQuestion(goToCard(session, 1), 2), 'wrong', 1) // turn 2: Alice wrong
+    session = setMark(pickQuestion(goToCard(session, 2), 1), 'correct', 2) // turn 3: Bob correct
+    session = setMark(pickQuestion(goToCard(session, 3), 0), 'correct', 3) // turn 4: Alice correct
 
     expect(playerTallies(session)).toEqual([
-      { playerId: 'player-1', name: 'Alice', correct: 3, wrong: 1 },
-      { playerId: 'player-2', name: 'Bob', correct: 4, wrong: 0 }
+      { playerId: 'player-1', name: 'Alice', correct: 1, wrong: 1 },
+      { playerId: 'player-2', name: 'Bob', correct: 2, wrong: 0 }
     ])
-    expect(scoreSummary(session)).toEqual({ total: 8, correct: 7, wrong: 1, unanswered: 0 })
+    expect(scoreSummary(session)).toEqual({ total: 4, correct: 3, wrong: 1, unanswered: 0 })
   })
 
-  it('credits solo marks to the solo player', () => {
-    let session = createCardReadingSession(BANK, { questionsPerCard: 2, turns: 1, rng: seeded(15) })
-    session = setMark(session, 'correct', 0, 0)
-    session = setMark(session, 'wrong', 0, 1)
+  it('credits solo marks to the solo player, one per card', () => {
+    let session = createCardReadingSession(BANK, { questionsPerCard: 3, turns: 2, rng: seeded(15) })
+    session = setMark(pickQuestion(session, 0), 'correct')
+    session = setMark(pickQuestion(goToCard(session, 1), 1), 'wrong', 1)
 
     expect(playerTallies(session)).toEqual([
       { playerId: 'player-1', name: 'Player 1', correct: 1, wrong: 1 }

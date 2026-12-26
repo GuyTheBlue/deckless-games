@@ -36,9 +36,13 @@ function makeCardQuestion(
   }
 }
 
-/** A card holding the given questions (default: one question). */
-function makeCard(id: string, questions: CardQuestion[] = [makeCardQuestion(id)]): Card {
-  return { id, questions }
+/** A card holding the given questions, with the picked question (default: none picked). */
+function makeCard(
+  id: string,
+  questions: CardQuestion[] = [makeCardQuestion(id)],
+  pickedQuestionIndex: number | null = null
+): Card {
+  return { id, questions, pickedQuestionIndex }
 }
 
 describe('card-reading/Setup.vue', () => {
@@ -50,6 +54,7 @@ describe('card-reading/Setup.vue', () => {
     expect(wrapper.text()).toContain('1 PLAYER')
     expect(wrapper.text()).toContain('727 QUESTION')
     expect(wrapper.text()).toContain('QUESTIONS PER CARD')
+    expect(wrapper.text()).toContain('THE READER PICKS ONE OF THEM PER TURN')
     expect(wrapper.text()).toContain('TURNS')
     expect(wrapper.text()).toContain('ONE TURN = ONE CARD')
     expect(wrapper.find('input').exists()).toBe(false)
@@ -123,33 +128,69 @@ describe('card-reading/Card.vue', () => {
   const baseProps = {
     index: 0,
     total: 3,
-    questionIndex: 0,
     mark: null as CardMark,
     readerName: 'Alice',
     answererName: 'Bob' as string | null
   }
 
-  it('hides the answer until the reader reveals it', async () => {
-    const wrapper = mount(CardReadingCard, { props: { ...baseProps, card: makeCard('c1') }, global })
+  it('asks the reader to pick ONE question until one is picked', async () => {
+    const card = makeCard('c1', [
+      makeCardQuestion('c1-q1'),
+      makeCardQuestion('c1-q2'),
+      makeCardQuestion('c1-q3')
+    ])
+    const wrapper = mount(CardReadingCard, { props: { ...baseProps, card }, global })
 
-    expect(wrapper.text()).toContain('What is the name of the coffee shop?')
-    expect(wrapper.text()).toContain('easy')
+    const text = wrapper.text()
+    expect(text).toContain('PICK ONE')
+    expect(text).toContain('TURN 1 / 3')
+    expect(text).toContain('3 QUESTIONS')
+    expect(text).toContain('ONE QUESTION PER TURN')
+    expect(text).not.toContain('What is the name of the coffee shop?')
+    expect(text).not.toContain('REVEAL ANSWER')
+    expect(wrapper.find('[data-mark="correct"]').exists()).toBe(false)
+
+    const dots = wrapper.findAll('.gg-rcard__q')
+    expect(dots).toHaveLength(3)
+    expect(dots.every(dot => dot.attributes('aria-pressed') === 'false')).toBe(true)
+
+    await dots[1]?.trigger('click')
+    expect(wrapper.emitted('pick')).toEqual([[1]])
+  })
+
+  it('shows the picked question, its dot state and the reveal button', async () => {
+    const card = makeCard('c1', [
+      makeCardQuestion('c1-q1'),
+      makeCardQuestion('c1-q2', { question: { ...makeCardQuestion('c1-q2').question, question: 'Who is Ross?', color: '#FF9800' } })
+    ], 1)
+    const wrapper = mount(CardReadingCard, { props: { ...baseProps, card }, global })
+
+    expect(wrapper.text()).toContain('Who is Ross?')
+    expect(wrapper.text()).toContain('Q2 / 2')
     expect(wrapper.text()).toContain('READER: Alice')
     expect(wrapper.text()).toContain('ANSWERING: Bob')
-    expect(wrapper.text()).toContain('TURN 1 / 3')
-    expect(wrapper.text()).toContain('Q1 / 1')
     expect(wrapper.text()).not.toContain('Central Perk')
-    expect(wrapper.find('[data-mark="correct"]').exists()).toBe(false)
+
+    const dots = wrapper.findAll('.gg-rcard__q')
+    expect(dots).toHaveLength(2)
+    expect(dots[0]?.classes()).not.toContain('gg-rcard__q--picked')
+    expect(dots[1]?.classes()).toContain('gg-rcard__q--picked')
+    expect(dots[0]?.attributes('style')).toContain('#4CAF50')
+    expect(dots[1]?.attributes('style')).toContain('#FF9800')
+    expect(dots[1]?.attributes('aria-pressed')).toBe('true')
 
     await button(wrapper, 'REVEAL ANSWER').trigger('click')
     expect(wrapper.emitted('reveal')).toHaveLength(1)
+
+    await dots[0]?.trigger('click')
+    expect(wrapper.emitted('pick')).toEqual([[0]])
   })
 
   it('shows the answer and emits a verdict once revealed', async () => {
     const wrapper = mount(CardReadingCard, {
       props: {
         ...baseProps,
-        card: makeCard('c1', [makeCardQuestion('c1-q1', { revealed: true })])
+        card: makeCard('c1', [makeCardQuestion('c1-q1', { revealed: true })], 0)
       },
       global
     })
@@ -161,11 +202,11 @@ describe('card-reading/Card.vue', () => {
     expect(wrapper.emitted('mark')).toEqual([['correct'], ['wrong']])
   })
 
-  it('reflects an existing mark and clears it when tapped again', async () => {
+  it('reflects the turn mark on the card and clears it when tapped again', async () => {
     const wrapper = mount(CardReadingCard, {
       props: {
         ...baseProps,
-        card: makeCard('c1', [makeCardQuestion('c1-q1', { revealed: true, answerState: 'correct' })]),
+        card: makeCard('c1', [makeCardQuestion('c1-q1', { revealed: true, answerState: 'correct' })], 0),
         mark: 'correct'
       },
       global
@@ -174,6 +215,7 @@ describe('card-reading/Card.vue', () => {
     const correctBtn = wrapper.find('[data-mark="correct"]')
     expect(correctBtn.attributes('aria-pressed')).toBe('true')
     expect(correctBtn.classes()).toContain('gg-rcard__btn--on')
+    expect(wrapper.findAll('.gg-rcard__q')[0]?.classes()).toContain('gg-rcard__q--correct')
 
     await correctBtn.trigger('click')
     expect(wrapper.emitted('mark')).toEqual([[null]])
@@ -183,7 +225,7 @@ describe('card-reading/Card.vue', () => {
     const wrapper = mount(CardReadingCard, {
       props: {
         ...baseProps,
-        card: makeCard('c1', [makeCardQuestion('c1-q1', { revealed: true })])
+        card: makeCard('c1', [makeCardQuestion('c1-q1', { revealed: true })], 0)
       },
       global
     })
@@ -194,7 +236,7 @@ describe('card-reading/Card.vue', () => {
 
   it('hides the answerer line in solo mode', () => {
     const wrapper = mount(CardReadingCard, {
-      props: { ...baseProps, answererName: null, card: makeCard('c1') },
+      props: { ...baseProps, answererName: null, card: makeCard('c1', [makeCardQuestion('c1-q1')], 0) },
       global
     })
 
@@ -202,41 +244,32 @@ describe('card-reading/Card.vue', () => {
     expect(wrapper.text()).not.toContain('ANSWERING')
   })
 
-  it('holds several questions: steps through them and shows each one\'s verdict', async () => {
+  it('marks only the picked dot as correct/wrong', () => {
     const card = makeCard('c1', [
       makeCardQuestion('c1-q1', { answerState: 'correct' }),
       makeCardQuestion('c1-q2', { revealed: true }),
-      makeCardQuestion('c1-q3', { answerState: 'incorrect' })
-    ])
-
-    const wrapper = mount(CardReadingCard, {
-      props: { ...baseProps, card, questionIndex: 1 },
-      global
-    })
-
-    expect(wrapper.text()).toContain('Q2 / 3')
-    expect(wrapper.text()).toContain('Central Perk')
+      makeCardQuestion('c1-q3')
+    ], 1)
+    const wrapper = mount(CardReadingCard, { props: { ...baseProps, card }, global })
 
     const strip = wrapper.findAll('.gg-rcard__q')
     expect(strip).toHaveLength(3)
-    expect(strip[1]?.classes()).toContain('gg-rcard__q--current')
-    expect(strip[0]?.classes()).toContain('gg-rcard__q--correct')
-    expect(strip[2]?.classes()).toContain('gg-rcard__q--wrong')
-
-    await strip[0]?.trigger('click')
-    expect(wrapper.emitted('question')).toEqual([[0]])
+    expect(strip[1]?.classes()).toContain('gg-rcard__q--picked')
+    expect(strip[0]?.classes()).not.toContain('gg-rcard__q--correct')
+    expect(strip.every(dot => !dot.classes().includes('gg-rcard__q--wrong'))).toBe(true)
   })
 })
 
 describe('card-reading/Navigator.vue', () => {
   const cards = [
-    makeCard('c1', [makeCardQuestion('c1-q1', { answerState: 'correct' })]),
-    makeCard('c2', [makeCardQuestion('c2-q1', { answerState: 'incorrect' })]),
+    makeCard('c1', [makeCardQuestion('c1-q1', { answerState: 'correct' })], 0),
+    makeCard('c2', [makeCardQuestion('c2-q1', { answerState: 'incorrect' })], 0),
     makeCard('c3'),
     makeCard('c4', [
       makeCardQuestion('c4-q1', { answerState: 'correct' }),
       makeCardQuestion('c4-q2')
-    ])
+    ], 0),
+    makeCard('c5', [makeCardQuestion('c5-q1', { answerState: 'correct' })], null)
   ]
 
   it('counts turns (cards) and steps prev/next', async () => {
@@ -245,7 +278,7 @@ describe('card-reading/Navigator.vue', () => {
       global
     })
 
-    expect(wrapper.text()).toContain('TURN 2 OF 4')
+    expect(wrapper.text()).toContain('TURN 2 OF 5')
 
     const prev = wrapper.find('[aria-label="Previous turn"]')
     const next = wrapper.find('[aria-label="Next turn"]')
@@ -267,21 +300,21 @@ describe('card-reading/Navigator.vue', () => {
     expect(first.find('[aria-label="Next turn"]').attributes('disabled')).toBeUndefined()
 
     const last = mount(CardReadingNavigator, {
-      props: { cards, currentIndex: 3 },
+      props: { cards, currentIndex: 4 },
       global
     })
     expect(last.find('[aria-label="Previous turn"]').attributes('disabled')).toBeUndefined()
     expect(last.find('[aria-label="Next turn"]').attributes('disabled')).toBeDefined()
   })
 
-  it('jumps to any turn and shows its verdict and colour', async () => {
+  it('jumps to any turn and shows the verdict of its picked question', async () => {
     const wrapper = mount(CardReadingNavigator, {
       props: { cards, currentIndex: 0 },
       global
     })
 
     const jump = wrapper.findAll('.gg-qnav__dot-button')
-    expect(jump).toHaveLength(4)
+    expect(jump).toHaveLength(5)
     expect(jump[0]?.classes()).toContain('gg-qnav__dot-button--current')
     expect(jump[0]?.classes()).toContain('gg-qnav__dot-button--correct')
     expect(jump[1]?.classes()).toContain('gg-qnav__dot-button--wrong')
@@ -293,16 +326,19 @@ describe('card-reading/Navigator.vue', () => {
     expect(wrapper.emitted('go')?.[0]).toEqual([2])
   })
 
-  it('only marks a card correct/wrong once every question on it is answered', () => {
+  it('reads a turn verdict from its picked question only — one mark per card', () => {
     const wrapper = mount(CardReadingNavigator, {
       props: { cards, currentIndex: 0 },
       global
     })
 
-    // Turn 4 holds two questions and one is still unanswered.
-    const fourth = wrapper.findAll('.gg-qnav__dot-button')[3]
-    expect(fourth?.classes()).not.toContain('gg-qnav__dot-button--correct')
-    expect(fourth?.classes()).not.toContain('gg-qnav__dot-button--wrong')
+    const jump = wrapper.findAll('.gg-qnav__dot-button')
+    // Turn 4 has two questions but only its picked one counts → correct.
+    expect(jump[3]?.classes()).toContain('gg-qnav__dot-button--correct')
+    // Turn 5 carries a marked question but nothing was picked → no verdict.
+    expect(jump[4]?.classes()).not.toContain('gg-qnav__dot-button--correct')
+    expect(jump[4]?.classes()).not.toContain('gg-qnav__dot-button--wrong')
+    expect(jump[4]?.attributes('aria-label')).toBe('Go to turn 5')
   })
 })
 
