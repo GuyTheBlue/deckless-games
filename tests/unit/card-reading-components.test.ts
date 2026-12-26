@@ -5,7 +5,7 @@ import CardReadingCard from '../../app/components/card-reading/Card.vue'
 import CardReadingNavigator from '../../app/components/card-reading/Navigator.vue'
 import CardReadingScoreboard from '../../app/components/card-reading/Scoreboard.vue'
 import UiPixelPanel from '../../app/components/ui/PixelPanel.vue'
-import type { Card, CardMark } from '../../app/types/game'
+import type { Card, CardMark, CardQuestion } from '../../app/types/game'
 
 const global = { components: { UiPixelPanel } }
 
@@ -15,9 +15,11 @@ function button(wrapper: ReturnType<typeof mount>, text: string) {
   return found
 }
 
-function makeCard(id: string, overrides: Partial<Card> = {}): Card {
+function makeCardQuestion(
+  id: string,
+  overrides: Partial<CardQuestion> = {}
+): CardQuestion {
   return {
-    id,
     question: {
       id,
       question: 'What is the name of the coffee shop?',
@@ -34,6 +36,11 @@ function makeCard(id: string, overrides: Partial<Card> = {}): Card {
   }
 }
 
+/** A card holding the given questions (default: one question). */
+function makeCard(id: string, questions: CardQuestion[] = [makeCardQuestion(id)]): Card {
+  return { id, questions }
+}
+
 describe('card-reading/Setup.vue', () => {
   const counts = { all: 727, easy: 182, medium: 240, hard: 305 }
 
@@ -42,7 +49,10 @@ describe('card-reading/Setup.vue', () => {
 
     expect(wrapper.text()).toContain('1 PLAYER')
     expect(wrapper.text()).toContain('727 QUESTION')
-    expect(wrapper.findAll('input')).toHaveLength(0)
+    expect(wrapper.text()).toContain('QUESTIONS PER CARD')
+    expect(wrapper.text()).toContain('TURNS')
+    expect(wrapper.text()).toContain('ONE TURN = ONE CARD')
+    expect(wrapper.find('input').exists()).toBe(false)
 
     await wrapper.find('form').trigger('submit')
 
@@ -51,8 +61,8 @@ describe('card-reading/Setup.vue', () => {
       players: [{ name: 'You' }],
       readerMode: 'rotate',
       difficulty: 'all',
-      count: 10,
-      rounds: 1
+      questionsPerCard: 10,
+      turns: 1
     })
   })
 
@@ -79,12 +89,13 @@ describe('card-reading/Setup.vue', () => {
     expect(payload.difficulty).toBe('hard')
   })
 
-  it('steps the deck size and removes seats', async () => {
+  it('steps questions per card and turns, and removes seats', async () => {
     const wrapper = mount(CardReadingSetup, { props: { counts }, global })
 
     await wrapper.find('[aria-label="More questions per card"]').trigger('click')
-    await wrapper.find('[aria-label="More rounds"]').trigger('click')
-    expect(wrapper.text()).toContain('22 CARDS TO PLAY')
+    await wrapper.find('[aria-label="More turns"]').trigger('click')
+    // 2 turns = 2 cards; 11 questions per card = 22 questions on the table.
+    expect(wrapper.text()).toContain('2 CARDS · 22 QUESTIONS')
 
     await button(wrapper, '2+ PLAYERS').trigger('click')
     expect(wrapper.findAll('input')).toHaveLength(2)
@@ -97,12 +108,12 @@ describe('card-reading/Setup.vue', () => {
     expect(wrapper.findAll('input')).toHaveLength(2)
 
     await wrapper.find('form').trigger('submit')
-    const payload = wrapper.emitted('start')?.[0]?.[0] as { count: number, rounds: number }
-    expect(payload.count).toBe(11)
-    expect(payload.rounds).toBe(2)
+    const payload = wrapper.emitted('start')?.[0]?.[0] as { questionsPerCard: number, turns: number }
+    expect(payload.questionsPerCard).toBe(11)
+    expect(payload.turns).toBe(2)
   })
 
-  it('warns when the deck is bigger than the matching bank', () => {
+  it('warns when the questions to deal are more than the matching bank', () => {
     const wrapper = mount(CardReadingSetup, { props: { counts: { all: 3, easy: 1, medium: 1, hard: 1 } }, global })
     expect(wrapper.text()).toContain('DECK WILL BE SHORT')
   })
@@ -112,21 +123,21 @@ describe('card-reading/Card.vue', () => {
   const baseProps = {
     index: 0,
     total: 3,
+    questionIndex: 0,
     mark: null as CardMark,
     readerName: 'Alice',
-    answererName: 'Bob' as string | null,
-    round: 1,
-    rounds: 1
+    answererName: 'Bob' as string | null
   }
 
   it('hides the answer until the reader reveals it', async () => {
-    const wrapper = mount(CardReadingCard, { props: { ...baseProps, card: makeCard('q1') }, global })
+    const wrapper = mount(CardReadingCard, { props: { ...baseProps, card: makeCard('c1') }, global })
 
     expect(wrapper.text()).toContain('What is the name of the coffee shop?')
     expect(wrapper.text()).toContain('easy')
     expect(wrapper.text()).toContain('READER: Alice')
     expect(wrapper.text()).toContain('ANSWERING: Bob')
-    expect(wrapper.text()).toContain('Q1 / 3')
+    expect(wrapper.text()).toContain('TURN 1 / 3')
+    expect(wrapper.text()).toContain('Q1 / 1')
     expect(wrapper.text()).not.toContain('Central Perk')
     expect(wrapper.find('[data-mark="correct"]').exists()).toBe(false)
 
@@ -136,7 +147,10 @@ describe('card-reading/Card.vue', () => {
 
   it('shows the answer and emits a verdict once revealed', async () => {
     const wrapper = mount(CardReadingCard, {
-      props: { ...baseProps, card: makeCard('q1', { revealed: true }) },
+      props: {
+        ...baseProps,
+        card: makeCard('c1', [makeCardQuestion('c1-q1', { revealed: true })])
+      },
       global
     })
 
@@ -149,7 +163,11 @@ describe('card-reading/Card.vue', () => {
 
   it('reflects an existing mark and clears it when tapped again', async () => {
     const wrapper = mount(CardReadingCard, {
-      props: { ...baseProps, card: makeCard('q1', { revealed: true }), mark: 'correct' },
+      props: {
+        ...baseProps,
+        card: makeCard('c1', [makeCardQuestion('c1-q1', { revealed: true, answerState: 'correct' })]),
+        mark: 'correct'
+      },
       global
     })
 
@@ -163,7 +181,10 @@ describe('card-reading/Card.vue', () => {
 
   it('lets the reader hide the answer again', async () => {
     const wrapper = mount(CardReadingCard, {
-      props: { ...baseProps, card: makeCard('q1', { revealed: true }) },
+      props: {
+        ...baseProps,
+        card: makeCard('c1', [makeCardQuestion('c1-q1', { revealed: true })])
+      },
       global
     })
 
@@ -173,34 +194,61 @@ describe('card-reading/Card.vue', () => {
 
   it('hides the answerer line in solo mode', () => {
     const wrapper = mount(CardReadingCard, {
-      props: { ...baseProps, answererName: null, card: makeCard('q1') },
+      props: { ...baseProps, answererName: null, card: makeCard('c1') },
       global
     })
 
     expect(wrapper.text()).toContain('READER: Alice')
     expect(wrapper.text()).not.toContain('ANSWERING')
   })
+
+  it('holds several questions: steps through them and shows each one\'s verdict', async () => {
+    const card = makeCard('c1', [
+      makeCardQuestion('c1-q1', { answerState: 'correct' }),
+      makeCardQuestion('c1-q2', { revealed: true }),
+      makeCardQuestion('c1-q3', { answerState: 'incorrect' })
+    ])
+
+    const wrapper = mount(CardReadingCard, {
+      props: { ...baseProps, card, questionIndex: 1 },
+      global
+    })
+
+    expect(wrapper.text()).toContain('Q2 / 3')
+    expect(wrapper.text()).toContain('Central Perk')
+
+    const strip = wrapper.findAll('.gg-rcard__q')
+    expect(strip).toHaveLength(3)
+    expect(strip[1]?.classes()).toContain('gg-rcard__q--current')
+    expect(strip[0]?.classes()).toContain('gg-rcard__q--correct')
+    expect(strip[2]?.classes()).toContain('gg-rcard__q--wrong')
+
+    await strip[0]?.trigger('click')
+    expect(wrapper.emitted('question')).toEqual([[0]])
+  })
 })
 
 describe('card-reading/Navigator.vue', () => {
   const cards = [
-    makeCard('q1'),
-    makeCard('q2'),
-    makeCard('q3'),
-    makeCard('q4')
+    makeCard('c1', [makeCardQuestion('c1-q1', { answerState: 'correct' })]),
+    makeCard('c2', [makeCardQuestion('c2-q1', { answerState: 'incorrect' })]),
+    makeCard('c3'),
+    makeCard('c4', [
+      makeCardQuestion('c4-q1', { answerState: 'correct' }),
+      makeCardQuestion('c4-q2')
+    ])
   ]
-  const marks: CardMark[] = ['correct', 'wrong', null, null]
 
-  it('counts cards and steps prev/next', async () => {
+  it('counts turns (cards) and steps prev/next', async () => {
     const wrapper = mount(CardReadingNavigator, {
-      props: { cards, marks, currentIndex: 1, questionsPerCard: 4, rounds: 1 },
+      props: { cards, currentIndex: 1 },
       global
     })
 
-    expect(wrapper.text()).toContain('QUESTION 2 OF 4')
+    expect(wrapper.text()).toContain('TURN 2 OF 4')
 
-    const prev = wrapper.find('[aria-label="Previous question"]')
-    const next = wrapper.find('[aria-label="Next question"]')
+    const prev = wrapper.find('[aria-label="Previous turn"]')
+    const next = wrapper.find('[aria-label="Next turn"]')
     expect(prev.attributes('disabled')).toBeUndefined()
     expect(next.attributes('disabled')).toBeUndefined()
 
@@ -210,25 +258,25 @@ describe('card-reading/Navigator.vue', () => {
     expect(wrapper.emitted('next')).toHaveLength(1)
   })
 
-  it('disables prev on the first card and next on the last', () => {
+  it('disables prev on the first turn and next on the last', () => {
     const first = mount(CardReadingNavigator, {
-      props: { cards, marks, currentIndex: 0, questionsPerCard: 4, rounds: 1 },
+      props: { cards, currentIndex: 0 },
       global
     })
-    expect(first.find('[aria-label="Previous question"]').attributes('disabled')).toBeDefined()
-    expect(first.find('[aria-label="Next question"]').attributes('disabled')).toBeUndefined()
+    expect(first.find('[aria-label="Previous turn"]').attributes('disabled')).toBeDefined()
+    expect(first.find('[aria-label="Next turn"]').attributes('disabled')).toBeUndefined()
 
     const last = mount(CardReadingNavigator, {
-      props: { cards, marks, currentIndex: 3, questionsPerCard: 4, rounds: 1 },
+      props: { cards, currentIndex: 3 },
       global
     })
-    expect(last.find('[aria-label="Previous question"]').attributes('disabled')).toBeUndefined()
-    expect(last.find('[aria-label="Next question"]').attributes('disabled')).toBeDefined()
+    expect(last.find('[aria-label="Previous turn"]').attributes('disabled')).toBeUndefined()
+    expect(last.find('[aria-label="Next turn"]').attributes('disabled')).toBeDefined()
   })
 
-  it('jumps to any card and shows its verdict and colour', async () => {
+  it('jumps to any turn and shows its verdict and colour', async () => {
     const wrapper = mount(CardReadingNavigator, {
-      props: { cards, marks, currentIndex: 0, questionsPerCard: 4, rounds: 1 },
+      props: { cards, currentIndex: 0 },
       global
     })
 
@@ -237,22 +285,24 @@ describe('card-reading/Navigator.vue', () => {
     expect(jump[0]?.classes()).toContain('gg-qnav__dot-button--current')
     expect(jump[0]?.classes()).toContain('gg-qnav__dot-button--correct')
     expect(jump[1]?.classes()).toContain('gg-qnav__dot-button--wrong')
-    expect(jump[2]?.attributes('aria-label')).toBe('Go to question 3')
-    expect(jump[1]?.attributes('aria-label')).toBe('Go to question 2 (wrong)')
+    expect(jump[2]?.attributes('aria-label')).toBe('Go to turn 3')
+    expect(jump[1]?.attributes('aria-label')).toBe('Go to turn 2 (wrong)')
     expect(jump[0]?.attributes('style')).toContain('#4CAF50')
 
     await jump[2]?.trigger('click')
     expect(wrapper.emitted('go')?.[0]).toEqual([2])
   })
 
-  it('groups the jump grid into rounds', () => {
+  it('only marks a card correct/wrong once every question on it is answered', () => {
     const wrapper = mount(CardReadingNavigator, {
-      props: { cards, marks, currentIndex: 0, questionsPerCard: 2, rounds: 2 },
+      props: { cards, currentIndex: 0 },
       global
     })
 
-    expect(wrapper.text()).toContain('ROUND 1')
-    expect(wrapper.text()).toContain('ROUND 2')
+    // Turn 4 holds two questions and one is still unanswered.
+    const fourth = wrapper.findAll('.gg-qnav__dot-button')[3]
+    expect(fourth?.classes()).not.toContain('gg-qnav__dot-button--correct')
+    expect(fourth?.classes()).not.toContain('gg-qnav__dot-button--wrong')
   })
 })
 

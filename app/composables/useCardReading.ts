@@ -4,24 +4,26 @@ import {
   createCardReadingSession,
   finishSession,
   goToCard,
+  goToQuestion,
   isDeckComplete,
+  markOfQuestion,
   nextCard,
   playerTallies,
   prevCard,
   readerFor,
   revealAnswer,
-  roundOfCard,
   scoreSummary,
-  setMark
+  setMark,
+  turnOfCard
 } from '~~/layers/trivia/app/utils/card-reading'
 
 /** What the setup screen hands over. */
 export interface CardReadingConfig {
   difficulty: QuestionDifficulty | 'all'
-  /** Questions per card (one round). */
-  count: number
-  /** Rounds/cards to deal. */
-  rounds: number
+  /** X — questions per card. */
+  questionsPerCard: number
+  /** N — turns to deal; one turn is one card. */
+  turns: number
   players: { name: string }[]
   readerMode: ReaderMode
 }
@@ -37,9 +39,15 @@ export function useCardReading() {
   const session = useState<GameSession | null>('gg-card-reading-session', () => null)
   const config = useState<CardReadingConfig | null>('gg-card-reading-config', () => null)
 
+  /** The card in play — one card = one turn. */
   const card = computed(() => session.value?.cards[session.value.currentIndex])
-  const mark = computed<CardMark>(() => session.value?.marks[session.value.currentIndex] ?? null)
+  /** 0-based position of the question in play inside the current card. */
+  const questionIndex = computed(() => session.value?.currentQuestionIndex ?? 0)
+  /** How many questions the card in play holds (X). */
+  const questionsOnCard = computed(() => card.value?.questions.length ?? 0)
+  const mark = computed<CardMark>(() => markOfQuestion(card.value?.questions[questionIndex.value]))
   const revealed = computed(() => session.value?.revealed ?? false)
+  /** Cards dealt = turns. */
   const total = computed(() => session.value?.cards.length ?? 0)
   const summary = computed(() => session.value
     ? scoreSummary(session.value)
@@ -48,16 +56,17 @@ export function useCardReading() {
   const complete = computed(() => (session.value ? isDeckComplete(session.value) : false))
   const reader = computed(() => (session.value ? readerFor(session.value) : undefined))
   const answerer = computed(() => (session.value ? answererFor(session.value) : undefined))
-  const round = computed(() => session.value && session.value.cards.length
-    ? roundOfCard(session.value, session.value.currentIndex)
-    : 1)
+  /** 1-based turn in play (one card = one turn). */
+  const turn = computed(() => (session.value && session.value.cards.length
+    ? turnOfCard(session.value, session.value.currentIndex)
+    : 1))
 
   /** Deal a fresh session from the question bank. */
   function start(options: CardReadingConfig) {
     const normalised: CardReadingConfig = {
       difficulty: options.difficulty ?? 'all',
-      count: options.count ?? 10,
-      rounds: options.rounds ?? 1,
+      questionsPerCard: options.questionsPerCard ?? 10,
+      turns: options.turns ?? 1,
       players: options.players.length > 0 ? options.players : [{ name: 'Player 1' }],
       readerMode: options.readerMode ?? 'rotate'
     }
@@ -82,12 +91,17 @@ export function useCardReading() {
     if (session.value) session.value = prevCard(session.value)
   }
 
+  /** Jump to another question on the card in play. */
+  function goToCardQuestion(index: number) {
+    if (session.value) session.value = goToQuestion(session.value, index)
+  }
+
   function reveal(value = true) {
     if (session.value) session.value = revealAnswer(session.value, value)
   }
 
-  function setVerdict(value: CardMark, index?: number) {
-    if (session.value) session.value = setMark(session.value, value, index)
+  function setVerdict(value: CardMark, cardIndex?: number, questionIndex?: number) {
+    if (session.value) session.value = setMark(session.value, value, cardIndex, questionIndex)
   }
 
   function finish() {
@@ -104,6 +118,8 @@ export function useCardReading() {
     session,
     config,
     card,
+    questionIndex,
+    questionsOnCard,
     mark,
     revealed,
     total,
@@ -112,12 +128,13 @@ export function useCardReading() {
     complete,
     reader,
     answerer,
-    round,
+    turn,
     start,
     playAgain,
     goTo,
     next,
     prev,
+    goToCardQuestion,
     reveal,
     setVerdict,
     finish,

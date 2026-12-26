@@ -1,48 +1,76 @@
 <script setup lang="ts">
-import type { Card, CardMark } from '~/types/game'
+import type { Card, CardMark, CardQuestion } from '~/types/game'
 
-// One card in play, read-aloud style: the question big on the front, the
-// answer hidden until the reader reveals it, then CORRECT / WRONG to mark it.
-// Marks are always editable — tapping the active mark clears it.
+// One card in play — one card = one turn, and a card holds X questions. The
+// reader reads the current question aloud, reveals the answer, marks it
+// CORRECT or WRONG, then steps through the rest of the card. Marks are always
+// editable — tapping the active mark clears it.
 const props = defineProps<{
   card: Card
-  /** 0-based position in the deck. */
+  /** 0-based position of this card (= turn) in the deck. */
   index: number
+  /** Cards dealt — the same number as turns. */
   total: number
-  /** Current verdict for this card. */
+  /** 0-based position of the question in play inside the card. */
+  questionIndex: number
+  /** Verdict for the question in play. */
   mark: CardMark
   readerName: string
   /** Who is answering (null in solo mode — the reader is also the answerer). */
   answererName: string | null
-  round: number
-  rounds: number
 }>()
 
 const emit = defineEmits<{
   reveal: []
   hide: []
   mark: [mark: CardMark]
+  question: [index: number]
 }>()
 
-const question = computed(() => props.card.question)
-const revealed = computed(() => props.card.revealed)
+const questions = computed(() => props.card.questions)
+const current = computed<CardQuestion | undefined>(() => questions.value[props.questionIndex])
+const question = computed(() => current.value?.question)
+const revealed = computed(() => current.value?.revealed ?? false)
 
 function toggle(value: Exclude<CardMark, null>) {
   emit('mark', props.mark === value ? null : value)
 }
+
+function questionStateClass(entry: CardQuestion, index: number): Record<string, boolean> {
+  return {
+    'gg-rcard__q--current': index === props.questionIndex,
+    'gg-rcard__q--correct': entry.answerState === 'correct',
+    'gg-rcard__q--wrong': entry.answerState === 'incorrect'
+  }
+}
 </script>
 
 <template>
-  <article class="gg-rcard" :style="{ '--q-color': question.color || 'var(--color-nes-cyan)' }">
+  <article v-if="question" class="gg-rcard" :style="{ '--q-color': question.color || 'var(--color-nes-cyan)' }">
     <UiPixelPanel accent="yellow" class="gg-rcard__panel">
       <span class="gg-rcard__stripe" aria-hidden="true" />
 
       <header class="gg-rcard__meta">
         <span class="gg-rcard__badge font-pixel">{{ question.difficulty }}</span>
         <span class="gg-rcard__dot" aria-hidden="true" />
-        <span class="gg-rcard__counter font-pixel">Q{{ index + 1 }} / {{ total }}</span>
-        <span v-if="rounds > 1" class="gg-rcard__round font-pixel">ROUND {{ round }}/{{ rounds }}</span>
+        <span class="gg-rcard__counter font-pixel">Q{{ questionIndex + 1 }} / {{ questions.length }}</span>
+        <span class="gg-rcard__turn-tag font-pixel">TURN {{ index + 1 }} / {{ total }}</span>
       </header>
+
+      <ul class="gg-rcard__qs" role="group" aria-label="Questions on this card">
+        <li v-for="(entry, qIndex) in questions" :key="entry.question.id">
+          <button
+            type="button"
+            class="gg-rcard__q font-pixel"
+            :class="questionStateClass(entry, qIndex)"
+            :aria-label="`Question ${qIndex + 1} on this card`"
+            :aria-current="qIndex === questionIndex ? 'true' : undefined"
+            @click="emit('question', qIndex)"
+          >
+            {{ qIndex + 1 }}
+          </button>
+        </li>
+      </ul>
 
       <p class="gg-rcard__question">
         {{ question.question }}
@@ -156,11 +184,48 @@ function toggle(value: Exclude<CardMark, null>) {
   color: var(--color-nes-white);
 }
 
-.gg-rcard__round {
+.gg-rcard__turn-tag {
   flex-basis: 100%;
   font-size: 8px;
-  letter-spacing: 0.1em;
+  letter-spacing: 0.14em;
   color: var(--color-nes-yellow);
+}
+
+.gg-rcard__qs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.gg-rcard__q {
+  min-width: 36px;
+  min-height: 36px;
+  font-size: 8px;
+  color: var(--color-nes-white);
+  background: var(--color-nes-black);
+  border: 2px solid var(--color-nes-cyan);
+  cursor: pointer;
+}
+
+.gg-rcard__q--current {
+  color: var(--color-nes-black);
+  background: var(--color-nes-white);
+  border-color: var(--color-nes-white);
+}
+
+.gg-rcard__q--correct {
+  color: var(--color-nes-black);
+  background: var(--color-nes-yellow);
+  border-color: var(--color-nes-yellow);
+}
+
+.gg-rcard__q--wrong {
+  text-decoration: line-through;
+  opacity: 0.6;
+  border-style: dashed;
 }
 
 .gg-rcard__question {

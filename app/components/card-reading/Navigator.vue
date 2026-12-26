@@ -1,16 +1,13 @@
 <script setup lang="ts">
 import type { Card, CardMark } from '~/types/game'
 
-// Free navigation: prev/next, a "question N of M" counter and a jump grid
-// where every question is one tap away. Each jump button carries the
-// question's colour marker and its verdict, so the whole deck is scannable.
+// Free navigation across turns: prev/next, a "turn N of M" counter and a jump
+// grid where every card is one tap away. One card = one turn, so the grid has
+// one button per turn; each carries the card's colour and its verdict.
 const props = defineProps<{
   cards: Card[]
-  marks: CardMark[]
+  /** Index of the card (= turn) in play. */
   currentIndex: number
-  /** Questions per round — used to split the jump grid into rounds. */
-  questionsPerCard: number
-  rounds: number
 }>()
 
 const emit = defineEmits<{
@@ -19,31 +16,20 @@ const emit = defineEmits<{
   next: []
 }>()
 
-interface JumpGroup {
-  round: number
-  start: number
-  cards: Card[]
-}
-
-const groups = computed<JumpGroup[]>(() => {
-  const out: JumpGroup[] = []
-  const size = Math.max(1, props.questionsPerCard)
-  for (let start = 0; start < props.cards.length; start += size) {
-    out.push({ round: out.length + 1, start, cards: props.cards.slice(start, start + size) })
-  }
-  return out
-})
-
 const total = computed(() => props.cards.length)
 const atStart = computed(() => props.currentIndex <= 0)
 const atEnd = computed(() => props.currentIndex >= total.value - 1)
 
-function markAt(index: number): CardMark {
-  return props.marks[index] ?? null
+/** A turn/card only reads as correct/wrong once every question on it is marked. */
+function turnMark(index: number): CardMark {
+  const questions = props.cards[index]?.questions ?? []
+  if (questions.length === 0) return null
+  if (questions.some(question => question.answerState === 'unanswered')) return null
+  return questions.some(question => question.answerState === 'incorrect') ? 'wrong' : 'correct'
 }
 
-function dotClasses(index: number): Record<string, boolean> {
-  const mark = markAt(index)
+function buttonClasses(index: number): Record<string, boolean> {
+  const mark = turnMark(index)
   return {
     'gg-qnav__dot-button--current': index === props.currentIndex,
     'gg-qnav__dot-button--correct': mark === 'correct',
@@ -51,35 +37,39 @@ function dotClasses(index: number): Record<string, boolean> {
   }
 }
 
+function colorAt(index: number): string {
+  return props.cards[index]?.questions[0]?.question.color || 'var(--color-nes-cyan)'
+}
+
 function labelFor(index: number): string {
-  const mark = markAt(index)
+  const mark = turnMark(index)
   const verdict = mark === 'correct' ? ' (correct)' : mark === 'wrong' ? ' (wrong)' : ''
-  return `Go to question ${index + 1}${verdict}`
+  return `Go to turn ${index + 1}${verdict}`
 }
 </script>
 
 <template>
-  <nav class="gg-qnav" aria-label="Question navigation">
+  <nav class="gg-qnav" aria-label="Turn navigation">
     <div class="gg-qnav__controls">
       <button
         type="button"
         class="gg-qnav__step font-pixel"
         :disabled="atStart"
-        aria-label="Previous question"
+        aria-label="Previous turn"
         @click="emit('prev')"
       >
         &lt; PREV
       </button>
 
       <p class="gg-qnav__counter font-pixel" aria-live="polite">
-        QUESTION {{ currentIndex + 1 }} OF {{ total }}
+        TURN {{ currentIndex + 1 }} OF {{ total }}
       </p>
 
       <button
         type="button"
         class="gg-qnav__step font-pixel"
         :disabled="atEnd"
-        aria-label="Next question"
+        aria-label="Next turn"
         @click="emit('next')"
       >
         NEXT &gt;
@@ -87,24 +77,21 @@ function labelFor(index: number): string {
     </div>
 
     <div class="gg-qnav__jump">
-      <div v-for="group in groups" :key="group.round" class="gg-qnav__group">
-        <span v-if="rounds > 1" class="gg-qnav__round font-pixel">ROUND {{ group.round }}</span>
-        <ul class="gg-qnav__grid">
-          <li v-for="(card, offset) in group.cards" :key="card.id">
-            <button
-              type="button"
-              class="gg-qnav__dot-button font-pixel"
-              :class="dotClasses(group.start + offset)"
-              :style="{ '--q-color': card.question.color || 'var(--color-nes-cyan)' }"
-              :aria-label="labelFor(group.start + offset)"
-              :aria-current="group.start + offset === currentIndex ? 'true' : undefined"
-              @click="emit('go', group.start + offset)"
-            >
-              {{ group.start + offset + 1 }}
-            </button>
-          </li>
-        </ul>
-      </div>
+      <ul class="gg-qnav__grid">
+        <li v-for="(card, index) in cards" :key="card.id">
+          <button
+            type="button"
+            class="gg-qnav__dot-button font-pixel"
+            :class="buttonClasses(index)"
+            :style="{ '--q-color': colorAt(index) }"
+            :aria-label="labelFor(index)"
+            :aria-current="index === currentIndex ? 'true' : undefined"
+            @click="emit('go', index)"
+          >
+            {{ index + 1 }}
+          </button>
+        </li>
+      </ul>
     </div>
   </nav>
 </template>
@@ -162,18 +149,6 @@ function labelFor(index: number): string {
   display: flex;
   flex-direction: column;
   gap: 0.75rem;
-}
-
-.gg-qnav__group {
-  display: flex;
-  flex-direction: column;
-  gap: 0.4rem;
-}
-
-.gg-qnav__round {
-  font-size: 7px;
-  letter-spacing: 0.12em;
-  color: var(--color-nes-yellow);
 }
 
 .gg-qnav__grid {

@@ -19,12 +19,23 @@ export interface Question {
   color: string
 }
 
-/** A question dealt as a card in a game session. */
-export interface Card {
-  id: string
+/**
+ * One question sitting on a card: its own face state (revealed or not) and
+ * its own verdict. A card holds several of these in card-reading mode.
+ */
+export interface CardQuestion {
   question: Question
   revealed: boolean
   answerState: 'unanswered' | 'correct' | 'incorrect'
+}
+
+/**
+ * A card: X questions dealt together (trivia mode deals one question per
+ * card; card-reading mode deals `questionsPerCard` questions per card).
+ */
+export interface Card {
+  id: string
+  questions: CardQuestion[]
 }
 
 /** A player at the table. A single entry is solo mode. */
@@ -33,36 +44,38 @@ export interface CardReadingPlayer {
   name: string
 }
 
-/** The reader's verdict on a card. Editable at any time; null = unanswered. */
+/** The reader's verdict on a question. Editable at any time; null = unanswered. */
 export type CardMark = 'correct' | 'wrong' | null
 
-/** Does the reader role rotate every card, or stay with one reader? */
+/** Does the reader role rotate every turn (card), or stay with one reader? */
 export type ReaderMode = 'rotate' | 'stay'
 
-/** One run through a game's questions. */
+/** One run through a game's cards: N turns = N cards. */
 export interface GameSession {
   id: string
   gameId: string
   startedAt: string
   finishedAt: string | null
+  /** The deck. In card-reading mode one card = one turn. */
   cards: Card[]
+  /** Index into `cards` of the card (turn) in play. */
   currentIndex: number
+  /** Index into the current card's questions of the question in play. */
+  currentQuestionIndex: number
   score: number
   status: 'idle' | 'playing' | 'finished'
   /** Everyone at the table; one entry = solo mode. */
   players: CardReadingPlayer[]
   /** Index into players of the first reader. */
   readerIndex: number
-  /** 'rotate' passes the reader role on each card; 'stay' keeps one reader. */
+  /** 'rotate' passes the reader role on each turn (card); 'stay' keeps one reader. */
   readerMode: ReaderMode
-  /** Verdict per card, index-aligned with cards. Always editable. */
-  marks: CardMark[]
-  /** Whether the answer of the card in play is showing. */
+  /** Whether the answer of the question in play is showing. */
   revealed: boolean
-  /** Questions per card (one round). */
+  /** X — how many questions one card holds. */
   questionsPerCard: number
-  /** How many rounds/cards this session was dealt. */
-  rounds: number
+  /** N — how many turns (= cards) this session was dealt. */
+  turns: number
 }
 
 /** Optional question filter accepted by the trivia engine. */
