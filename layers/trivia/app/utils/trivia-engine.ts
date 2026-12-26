@@ -66,7 +66,15 @@ export function createSession(
     cards: questions.map(createCard),
     currentIndex: 0,
     score: 0,
-    status: questions.length > 0 ? 'playing' : 'finished'
+    status: questions.length > 0 ? 'playing' : 'finished',
+    // Trivia mode is one implicit player; card-reading mode fills these in.
+    players: [],
+    readerIndex: 0,
+    readerMode: 'stay',
+    marks: questions.map(() => null),
+    revealed: false,
+    questionsPerCard: questions.length,
+    rounds: questions.length > 0 ? 1 : 0
   }
 }
 

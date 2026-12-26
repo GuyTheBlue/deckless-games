@@ -16,6 +16,15 @@ export const GAMES: GameSummary[] = [
     players: '1-6 players',
     accent: '#ffd93d',
     route: '/game/friends-trivia'
+  },
+  {
+    id: 'card-reading',
+    feature: 'trivia',
+    title: 'Friends Card Reading',
+    tagline: 'One player reads the question aloud, the table calls the answer. Reveal it, mark it right or wrong, jump between cards as you please.',
+    players: '1-6 players',
+    accent: '#35e0ff',
+    route: '/game/card-reading'
   }
 ]
 
