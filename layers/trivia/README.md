@@ -5,7 +5,7 @@ The Friends trivia rules engine — pure functions, no Vue, no Nuxt.
 | Path | What |
 |---|---|
 | `app/utils/trivia-engine.ts` | `shuffle`, `filterQuestions`, `pickQuestions`, `createSession`, `isCorrectAnswer`, `answerCurrentCard`, `revealCurrentCard`, `advanceSession`, `sessionProgress`. Auto-imported app-wide. |
-| `app/utils/card-reading.ts` | Read-aloud mode: `createCardReadingSession`, `goToCard`/`nextCard`/`prevCard` (free navigation), `revealAnswer`, `setMark` (always editable), `readerFor`/`answererFor` (rotation), `scoreSummary`, `playerTallies`, `isDeckComplete`, `finishSession`. |
+| `app/utils/card-reading.ts` | Read-aloud mode: 1 card = X questions, 1 turn = 1 card, N turns = N cards. `createCardReadingSession`, `turnOfCard`, `questionsOfTurn`, `goToCard`/`nextCard`/`prevCard` + `goToQuestion`/`nextQuestion`/`prevQuestion` (free navigation), `revealAnswer`/`setRevealed`, `setMark` (always editable), `markOfQuestion`, `readerFor`/`answererFor` (reader rotates per turn), `scoreSummary`, `playerTallies`, `isDeckComplete`, `finishSession`. |
 
 The question bank itself is `data/friends-questions.json` at the project root
 (read by `app/composables/useQuestions.ts`), and the play UI is
@@ -13,6 +13,10 @@ The question bank itself is `data/friends-questions.json` at the project root
 
 Card-reading mode UI: `app/pages/game/card-reading.vue` +
 `app/components/card-reading/` + `app/composables/useCardReading.ts`.
+The model is the physical card: setup asks for **questions per card** (X) and
+**turns** (N), deals X × N questions into N cards of X questions each, plays one
+card per turn, and rotates the reader one seat per turn when 2+ players are
+seated. Each question on a card has its own reveal state and verdict.
 
 Toggling: `GUY_GAMES_LAYER_TRIVIA=false` drops the layer — the landing menu
 hides the Friends Trivia card (the games registry filters on

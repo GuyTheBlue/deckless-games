@@ -38,6 +38,9 @@ function playAgain() {
 
 const isLastCard = computed(() => progress.value.total > 0 && progress.value.total - progress.value.answered <= 1)
 
+// A card is face-up once every question on it is revealed.
+const cardRevealed = computed(() => !!card.value && card.value.questions.some(q => q.revealed))
+
 useSeoMeta({
   title: () => `${game.title} — Guy's Games`
 })
@@ -69,7 +72,7 @@ useSeoMeta({
         @answer="onAnswer"
       />
 
-      <div v-if="isPlaying && card?.revealed" class="gg-play__next">
+      <div v-if="isPlaying && cardRevealed" class="gg-play__next">
         <button type="button" class="gg-play__btn font-pixel" @click="onNext">
           {{ isLastCard ? 'FINISH' : 'NEXT CARD' }}
         </button>

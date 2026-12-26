@@ -13,8 +13,10 @@ const emit = defineEmits<{
   answer: [choice: string | null]
 }>()
 
-const isOpen = computed(() => props.card.question.type === 'open')
-const revealed = computed(() => props.card.revealed)
+// Trivia mode deals one question per card, so a card's question is its first.
+const question = computed(() => props.card.questions[0]?.question)
+const isOpen = computed(() => question.value?.type === 'open')
+const revealed = computed(() => props.card.questions.some(q => q.revealed))
 
 function onSelect(option: string) {
   emit('answer', option)
@@ -22,13 +24,13 @@ function onSelect(option: string) {
 </script>
 
 <template>
-  <UiPixelPanel as="article" accent="yellow" class="gg-card">
-    <GameQuestionPrompt :question="card.question" />
+  <UiPixelPanel v-if="question" as="article" accent="yellow" class="gg-card">
+    <GameQuestionPrompt :question="question" />
 
     <GameAnswerList
-      v-if="!isOpen && card.question.options?.length"
-      :options="card.question.options"
-      :answer="card.question.answer"
+      v-if="!isOpen && question.options?.length"
+      :options="question.options"
+      :answer="question.answer"
       :revealed="revealed"
       :selected="selected"
       @select="onSelect"
@@ -43,10 +45,10 @@ function onSelect(option: string) {
 
       <div v-else class="gg-card__open-result">
         <p class="gg-card__answer font-pixel">
-          A: {{ card.question.answer }}
+          A: {{ question.answer }}
         </p>
         <div class="gg-card__score">
-          <button type="button" class="gg-card__btn font-pixel" @click="emit('answer', card.question.answer)">
+          <button type="button" class="gg-card__btn font-pixel" @click="emit('answer', question.answer)">
             I GOT IT
           </button>
           <button type="button" class="gg-card__btn gg-card__btn--ghost font-pixel" @click="emit('answer', null)">

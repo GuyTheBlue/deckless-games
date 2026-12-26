@@ -6,8 +6,10 @@ export interface CardReadingSetupPayload {
   players: { name: string }[]
   readerMode: ReaderMode
   difficulty: QuestionDifficulty | 'all'
-  count: number
-  rounds: number
+  /** X — questions per card. */
+  questionsPerCard: number
+  /** N — turns to deal; one turn is one card. */
+  turns: number
 }
 
 const props = withDefaults(defineProps<{
@@ -21,10 +23,10 @@ const props = withDefaults(defineProps<{
 
 const emit = defineEmits<{ start: [payload: CardReadingSetupPayload] }>()
 
-const MIN_COUNT = 1
-const MAX_COUNT = 50
-const MIN_ROUNDS = 1
-const MAX_ROUNDS = 10
+const MIN_QUESTIONS = 1
+const MAX_QUESTIONS = 50
+const MIN_TURNS = 1
+const MAX_TURNS = 10
 
 const DIFFICULTIES: { value: QuestionDifficulty | 'all', label: string }[] = [
   { value: 'all', label: 'ALL' },
@@ -40,11 +42,13 @@ let nextSeatId = 3
 const readerMode = ref<ReaderMode>('rotate')
 const difficulty = ref<QuestionDifficulty | 'all'>('all')
 const count = ref(10)
-const rounds = ref(1)
+const turns = ref(1)
 
-const deckSize = computed(() => count.value * rounds.value)
+/** One card per turn: turns = cards, and each card holds `count` questions. */
+const cardCount = computed(() => turns.value)
+const questionCount = computed(() => count.value * turns.value)
 const matching = computed(() => props.counts[difficulty.value] ?? 0)
-const deckShort = computed(() => deckSize.value > matching.value)
+const deckShort = computed(() => questionCount.value > matching.value)
 
 function selectMode(mode: 'solo' | 'group') {
   playerMode.value = mode
@@ -61,11 +65,11 @@ function removeSeat(id: number) {
 }
 
 function nudgeCount(delta: number) {
-  count.value = Math.min(MAX_COUNT, Math.max(MIN_COUNT, count.value + delta))
+  count.value = Math.min(MAX_QUESTIONS, Math.max(MIN_QUESTIONS, count.value + delta))
 }
 
-function nudgeRounds(delta: number) {
-  rounds.value = Math.min(MAX_ROUNDS, Math.max(MIN_ROUNDS, rounds.value + delta))
+function nudgeTurns(delta: number) {
+  turns.value = Math.min(MAX_TURNS, Math.max(MIN_TURNS, turns.value + delta))
 }
 
 function submit() {
@@ -77,8 +81,8 @@ function submit() {
     players,
     readerMode: readerMode.value,
     difficulty: difficulty.value,
-    count: count.value,
-    rounds: rounds.value
+    questionsPerCard: count.value,
+    turns: turns.value
   })
 }
 </script>
@@ -213,7 +217,7 @@ function submit() {
             type="button"
             class="gg-setup__step font-pixel"
             aria-label="Fewer questions per card"
-            :disabled="count <= MIN_COUNT"
+            :disabled="count <= MIN_QUESTIONS"
             @click="nudgeCount(-1)"
           >
             -
@@ -223,7 +227,7 @@ function submit() {
             type="button"
             class="gg-setup__step font-pixel"
             aria-label="More questions per card"
-            :disabled="count >= MAX_COUNT"
+            :disabled="count >= MAX_QUESTIONS"
             @click="nudgeCount(1)"
           >
             +
@@ -232,32 +236,35 @@ function submit() {
       </div>
 
       <div class="gg-setup__block">
-        <span class="gg-setup__label font-pixel">ROUNDS / CARDS</span>
+        <span class="gg-setup__label font-pixel">TURNS</span>
         <div class="gg-setup__stepper">
           <button
             type="button"
             class="gg-setup__step font-pixel"
-            aria-label="Fewer rounds"
-            :disabled="rounds <= MIN_ROUNDS"
-            @click="nudgeRounds(-1)"
+            aria-label="Fewer turns"
+            :disabled="turns <= MIN_TURNS"
+            @click="nudgeTurns(-1)"
           >
             -
           </button>
-          <output class="gg-setup__value font-pixel">{{ rounds }}</output>
+          <output class="gg-setup__value font-pixel">{{ turns }}</output>
           <button
             type="button"
             class="gg-setup__step font-pixel"
-            aria-label="More rounds"
-            :disabled="rounds >= MAX_ROUNDS"
-            @click="nudgeRounds(1)"
+            aria-label="More turns"
+            :disabled="turns >= MAX_TURNS"
+            @click="nudgeTurns(1)"
           >
             +
           </button>
         </div>
+        <p class="gg-setup__hint">
+          ONE TURN = ONE CARD
+        </p>
       </div>
 
       <p class="gg-setup__hint font-pixel">
-        {{ deckSize }} CARD{{ deckSize === 1 ? '' : 'S' }} TO PLAY
+        {{ cardCount }} CARD{{ cardCount === 1 ? '' : 'S' }} · {{ questionCount }} QUESTION{{ questionCount === 1 ? '' : 'S' }}
       </p>
       <p v-if="deckShort" class="gg-setup__warn font-pixel">
         ONLY {{ matching }} MATCH - DECK WILL BE SHORT.
