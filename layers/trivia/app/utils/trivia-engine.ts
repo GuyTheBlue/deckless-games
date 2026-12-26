@@ -8,7 +8,7 @@
  */
 // Relative on purpose: `~` inside a layer resolves to the LAYER's srcDir, not
 // the root app's. app/types/game.ts is the single home for the shared types.
-import type { Card, GameSession, Question, QuestionFilter } from '../../../../app/types/game'
+import type { Card, CardQuestion, GameSession, Question, QuestionFilter } from '../../../../app/types/game'
 
 /** Fisher-Yates shuffle that never mutates the input array. */
 export function shuffle<T>(items: readonly T[], rng: () => number = Math.random): T[] {
@@ -47,34 +47,44 @@ export function pickQuestions(
   return shuffle(questions, rng).slice(0, count)
 }
 
-/** A card starts face-down with its question hidden. */
+/** A card starts face-down with its question hidden. Trivia mode deals one question per card. */
 export function createCard(question: Question): Card {
-  return { id: question.id, question, revealed: false, answerState: 'unanswered' }
+  return {
+    id: question.id,
+    questions: [{ question, revealed: false, answerState: 'unanswered' }]
+  }
 }
 
-/** Open a fresh session with the dealt questions. */
+/** The question in play on a card (trivia mode cards hold exactly one). */
+function firstQuestion(card: Card | undefined): CardQuestion | undefined {
+  return card?.questions[0]
+}
+
+/** Open a fresh session with the dealt questions. One question = one card. */
 export function createSession(
   gameId: string,
   questions: readonly Question[],
   now: Date = new Date()
 ): GameSession {
+  const cards = questions.map(createCard)
+
   return {
     id: `session-${now.getTime()}-${Math.floor(Math.random() * 1e6).toString(36)}`,
     gameId,
     startedAt: now.toISOString(),
     finishedAt: null,
-    cards: questions.map(createCard),
+    cards,
     currentIndex: 0,
+    currentQuestionIndex: 0,
     score: 0,
-    status: questions.length > 0 ? 'playing' : 'finished',
+    status: cards.length > 0 ? 'playing' : 'finished',
     // Trivia mode is one implicit player; card-reading mode fills these in.
     players: [],
     readerIndex: 0,
     readerMode: 'stay',
-    marks: questions.map(() => null),
     revealed: false,
-    questionsPerCard: questions.length,
-    rounds: questions.length > 0 ? 1 : 0
+    questionsPerCard: 1,
+    turns: cards.length
   }
 }
 
@@ -98,16 +108,19 @@ export function currentCard(session: GameSession): Card | undefined {
  */
 export function answerCurrentCard(session: GameSession, choice: string | null): GameSession {
   const card = currentCard(session)
-  if (!card) return session
+  const current = firstQuestion(card)
+  if (!card || !current) return session
 
-  const correct = choice !== null && isCorrectAnswer(card.question, choice)
-  const alreadyScored = card.answerState === 'correct'
+  const correct = choice !== null && isCorrectAnswer(current.question, choice)
+  const alreadyScored = current.answerState === 'correct'
   const answerState = correct
     ? 'correct' as const
-    : card.answerState === 'unanswered' ? 'incorrect' as const : card.answerState
+    : current.answerState === 'unanswered' ? 'incorrect' as const : current.answerState
 
   const cards = session.cards.map((c, index) =>
-    index === session.currentIndex ? { ...c, revealed: true, answerState } : c
+    index === session.currentIndex
+      ? { ...c, questions: c.questions.map((q, qi) => (qi === 0 ? { ...q, revealed: true, answerState } : q)) }
+      : c
   )
 
   return { ...session, cards, score: session.score + (correct && !alreadyScored ? 1 : 0) }
@@ -118,7 +131,9 @@ export function revealCurrentCard(session: GameSession): GameSession {
   const card = currentCard(session)
   if (!card) return session
   const cards = session.cards.map((c, index) =>
-    index === session.currentIndex ? { ...c, revealed: true } : c
+    index === session.currentIndex
+      ? { ...c, questions: c.questions.map((q, qi) => (qi === 0 ? { ...q, revealed: true } : q)) }
+      : c
   )
   return { ...session, cards }
 }
@@ -129,11 +144,11 @@ export function advanceSession(session: GameSession, now: Date = new Date()): Ga
   if (next >= session.cards.length) {
     return { ...session, currentIndex: session.cards.length, status: 'finished', finishedAt: now.toISOString() }
   }
-  return { ...session, currentIndex: next }
+  return { ...session, currentIndex: next, currentQuestionIndex: 0 }
 }
 
 /** Answered-correctly count vs cards played. */
 export function sessionProgress(session: GameSession): { answered: number, total: number, score: number } {
-  const answered = session.cards.filter(c => c.answerState !== 'unanswered').length
+  const answered = session.cards.filter(card => card.questions.some(q => q.answerState !== 'unanswered')).length
   return { answered, total: session.cards.length, score: session.score }
 }

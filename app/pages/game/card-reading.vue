@@ -15,6 +15,7 @@ const { questions, filterQuestions } = useQuestions()
 const {
   session,
   card,
+  questionIndex,
   mark,
   total,
   summary,
@@ -22,12 +23,13 @@ const {
   complete,
   reader,
   answerer,
-  round,
+  turn,
   start,
   playAgain,
   goTo,
   next,
   prev,
+  goToCardQuestion,
   reveal,
   setVerdict,
   finish,
@@ -60,7 +62,7 @@ const subtitle = computed(() => {
   if (phase.value === 'setup' || !session.value) return 'READ IT OUT LOUD · REVEAL · MARK IT'
   if (phase.value === 'over') return 'FINAL SCORE'
   const seats = session.value.players.length === 1 ? 'SOLO' : `${session.value.players.length} PLAYERS`
-  return session.value.rounds > 1 ? `${seats} · ROUND ${round.value} OF ${session.value.rounds}` : seats
+  return session.value.turns > 1 ? `${seats} · TURN ${turn.value} OF ${session.value.turns}` : seats
 })
 
 function onStart(payload: CardReadingConfig) {
@@ -111,22 +113,19 @@ useSeoMeta({
           :card="card"
           :index="session.currentIndex"
           :total="total"
+          :question-index="questionIndex"
           :mark="mark"
           :reader-name="reader?.name ?? 'You'"
           :answerer-name="answererName"
-          :round="round"
-          :rounds="session.rounds"
           @reveal="reveal(true)"
           @hide="reveal(false)"
           @mark="setVerdict"
+          @question="goToCardQuestion"
         />
 
         <CardReadingNavigator
           :cards="session.cards"
-          :marks="session.marks"
           :current-index="session.currentIndex"
-          :questions-per-card="session.questionsPerCard"
-          :rounds="session.rounds"
           @go="onGoTo"
           @prev="prev"
           @next="next"

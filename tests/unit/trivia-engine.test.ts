@@ -86,7 +86,12 @@ describe('session lifecycle', () => {
     expect(started.score).toBe(0)
     expect(started.currentIndex).toBe(0)
     expect(started.finishedAt).toBeNull()
-    expect(started.cards.every(c => c.revealed === false && c.answerState === 'unanswered')).toBe(true)
+    // One question per card, one card per turn.
+    expect(started.questionsPerCard).toBe(1)
+    expect(started.turns).toBe(4)
+    expect(started.cards.every(card =>
+      card.questions.every(q => q.revealed === false && q.answerState === 'unanswered')
+    )).toBe(true)
   })
 
   it('finishes immediately when given no questions', () => {
@@ -99,11 +104,11 @@ describe('session lifecycle', () => {
     const answered = answerCurrentCard(started, 'central perk')
 
     expect(answered.score).toBe(1)
-    expect(answered.cards[0]?.revealed).toBe(true)
-    expect(answered.cards[0]?.answerState).toBe('correct')
+    expect(answered.cards[0]?.questions[0]?.revealed).toBe(true)
+    expect(answered.cards[0]?.questions[0]?.answerState).toBe('correct')
     // original session untouched
     expect(started.score).toBe(0)
-    expect(started.cards[0]?.answerState).toBe('unanswered')
+    expect(started.cards[0]?.questions[0]?.answerState).toBe('unanswered')
 
     // answering the same card again does not double score
     expect(answerCurrentCard(answered, 'Central Perk').score).toBe(1)
@@ -112,22 +117,22 @@ describe('session lifecycle', () => {
   it('marks a wrong answer as incorrect without scoring', () => {
     const wrong = answerCurrentCard(started, 'Central Park')
     expect(wrong.score).toBe(0)
-    expect(wrong.cards[0]?.answerState).toBe('incorrect')
-    expect(wrong.cards[0]?.revealed).toBe(true)
+    expect(wrong.cards[0]?.questions[0]?.answerState).toBe('incorrect')
+    expect(wrong.cards[0]?.questions[0]?.revealed).toBe(true)
   })
 
   it('a null answer reveals without scoring', () => {
     const skipped = answerCurrentCard(started, null)
     expect(skipped.score).toBe(0)
-    expect(skipped.cards[0]?.revealed).toBe(true)
-    expect(skipped.cards[0]?.answerState).toBe('incorrect')
+    expect(skipped.cards[0]?.questions[0]?.revealed).toBe(true)
+    expect(skipped.cards[0]?.questions[0]?.answerState).toBe('incorrect')
   })
 
   it('revealCurrentCard flips the card without scoring', () => {
     const flipped = revealCurrentCard(started)
-    expect(flipped.cards[0]?.revealed).toBe(true)
+    expect(flipped.cards[0]?.questions[0]?.revealed).toBe(true)
     expect(flipped.score).toBe(0)
-    expect(flipped.cards[0]?.answerState).toBe('unanswered')
+    expect(flipped.cards[0]?.questions[0]?.answerState).toBe('unanswered')
   })
 
   it('advances through the deck and finishes after the last card', () => {

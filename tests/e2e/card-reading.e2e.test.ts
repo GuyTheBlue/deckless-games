@@ -42,9 +42,12 @@ describe('card-reading game', () => {
     expect(html).toContain('2+ PLAYERS')
     expect(html).toContain('REVEAL')
     expect(html).toContain('DEAL THE CARDS')
-    // The setup screen reads the real bank: 727 questions, 10 per card default.
+    // The setup screen reads the real bank: 727 questions, 10 per card / 1 turn default.
     expect(html).toContain('727 QUESTIONS MATCH')
-    expect(html).toContain('10 CARDS TO PLAY')
+    expect(html).toContain('QUESTIONS PER CARD')
+    expect(html).toContain('TURNS')
+    expect(html).toContain('ONE TURN = ONE CARD')
+    expect(html).toContain('1 CARD · 10 QUESTIONS')
   })
 
   it('is linked from the landing menu', async (ctx) => {
