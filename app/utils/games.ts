@@ -11,7 +11,7 @@
  * Every entry names the `feature` (layer) it belongs to, so a disabled layer
  * disappears from the menu (and 404s as a route) instead of leaving a dead link.
  */
-import type { GameSummary } from '~/types/game'
+import type { GameSummary, QuestionType } from '~/types/game'
 
 /** The classic multiple-choice Friends trivia page — reached from a deck. */
 export const MULTIPLE_CHOICE_ROUTE = '/game/friends-trivia'
@@ -54,4 +54,13 @@ export function playableGames(features: Record<string, boolean> = {}): GameSumma
 
 export function findGame(id: string, features: Record<string, boolean> = {}): GameSummary | undefined {
   return playableGames(features).find(game => game.id === id)
+}
+
+/**
+ * The question FORMAT a game deals. The multiple-choice Friends trivia page
+ * only ever deals multiple-choice questions — open (read-it-out) questions
+ * never leak into it; every other game deals the whole bank.
+ */
+export function gameQuestionType(id: string): QuestionType | 'all' {
+  return id === 'friends-trivia' ? 'multiple-choice' : 'all'
 }

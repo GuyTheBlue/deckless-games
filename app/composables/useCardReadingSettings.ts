@@ -1,6 +1,7 @@
 import {
   allCardReadingDecks,
   applyDeckToSettings,
+  customDeckNameTaken,
   deckIdForName,
   defaultCardReadingSettings,
   deleteCustomDeck,
@@ -122,6 +123,40 @@ export function useCardReadingSettings() {
     return id
   }
 
+  /**
+   * COPY a deck — hard default or the player's own — into a brand-new,
+   * INDEPENDENT custom deck under a new name, and select it.
+   *
+   * The copy is built from the SOURCE deck's own snapshot (its settings + its
+   * deck mode), never from the table's live settings: those may belong to
+   * whatever was playing before (e.g. the player's own custom deck), which is
+   * how a "copy & edit" of a template used to end up as a copy of the wrong
+   * deck. A default deck keeps the table's seats (seats belong to the table),
+   * exactly like applying it does.
+   *
+   * A name that is already taken is REFUSED (null): copying never overwrites
+   * an existing custom deck — the copy must be a new, separate deck.
+   */
+  function copyDeck(sourceId: string, input: DeckInput): string | null {
+    if (!import.meta.client) return null
+    const source = findDeck(decks.value, sourceId)
+    if (!source) return null
+    const clean = normaliseDeckName(input.name)
+    if (!clean) return null
+    if (customDeckNameTaken(decks.value, clean)) return null
+
+    const draft: DeckDraft = {
+      name: clean,
+      description: input.description ?? '',
+      mode: input.mode ?? source.mode,
+      settings: applyDeckToSettings(settings.value, source)
+    }
+    customDecks.value = saveCustomDeck(window.localStorage, draft)
+    const id = customDecks.value.find(deck => deck.id === deckIdForName(clean))?.id ?? null
+    if (id) activeDeckId.value = id
+    return id
+  }
+
   /** Remove one of the player's own decks. Hard defaults are never stored. */
   function deleteDeck(id: string) {
     if (!import.meta.client) return
@@ -185,6 +220,7 @@ export function useCardReadingSettings() {
     reorderSlots,
     selectDeck,
     saveDeck,
+    copyDeck,
     deleteDeck,
     updateDeck,
     applyDeckById,

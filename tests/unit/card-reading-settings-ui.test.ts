@@ -291,6 +291,41 @@ describe('card-reading templates — the picker', () => {
     expect(wrapper.find('[data-decks-empty]').exists()).toBe(true)
   })
 
+  it('splits SYSTEM decks from YOUR DECKS — headed groups, different borders, DEFAULT vs CUSTOM', async () => {
+    const wrapper = await mountPicker({ decks: [...defaultCardReadingDecks(), fridayDeck] })
+
+    // Two headed groups: the shipped templates, then the player's own decks.
+    const groups = wrapper.findAll('[data-deck-group]')
+    expect(groups.map(group => group.attributes('data-deck-group'))).toEqual(['system', 'custom'])
+    expect(wrapper.find('[data-deck-group="system"] .gg-pick__group-heading').text()).toBe('SYSTEM DECKS')
+    expect(wrapper.find('[data-deck-group="custom"] .gg-pick__group-heading').text()).toBe('YOUR DECKS')
+
+    // A system deck sits in the system group, carries DEFAULT + the --default class.
+    const systemCard = wrapper.find('[data-deck="friends-6"]')
+    expect(wrapper.find('[data-deck-group="system"] [data-deck="friends-6"]').exists()).toBe(true)
+    expect(systemCard.classes()).toContain('gg-pick__card--default')
+    expect(systemCard.classes()).not.toContain('gg-pick__card--custom')
+    expect(systemCard.find('.gg-pick__badges').text()).toContain('DEFAULT')
+
+    // The player's deck sits in the custom group, carries CUSTOM + the --custom class.
+    const customCard = wrapper.find('[data-deck="custom-friday-night"]')
+    expect(wrapper.find('[data-deck-group="custom"] [data-deck="custom-friday-night"]').exists()).toBe(true)
+    expect(customCard.classes()).toContain('gg-pick__card--custom')
+    expect(customCard.classes()).not.toContain('gg-pick__card--default')
+    expect(customCard.find('.gg-pick__badges').text()).toContain('CUSTOM')
+  })
+
+  it('drops the YOUR DECKS group when the player has none (and a group a filter hides)', async () => {
+    const wrapper = await mountPicker()
+    expect(wrapper.find('[data-deck-group="custom"]').exists()).toBe(false)
+
+    const withCustom = await mountPicker({ decks: [...defaultCardReadingDecks(), fridayDeck] })
+    await withCustom.find('[data-deck-tag-filter="friends"]').trigger('click')
+    expect(withCustom.findAll('[data-deck]').map(node => node.attributes('data-deck')))
+      .toEqual(['friends-6', 'friends-10', 'friends-trivia-mc'])
+    expect(withCustom.find('[data-deck-group="custom"]').exists()).toBe(false)
+  })
+
   it('marks the deck the table is on as ACTIVE', async () => {
     const wrapper = await mountPicker({ activeDeckId: 'friends-6' })
 
@@ -1134,6 +1169,19 @@ describe('card-reading setup flow — templates, deck card, trail, play', () => 
     })
     expect(wrapper.find('.gg-deck').exists()).toBe(true)
     expect(wrapper.find('[data-section="title"]').text()).toContain('SUNDAY NIGHT')
+  })
+
+  it('a COPY may not take an existing custom deck\'s name — the copy is a NEW deck', async () => {
+    const wrapper = await mountSetup({ decks: [...defaultCardReadingDecks(), fridayDeck] })
+
+    await wrapper.find('[aria-label="Open Friends Trivia 10"]').trigger('click')
+    await echo(wrapper)
+    await wrapper.find('[aria-label="Copy deck and edit"]').trigger('click')
+    await nextTick()
+    await typeInDialog('#gg-name-input', 'Friday Night')
+
+    expect(dialogEl('[data-name-replace]').textContent).toContain('PICK ANOTHER')
+    expect(dialogButtonDisabled('.gg-name__save')).toBe(true)
   })
 
   it('COPY & EDIT on a hard default copies it under a new name', async () => {
