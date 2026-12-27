@@ -22,10 +22,11 @@ app/
   pages/game/card-reading.vue read-aloud mode: setup → play → results
   components/landing/         HeroTitle, GameMenu
   components/game/            GameCard, QuestionPrompt, AnswerList, ScoreBoard
-  components/card-reading/    Setup, Card, Navigator, Scoreboard (read-aloud mode)
+  components/card-reading/    Setup, Card, Navigator, Scoreboard, SettingsPanel (read-aloud mode)
   components/ui/              PixelPanel (pixel-art border primitive)
   composables/useGame.ts      reactive session wrapper
   composables/useCardReading.ts  read-aloud session wrapper (free nav, marks)
+  composables/useCardReadingSettings.ts  game-type settings (localStorage)
   composables/useQuestions.ts question bank access
   layouts/default.vue         nav + CRT scanline shell
   plugins/pocketbase.client.ts  $pb PocketBase client

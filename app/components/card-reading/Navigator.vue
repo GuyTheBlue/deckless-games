@@ -10,6 +10,8 @@ const props = defineProps<{
   cards: Card[]
   /** Index of the card (= turn) in play. */
   currentIndex: number
+  /** Colour per question slot, index 0 = slot 1 (Q1). */
+  colours?: string[]
 }>()
 
 const emit = defineEmits<{
@@ -39,7 +41,11 @@ function buttonClasses(index: number): Record<string, boolean> {
 function colorAt(index: number): string {
   const card = props.cards[index]
   if (!card) return 'var(--color-nes-cyan)'
-  return pickedQuestionOf(card)?.question.color || card.questions[0]?.question.color || 'var(--color-nes-cyan)'
+  // Slot colour of the question picked off the card (slot 1 = red = Q1), else
+  // the question's own colour, else the theme default.
+  const slot = card.pickedQuestionIndex
+  const slotColour = slot === null ? undefined : props.colours?.[slot]
+  return slotColour || pickedQuestionOf(card)?.question.color || card.questions[0]?.question.color || 'var(--color-nes-cyan)'
 }
 
 function labelFor(index: number): string {

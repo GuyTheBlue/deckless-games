@@ -4,10 +4,16 @@ import CardReadingSetup from '../../app/components/card-reading/Setup.vue'
 import CardReadingCard from '../../app/components/card-reading/Card.vue'
 import CardReadingNavigator from '../../app/components/card-reading/Navigator.vue'
 import CardReadingScoreboard from '../../app/components/card-reading/Scoreboard.vue'
+import CardReadingSettingsPanel from '../../app/components/card-reading/SettingsPanel.vue'
 import UiPixelPanel from '../../app/components/ui/PixelPanel.vue'
+import { SLOT_PALETTE } from '../../layers/trivia/app/utils/card-reading'
+import {
+  defaultCardReadingSettings,
+  normaliseCardReadingSettings
+} from '../../layers/trivia/app/utils/card-reading-settings'
 import type { Card, CardMark, CardQuestion } from '../../app/types/game'
 
-const global = { components: { UiPixelPanel } }
+const global = { components: { UiPixelPanel, CardReadingSettingsPanel } }
 
 function button(wrapper: ReturnType<typeof mount>, text: string) {
   const found = wrapper.findAll('button').find(b => b.text().includes(text))
@@ -58,6 +64,8 @@ describe('card-reading/Setup.vue', () => {
     expect(wrapper.text()).toContain('TURNS')
     expect(wrapper.text()).toContain('ONE TURN = ONE CARD')
     expect(wrapper.find('input').exists()).toBe(false)
+    // Defaults: 6 questions per card × 6 turns = 6 cards, 36 questions.
+    expect(wrapper.text()).toContain('6 CARDS · 36 QUESTIONS')
 
     await wrapper.find('form').trigger('submit')
 
@@ -66,9 +74,79 @@ describe('card-reading/Setup.vue', () => {
       players: [{ name: 'You' }],
       readerMode: 'rotate',
       difficulty: 'all',
-      questionsPerCard: 10,
-      turns: 1
+      questionsPerCard: 6,
+      turns: 6,
+      colours: defaultCardReadingSettings().colours.slice(0, 6)
     })
+  })
+
+  it('opens the settings panel from the setup screen and shows the pack forecast', async () => {
+    const wrapper = mount(CardReadingSetup, { props: { counts }, global })
+
+    expect(wrapper.find('.gg-cset').exists()).toBe(false)
+
+    await wrapper.find('.gg-setup__settings-toggle').trigger('click')
+
+    expect(wrapper.find('.gg-setup__settings-toggle').attributes('aria-expanded')).toBe('true')
+    expect(wrapper.find('.gg-cset').exists()).toBe(true)
+    expect(wrapper.text()).toContain('QUESTIONS PER CARD')
+    expect(wrapper.text()).toContain('COLOUR PER QUESTION SLOT')
+    // 727 available ÷ 6 per card = 121 potential cards — the whole pack, no 10 cap.
+    expect(wrapper.find('[data-forecast="usage"]').text()).toBe('USING 6 × 6 = 36 QUESTIONS OUT OF 727 AVAILABLE')
+    expect(wrapper.find('[data-forecast="pack"]').text()).toBe('727 ÷ 6 = 121 POTENTIAL CARDS IN THIS PACK')
+    expect(button(wrapper, 'RESET TO DEFAULTS').exists()).toBe(true)
+  })
+
+  it('emits update:settings when a question slot is repainted', async () => {
+    const wrapper = mount(CardReadingSetup, { props: { counts }, global })
+    await wrapper.find('.gg-setup__settings-toggle').trigger('click')
+
+    // Six slots by default (questions per card = 6), each with the whole palette.
+    expect(wrapper.findAll('.gg-cset__slot')).toHaveLength(6)
+
+    const blue = SLOT_PALETTE.find(colour => colour.name === 'BLUE')
+    await wrapper.find('[aria-label="Slot 1: BLUE"]').trigger('click')
+
+    const emitted = wrapper.emitted('update:settings')?.at(-1)?.[0] as { colours: string[], questionsPerCard: number }
+    expect(emitted.colours[0]).toBe(blue?.hex)
+    expect(emitted.colours[1]).toBe(SLOT_PALETTE[1]?.hex)
+    expect(emitted.questionsPerCard).toBe(6)
+  })
+
+  it('takes the number inputs in the settings panel and re-forecasts the pack', async () => {
+    const wrapper = mount(CardReadingSetup, { props: { counts }, global })
+    await wrapper.find('.gg-setup__settings-toggle').trigger('click')
+
+    await wrapper.find('#gg-cset-per-card').setValue('10')
+    await wrapper.find('#gg-cset-turns').setValue('12')
+
+    // 10 per card × 12 turns = 120 questions; 727 ÷ 10 = 72 potential cards.
+    expect(wrapper.text()).toContain('12 CARDS · 120 QUESTIONS')
+    expect(wrapper.find('[data-forecast="usage"]').text()).toBe('USING 10 × 12 = 120 QUESTIONS OUT OF 727 AVAILABLE')
+    expect(wrapper.find('[data-forecast="pack"]').text()).toBe('727 ÷ 10 = 72 POTENTIAL CARDS IN THIS PACK')
+    expect(wrapper.findAll('.gg-cset__slot')).toHaveLength(10)
+
+    const emitted = wrapper.emitted('update:settings')?.at(-1)?.[0] as { questionsPerCard: number, turns: number }
+    expect(emitted.questionsPerCard).toBe(10)
+    expect(emitted.turns).toBe(12)
+  })
+
+  it('resets every setting back to the defaults', async () => {
+    const wrapper = mount(CardReadingSetup, {
+      props: { counts, settings: normaliseCardReadingSettings({ questionsPerCard: 3, turns: 2, difficulty: 'hard' }) },
+      global
+    })
+
+    expect(wrapper.text()).toContain('2 CARDS · 6 QUESTIONS')
+    await wrapper.find('.gg-setup__settings-toggle').trigger('click')
+    await button(wrapper, 'RESET TO DEFAULTS').trigger('click')
+
+    expect(wrapper.emitted('reset-settings')).toHaveLength(1)
+    const emitted = wrapper.emitted('update:settings')?.at(-1)?.[0] as { questionsPerCard: number, turns: number, difficulty: string }
+    expect(emitted.questionsPerCard).toBe(6)
+    expect(emitted.turns).toBe(6)
+    expect(emitted.difficulty).toBe('all')
+    expect(wrapper.text()).toContain('6 CARDS · 36 QUESTIONS')
   })
 
   it('collects names in group mode and defaults blank ones', async () => {
@@ -99,8 +177,8 @@ describe('card-reading/Setup.vue', () => {
 
     await wrapper.find('[aria-label="More questions per card"]').trigger('click')
     await wrapper.find('[aria-label="More turns"]').trigger('click')
-    // 2 turns = 2 cards; 11 questions per card = 22 questions on the table.
-    expect(wrapper.text()).toContain('2 CARDS · 22 QUESTIONS')
+    // 7 turns = 7 cards; 7 questions per card = 49 questions on the table.
+    expect(wrapper.text()).toContain('7 CARDS · 49 QUESTIONS')
 
     await button(wrapper, '2+ PLAYERS').trigger('click')
     expect(wrapper.findAll('input')).toHaveLength(2)
@@ -114,8 +192,8 @@ describe('card-reading/Setup.vue', () => {
 
     await wrapper.find('form').trigger('submit')
     const payload = wrapper.emitted('start')?.[0]?.[0] as { questionsPerCard: number, turns: number }
-    expect(payload.questionsPerCard).toBe(11)
-    expect(payload.turns).toBe(2)
+    expect(payload.questionsPerCard).toBe(7)
+    expect(payload.turns).toBe(7)
   })
 
   it('warns when the questions to deal are more than the matching bank', () => {
@@ -258,6 +336,25 @@ describe('card-reading/Card.vue', () => {
     expect(strip[0]?.classes()).not.toContain('gg-rcard__q--correct')
     expect(strip.every(dot => !dot.classes().includes('gg-rcard__q--wrong'))).toBe(true)
   })
+
+  it('paints every question slot with the configured slot colour (slot 1 = red, slot 2 = blue)', () => {
+    const card = makeCard('c1', [
+      makeCardQuestion('c1-q1'),
+      makeCardQuestion('c1-q2'),
+      makeCardQuestion('c1-q3')
+    ], 1)
+    const wrapper = mount(CardReadingCard, {
+      props: { ...baseProps, card, colours: ['#F44336', '#2196F3', '#4CAF50'] },
+      global
+    })
+
+    const dots = wrapper.findAll('.gg-rcard__q')
+    expect(dots[0]?.attributes('style')).toContain('#F44336')
+    expect(dots[1]?.attributes('style')).toContain('#2196F3')
+    expect(dots[2]?.attributes('style')).toContain('#4CAF50')
+    // The dot still shows the slot number the colour maps to.
+    expect(dots.map(dot => dot.text())).toEqual(['1', '2', '3'])
+  })
 })
 
 describe('card-reading/Navigator.vue', () => {
@@ -339,6 +436,113 @@ describe('card-reading/Navigator.vue', () => {
     expect(jump[4]?.classes()).not.toContain('gg-qnav__dot-button--correct')
     expect(jump[4]?.classes()).not.toContain('gg-qnav__dot-button--wrong')
     expect(jump[4]?.attributes('aria-label')).toBe('Go to turn 5')
+  })
+
+  it('colours a turn dot from the slot colour its picked question sits in', () => {
+    const coloured = [
+      // Picked slot 2 (index 1) → colours[1].
+      makeCard('c1', [makeCardQuestion('c1-q1'), makeCardQuestion('c1-q2')], 1),
+      // Picked slot 1 (index 0) → colours[0].
+      makeCard('c2', [makeCardQuestion('c2-q1')], 0),
+      // Nothing picked → falls back to the question's own colour.
+      makeCard('c3', [makeCardQuestion('c3-q1')], null)
+    ]
+    const wrapper = mount(CardReadingNavigator, {
+      props: { cards: coloured, currentIndex: 0, colours: ['#F44336', '#2196F3'] },
+      global
+    })
+
+    const jump = wrapper.findAll('.gg-qnav__dot-button')
+    expect(jump[0]?.attributes('style')).toContain('#2196F3')
+    expect(jump[1]?.attributes('style')).toContain('#F44336')
+    expect(jump[2]?.attributes('style')).toContain('#4CAF50')
+  })
+})
+
+describe('card-reading/SettingsPanel.vue', () => {
+  it('shows one colour row per question slot with the whole palette', () => {
+    const settings = normaliseCardReadingSettings({ questionsPerCard: 3, turns: 2 })
+    const wrapper = mount(CardReadingSettingsPanel, {
+      props: { settings, available: 727 },
+      global
+    })
+
+    expect(wrapper.findAll('.gg-cset__slot')).toHaveLength(3)
+    expect(wrapper.findAll('[aria-label="Slot 1: RED"]')).toHaveLength(1)
+    expect(wrapper.findAll('.gg-cset__slot')[0]?.findAll('.gg-cset__swatch')).toHaveLength(SLOT_PALETTE.length)
+    // Slot 1 = red by default → its RED swatch is the pressed one.
+    expect(wrapper.find('[aria-label="Slot 1: RED"]').attributes('aria-pressed')).toBe('true')
+    expect(wrapper.find('[aria-label="Slot 1: BLUE"]').attributes('aria-pressed')).toBe('false')
+  })
+
+  it('emits a colour change for one slot without touching the others', async () => {
+    const settings = normaliseCardReadingSettings({ questionsPerCard: 2, colours: ['#F44336', '#2196F3'] })
+    const wrapper = mount(CardReadingSettingsPanel, {
+      props: { settings, available: 727 },
+      global
+    })
+
+    await wrapper.find('[aria-label="Slot 2: GREEN"]').trigger('click')
+
+    const patch = wrapper.emitted('change')?.[0]?.[0] as { colours: string[] }
+    expect(patch.colours[0]).toBe('#F44336')
+    expect(patch.colours[1]).toBe('#4CAF50')
+  })
+
+  it('accepts a custom colour from the native colour input', async () => {
+    const settings = normaliseCardReadingSettings({ questionsPerCard: 1 })
+    const wrapper = mount(CardReadingSettingsPanel, {
+      props: { settings, available: 727 },
+      global
+    })
+
+    const input = wrapper.find('[aria-label="Custom colour for slot 1"]')
+    expect(input.attributes('type')).toBe('color')
+    await input.setValue('#123456')
+
+    const patch = wrapper.emitted('change')?.at(-1)?.[0] as { colours: string[] }
+    expect(patch.colours[0]).toBe('#123456')
+  })
+
+  it('emits number changes for questions per card and turns', async () => {
+    const settings = defaultCardReadingSettings()
+    const wrapper = mount(CardReadingSettingsPanel, {
+      props: { settings, available: 727 },
+      global
+    })
+
+    await wrapper.find('#gg-cset-per-card').setValue('9')
+    await wrapper.find('#gg-cset-turns').setValue('4')
+
+    const patches = wrapper.emitted('change')?.map(call => call[0]) as { questionsPerCard?: number, turns?: number }[]
+    expect(patches[0]).toEqual({ questionsPerCard: 9 })
+    expect(patches[1]).toEqual({ turns: 4 })
+  })
+
+  it('shows the pack forecast and the reset button', async () => {
+    const settings = normaliseCardReadingSettings({ questionsPerCard: 5, turns: 3 })
+    const wrapper = mount(CardReadingSettingsPanel, {
+      props: { settings, available: 727 },
+      global
+    })
+
+    expect(wrapper.find('[data-forecast="usage"]').text()).toBe('USING 5 × 3 = 15 QUESTIONS OUT OF 727 AVAILABLE')
+    expect(wrapper.find('[data-forecast="pack"]').text()).toBe('727 ÷ 5 = 145 POTENTIAL CARDS IN THIS PACK')
+    expect(wrapper.text()).not.toContain('DECK WILL BE SHORT')
+
+    await wrapper.find('.gg-cset__reset').trigger('click')
+    expect(wrapper.emitted('reset')).toHaveLength(1)
+  })
+
+  it('warns when the deck asked for is bigger than the bank', () => {
+    const settings = normaliseCardReadingSettings({ questionsPerCard: 6, turns: 6 })
+    const wrapper = mount(CardReadingSettingsPanel, {
+      props: { settings, available: 10 },
+      global
+    })
+
+    expect(wrapper.text()).toContain('DECK WILL BE SHORT')
+    expect(wrapper.find('[data-forecast="pack"]').text()).toBe('10 ÷ 6 = 1 POTENTIAL CARDS IN THIS PACK')
   })
 })
 

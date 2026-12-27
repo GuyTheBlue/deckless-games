@@ -6,6 +6,10 @@ import type { Card, CardMark, CardQuestion } from '~/types/game'
 // aloud, reveals the answer and marks it CORRECT or WRONG. That single mark is
 // the turn's verdict, then the table moves on to the next card. Marks are
 // always editable — tapping the active mark clears it.
+//
+// Each question slot (Q1..QX) paints in the colour assigned to it in the game
+// settings — slot 1 = red = Q1, slot 2 = blue = Q2 — so the colour on the dot
+// matches the number on the card. No colours passed = the question's own colour.
 const props = defineProps<{
   card: Card
   /** 0-based position of this card (= turn) in the deck. */
@@ -17,6 +21,8 @@ const props = defineProps<{
   readerName: string
   /** Who is answering (null in solo mode — the reader is also the answerer). */
   answererName: string | null
+  /** Colour per question slot, index 0 = slot 1 (Q1). */
+  colours?: string[]
 }>()
 
 const emit = defineEmits<{
@@ -33,7 +39,11 @@ const current = computed<CardQuestion | undefined>(() => (
 ))
 const question = computed(() => current.value?.question)
 const revealed = computed(() => current.value?.revealed ?? false)
-const cardColor = computed(() => question.value?.color || 'var(--color-nes-cyan)')
+const cardColor = computed(() => (
+  (pickedIndex.value === null ? undefined : props.colours?.[pickedIndex.value])
+  || question.value?.color
+  || 'var(--color-nes-cyan)'
+))
 
 function toggle(value: Exclude<CardMark, null>) {
   emit('mark', props.mark === value ? null : value)
@@ -48,8 +58,8 @@ function questionStateClass(_entry: CardQuestion, index: number): Record<string,
   }
 }
 
-function questionColor(entry: CardQuestion): string {
-  return entry.question.color || 'var(--color-nes-cyan)'
+function questionColor(entry: CardQuestion, index: number): string {
+  return props.colours?.[index] || entry.question.color || 'var(--color-nes-cyan)'
 }
 </script>
 
@@ -74,7 +84,7 @@ function questionColor(entry: CardQuestion): string {
             type="button"
             class="gg-rcard__q font-pixel"
             :class="questionStateClass(entry, qIndex)"
-            :style="{ '--q-color': questionColor(entry) }"
+            :style="{ '--q-color': questionColor(entry, qIndex) }"
             :aria-label="`Pick question ${qIndex + 1} on this card`"
             :aria-pressed="qIndex === pickedIndex"
             :aria-current="qIndex === pickedIndex ? 'true' : undefined"
