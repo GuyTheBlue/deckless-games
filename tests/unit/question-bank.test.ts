@@ -6,7 +6,9 @@ const questions = bank as unknown as Question[]
 
 describe('Friends question bank', () => {
   it('holds the full researched set', () => {
-    expect(questions.length).toBe(727)
+    // 727 researched, minus the 95 behind-the-scenes/meta questions cut by the
+    // Friends trivia cleanup card.
+    expect(questions.length).toBe(632)
   })
 
   it('gives every question a unique id', () => {
