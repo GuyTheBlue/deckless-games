@@ -83,6 +83,12 @@ export interface GameSession {
   questionsPerCard: number
   /** N — how many turns (= cards) this session was dealt. */
   turns: number
+  /**
+   * Colour per question slot, index 0 = slot 1 (Q1) — eg. slot 1 red, slot 2
+   * blue. Card-reading sessions always carry one; trivia mode deals one
+   * question per card and leaves it out.
+   */
+  colours?: string[]
 }
 
 /** Optional question filter accepted by the trivia engine. */

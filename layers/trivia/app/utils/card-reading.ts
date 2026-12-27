@@ -17,6 +17,15 @@
  * was given to the one put back down (a card carries one mark). With 2+
  * players the reader role rotates one seat along per turn (per card).
  *
+ * Each question slot (Q1..QX) carries a colour — slot 1 = red, slot 2 = blue
+ * and so on out of SLOT_PALETTE — and the card shows that colour against the
+ * slot number. The colour list is game-type-level (see card-reading-settings)
+ * and is frozen into the session at deal time.
+ *
+ * Defaults: 6 questions per card, 6 turns (6 cards). Turns top out at
+ * MAX_TURNS = 50; the number of cards a pack can yield is not capped — that
+ * is whatever the bank supports (see forecastPack in card-reading-settings).
+ *
  * Nothing in here touches Vue or Nuxt, so it is unit tested directly
  * (tests/unit/card-reading-engine.test.ts). The shared types live in
  * app/types/game.ts and are imported by relative path because `~` inside a
@@ -34,11 +43,72 @@ import type {
 } from '../../../../app/types/game'
 import { filterQuestions, pickQuestions } from './trivia-engine'
 
-export const DEFAULT_QUESTIONS_PER_CARD = 10
-export const DEFAULT_TURNS = 1
+export const DEFAULT_QUESTIONS_PER_CARD = 6
+export const DEFAULT_TURNS = 6
 export const MAX_PLAYERS = 6
 export const MAX_QUESTIONS_PER_CARD = 50
-export const MAX_TURNS = 10
+export const MAX_TURNS = 50
+
+/** A named colour a question slot (Q1..QX) can be painted with. */
+export interface SlotColour {
+  name: string
+  hex: string
+}
+
+/**
+ * Default slot palette: slot 1 = red, slot 2 = blue, ... Slot N takes
+ * SLOT_PALETTE[(N - 1) % length], so a card of 9+ slots wraps round the palette.
+ */
+export const SLOT_PALETTE: readonly SlotColour[] = [
+  { name: 'RED', hex: '#F44336' },
+  { name: 'BLUE', hex: '#2196F3' },
+  { name: 'GREEN', hex: '#4CAF50' },
+  { name: 'YELLOW', hex: '#FFEB3B' },
+  { name: 'PURPLE', hex: '#9C27B0' },
+  { name: 'ORANGE', hex: '#FF9800' },
+  { name: 'CYAN', hex: '#00BCD4' },
+  { name: 'PINK', hex: '#E91E63' }
+]
+
+/** A hex colour is #RRGGBB or #RGB — anything else is not a colour we carry. */
+export function isHexColour(value: unknown): value is string {
+  return typeof value === 'string' && /^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/.test(value.trim())
+}
+
+/** The default colour for slot `slotIndex` (0-based): palette order, wrapping. */
+export function defaultSlotColour(slotIndex: number): string {
+  const at = Math.max(0, Math.trunc(Number.isFinite(slotIndex) ? slotIndex : 0))
+  return SLOT_PALETTE[at % SLOT_PALETTE.length]!.hex
+}
+
+/** The default colour list for `slots` question slots (index 0 = slot 1). */
+export function defaultSlotColours(slots: number = MAX_QUESTIONS_PER_CARD): string[] {
+  const count = Math.max(1, Math.trunc(Number.isFinite(slots) ? slots : MAX_QUESTIONS_PER_CARD))
+  return Array.from({ length: count }, (_, index) => defaultSlotColour(index))
+}
+
+/**
+ * Clean a per-slot colour list: invalid entries fall back to the default
+ * palette colour for that slot, missing ones are filled in, so the result is
+ * always `slots` valid hex colours.
+ */
+export function normaliseSlotColours(
+  input: readonly unknown[] | null | undefined,
+  slots: number = MAX_QUESTIONS_PER_CARD
+): string[] {
+  const count = Math.max(1, Math.trunc(Number.isFinite(slots) ? slots : MAX_QUESTIONS_PER_CARD))
+  const source = Array.isArray(input) ? input : []
+  return Array.from({ length: count }, (_, index) => {
+    const value = source[index]
+    return isHexColour(value) ? value.trim().toUpperCase() : defaultSlotColour(index)
+  })
+}
+
+/** The colour for one question slot (0-based) off a colour list. */
+export function slotColourAt(colours: readonly string[] | undefined, slotIndex: number): string {
+  const value = colours?.[slotIndex]
+  return isHexColour(value) ? value : defaultSlotColour(slotIndex)
+}
 
 /** Everything the setup screen hands to `createCardReadingSession`. */
 export interface CardReadingOptions {
@@ -48,6 +118,8 @@ export interface CardReadingOptions {
   questionsPerCard?: number
   /** N — turns to deal; one turn is one card. */
   turns?: number
+  /** Colour per question slot, index 0 = slot 1 (Q1). Defaults to SLOT_PALETTE. */
+  colours?: string[]
   players?: { name: string }[]
   /** Index of the player who reads first. */
   readerIndex?: number
@@ -161,6 +233,9 @@ export function createCardReadingSession(
     startedAt: now.toISOString(),
     finishedAt: null,
     cards,
+    // Colour per question slot (index 0 = Q1): frozen into the session so a
+    // settings change mid-game does not repaint the deck in play.
+    colours: normaliseSlotColours(options.colours, perCard),
     currentIndex: 0,
     score: 0,
     status: cards.length > 0 ? 'playing' : 'finished',
