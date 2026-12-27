@@ -23,10 +23,13 @@
  *
  * Pack forecasting: total cards in a pack = total available questions ÷
  * questions per card, ROUNDED DOWN, never capped. A 727-question bank at 6 per
- * card is 121 potential cards — the whole pack, not a 10-card slice. With slot
- * tag filters the "available" figure is the questions matching ANY slot's
- * filter (the deck's difficulty applied), and per-slot counts ride along so a
- * filtered slot that cannot fill every card shows as short.
+ * card is 121 potential cards — the whole pack, not a 10-card slice. That same
+ * floor is the ceiling on turns: there is no fixed turn cap, max turns =
+ * floor(matching questions ÷ questions per card), so mixing datasets in
+ * (Friends + BBT) raises the ceiling with the bank. With slot tag filters the
+ * "available" figure is the questions matching ANY slot's filter (the deck's
+ * difficulty applied), and per-slot counts ride along so a filtered slot that
+ * cannot fill every card shows as short.
  */
 import type { Question, QuestionDifficulty } from '../../../../app/types/game'
 import {
@@ -34,8 +37,8 @@ import {
   DEFAULT_TURNS,
   MAX_PLAYERS,
   MAX_QUESTIONS_PER_CARD,
-  MAX_TURNS,
   defaultSlotColours,
+  maxTurnsFor,
   normaliseSlotColours,
   normaliseSlotTags,
   slotColourAt,
@@ -87,6 +90,17 @@ function clampInt(value: unknown, min: number, max: number, fallback: number): n
   return Math.min(max, Math.max(min, Math.round(num)))
 }
 
+/**
+ * Min-only clamp: turns have NO artificial upper cap in settings — the pack
+ * decides the ceiling (max turns = floor(matching questions ÷ per card)), so
+ * the stored value only has to be a whole number of at least one turn.
+ */
+function clampMinInt(value: unknown, min: number, fallback: number): number {
+  const num = typeof value === 'number' ? value : Number.NaN
+  if (!Number.isFinite(num)) return fallback
+  return Math.max(min, Math.round(num))
+}
+
 /** Factory for a fresh set of defaults (new arrays every call — never shared). */
 export function defaultCardReadingSettings(): CardReadingSettings {
   return {
@@ -121,7 +135,7 @@ export function normaliseCardReadingSettings(input: unknown): CardReadingSetting
 
   return {
     questionsPerCard: clampInt(source.questionsPerCard, MIN_QUESTIONS_PER_CARD, MAX_QUESTIONS_PER_CARD, defaults.questionsPerCard),
-    turns: clampInt(source.turns, MIN_TURNS, MAX_TURNS, defaults.turns),
+    turns: clampMinInt(source.turns, MIN_TURNS, defaults.turns),
     difficulty,
     playerMode,
     playerCount,
@@ -220,15 +234,17 @@ export interface PackForecast {
   available: number
   /** X — questions per card. */
   questionsPerCard: number
-  /** N — turns asked for (one turn = one card). */
+  /** N — turns actually forecast (one turn = one card), capped by maxTurns. */
   turns: number
+  /** floor(Z ÷ X) — the ceiling on turns. No artificial turn cap. */
+  maxTurns: number
   /** Y — X × N, the questions a session takes off the bank. */
   questionsUsed: number
   /** floor(Z ÷ X) — how many cards the whole pack could yield. Never capped. */
   potentialCards: number
   /** Cards a session will actually deal: N, limited by what the bank can fill. */
   cardsDealt: number
-  /** True when X × N asks for more questions than the bank holds. */
+  /** True when the turns asked for (before the maxTurns clamp) outrun the bank. */
   deckShort: boolean
 }
 
@@ -251,13 +267,18 @@ export interface SlotPackForecast extends PackForecast {
 
 /**
  * Forecast the pack: "using X × N = Y questions out of Z available; Z ÷ X = W
- * potential cards in this pack". Potential cards are NOT capped — 727 ÷ 6 is
- * 121 cards, and that is what gets shown.
+ * potential cards in this pack (max W turns)". Potential cards — and with them
+ * the turns ceiling — are NOT capped: 727 ÷ 6 is 121 cards and 121 max turns,
+ * mix BBT in and both numbers grow. Turns asked for beyond maxTurns are pulled
+ * down to the ceiling, and `deckShort` stays true so the screen can say the
+ * request was cut short.
  */
 export function forecastPack(available: number, settings: Pick<CardReadingSettings, 'questionsPerCard' | 'turns'>): PackForecast {
   const bank = Math.max(0, Math.trunc(Number.isFinite(available) ? available : 0))
   const perCard = clampInt(settings.questionsPerCard, MIN_QUESTIONS_PER_CARD, MAX_QUESTIONS_PER_CARD, DEFAULT_QUESTIONS_PER_CARD)
-  const turns = clampInt(settings.turns, MIN_TURNS, MAX_TURNS, DEFAULT_TURNS)
+  const maxTurns = maxTurnsFor(bank, perCard)
+  const askedTurns = clampMinInt(settings.turns, MIN_TURNS, DEFAULT_TURNS)
+  const turns = Math.min(askedTurns, maxTurns)
 
   const questionsUsed = perCard * turns
   const potentialCards = Math.floor(bank / perCard)
@@ -267,10 +288,11 @@ export function forecastPack(available: number, settings: Pick<CardReadingSettin
     available: bank,
     questionsPerCard: perCard,
     turns,
+    maxTurns,
     questionsUsed,
     potentialCards,
     cardsDealt,
-    deckShort: questionsUsed > bank
+    deckShort: perCard * askedTurns > bank
   }
 }
 
@@ -286,7 +308,7 @@ export function forecastPackForSlots(
   settings: Pick<CardReadingSettings, 'questionsPerCard' | 'turns' | 'difficulty'> & { slotTags?: string[][] }
 ): SlotPackForecast {
   const perCard = clampInt(settings.questionsPerCard, MIN_QUESTIONS_PER_CARD, MAX_QUESTIONS_PER_CARD, DEFAULT_QUESTIONS_PER_CARD)
-  const turns = clampInt(settings.turns, MIN_TURNS, MAX_TURNS, DEFAULT_TURNS)
+  const askedTurns = clampMinInt(settings.turns, MIN_TURNS, DEFAULT_TURNS)
   const difficulty = settings.difficulty ?? 'all'
   const slotTags = normaliseSlotTags(settings.slotTags, perCard)
 
@@ -297,8 +319,8 @@ export function forecastPackForSlots(
   }))
 
   const available = questionsMatchingAnySlot(questions, slotTags, difficulty).length
-  const forecast = forecastPack(available, { questionsPerCard: perCard, turns })
-  const slotShort = slots.some(slot => slot.available < turns)
+  const forecast = forecastPack(available, { questionsPerCard: perCard, turns: askedTurns })
+  const slotShort = slots.some(slot => slot.available < askedTurns)
 
   return {
     ...forecast,
@@ -313,9 +335,9 @@ export function forecastUsageText(forecast: PackForecast): string {
   return `USING ${forecast.questionsPerCard} × ${forecast.turns} = ${forecast.questionsUsed} QUESTIONS OUT OF ${forecast.available} AVAILABLE`
 }
 
-/** "727 ÷ 6 = 121 POTENTIAL CARDS IN THIS PACK" */
+/** "727 ÷ 6 = 121 POTENTIAL CARDS (MAX 121 TURNS)" — potential cards = the turns ceiling. */
 export function forecastPackText(forecast: PackForecast): string {
-  return `${forecast.available} ÷ ${forecast.questionsPerCard} = ${forecast.potentialCards} POTENTIAL CARDS IN THIS PACK`
+  return `${forecast.available} ÷ ${forecast.questionsPerCard} = ${forecast.potentialCards} POTENTIAL CARDS (MAX ${forecast.maxTurns} TURNS)`
 }
 
 /** "Q1: FRIENDS · 632 MATCH" — the per-slot availability line. */

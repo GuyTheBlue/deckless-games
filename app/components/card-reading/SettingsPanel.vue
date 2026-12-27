@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { MAX_QUESTIONS_PER_CARD, MAX_TURNS, SLOT_PALETTE, defaultSlotColour, isHexColour } from '~~/layers/trivia/app/utils/card-reading'
+import { MAX_QUESTIONS_PER_CARD, SLOT_PALETTE, defaultSlotColour, isHexColour } from '~~/layers/trivia/app/utils/card-reading'
 import {
   MIN_QUESTIONS_PER_CARD,
   MIN_TURNS,
@@ -74,6 +74,8 @@ const slotForecast = computed<SlotPackForecast | null>(() => (hasBank.value
 const forecast = computed<PackForecast>(() => slotForecast.value ?? forecastPack(props.available, props.settings))
 const usageText = computed(() => forecastUsageText(forecast.value))
 const packText = computed(() => forecastPackText(forecast.value))
+/** Turns ceiling: floor(matching questions ÷ questions per card) — never a fixed cap. */
+const maxTurns = computed(() => forecast.value.maxTurns)
 const slotShort = computed(() => slotForecast.value?.slotShort ?? false)
 
 /** Per-slot availability off the tag-aware forecast (empty when no bank given). */
@@ -297,13 +299,13 @@ function deleteActivePreset() {
         type="number"
         inputmode="numeric"
         :min="MIN_TURNS"
-        :max="MAX_TURNS"
+        :max="maxTurns"
         :value="settings.turns"
         aria-label="Turns"
         @input="onTurnsInput"
       >
-      <p class="gg-cset__hint">
-        ONE TURN = ONE CARD
+      <p class="gg-cset__hint" data-max-turns>
+        ONE TURN = ONE CARD · MAX {{ maxTurns }} TURNS ({{ forecast.available }} ÷ {{ settings.questionsPerCard }})
       </p>
     </div>
 
