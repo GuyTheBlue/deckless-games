@@ -7,6 +7,7 @@ import {
   filterQuestions,
   isCorrectAnswer,
   pickQuestions,
+  previousCard,
   revealCurrentCard,
   sessionProgress,
   shuffle
@@ -128,6 +129,21 @@ describe('session lifecycle', () => {
     expect(skipped.cards[0]?.questions[0]?.answerState).toBe('incorrect')
   })
 
+  it('lets an open question be called wrong — then flipped back to correct', () => {
+    // Open question: the reader reveals the answer and calls it right or wrong.
+    const right = answerCurrentCard(started, 'Central Perk')
+    expect(right.cards[0]?.questions[0]?.answerState).toBe('correct')
+
+    const corrected = answerCurrentCard(right, null)
+    expect(corrected.cards[0]?.questions[0]?.answerState).toBe('incorrect')
+    // The score is recounted from the deck, so calling it wrong takes the point back.
+    expect(corrected.score).toBe(0)
+    // The other cards are untouched.
+    expect(corrected.cards[1]?.questions[0]?.answerState).toBe('unanswered')
+
+    expect(answerCurrentCard(corrected, 'Central Perk').score).toBe(1)
+  })
+
   it('revealCurrentCard flips the card without scoring', () => {
     const flipped = revealCurrentCard(started)
     expect(flipped.cards[0]?.questions[0]?.revealed).toBe(true)
@@ -149,6 +165,45 @@ describe('session lifecycle', () => {
   it('reports progress', () => {
     const one = answerCurrentCard(started, 'Central Perk')
     expect(sessionProgress(one)).toEqual({ answered: 1, total: 4, score: 1 })
+  })
+})
+
+describe('free navigation', () => {
+  const started = createSession('friends-trivia', QUESTIONS, new Date('2026-12-26T10:00:00Z'))
+
+  it('steps back to the previous card without touching its verdict', () => {
+    const answered = answerCurrentCard(started, 'Central Perk')
+    const second = advanceSession(answered)
+    expect(second.currentIndex).toBe(1)
+
+    const back = previousCard(second)
+    expect(back.currentIndex).toBe(0)
+    expect(back.status).toBe('playing')
+    expect(back.score).toBe(1)
+    expect(back.cards[0]?.questions[0]?.answerState).toBe('correct')
+    expect(back.cards[0]?.questions[0]?.revealed).toBe(true)
+  })
+
+  it('is a no-op on the first card', () => {
+    expect(previousCard(started)).toBe(started)
+    expect(previousCard(started).currentIndex).toBe(0)
+  })
+
+  it('reopens a finished session on its last card', () => {
+    let session = started
+    for (let i = 0; i < QUESTIONS.length; i++) session = advanceSession(session)
+    expect(session.status).toBe('finished')
+
+    const back = previousCard(session)
+    expect(back.status).toBe('playing')
+    expect(back.finishedAt).toBeNull()
+    expect(back.currentIndex).toBe(QUESTIONS.length - 1)
+    expect(currentCard(back)?.id).toBe('q4')
+  })
+
+  it('leaves an empty deck alone', () => {
+    const empty = createSession('friends-trivia', [])
+    expect(previousCard(empty)).toBe(empty)
   })
 })
 
