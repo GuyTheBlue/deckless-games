@@ -527,3 +527,142 @@ describe('finishSession', () => {
     expect(finishSession(finished, new Date('2027-01-01T00:00:00Z')).finishedAt).toBe('2026-12-26T10:00:00.000Z')
   })
 })
+
+/** A mixed two-series bank: Friends S1/S2 + BBT S1/S2, open + multiple-choice. */
+function mixedBank(): Question[] {
+  const make = (
+    id: string,
+    tags: string[],
+    difficulty: Question['difficulty'],
+    type: Question['type']
+  ): Question => ({
+    id,
+    question: `Question ${id}?`,
+    answer: `Answer ${id}`,
+    difficulty,
+    type,
+    options: type === 'multiple-choice' ? ['A', 'B', 'C', `Answer ${id}`] : null,
+    tags,
+    color: '#4CAF50'
+  })
+
+  return [
+    ...Array.from({ length: 6 }, (_, i) => make(`f-s1-${i + 1}`, ['friends', 'season 1'], 'easy', 'open')),
+    ...Array.from({ length: 4 }, (_, i) => make(`f-s2-${i + 1}`, ['friends', 'season 2'], 'hard', 'multiple-choice')),
+    ...Array.from({ length: 6 }, (_, i) => make(`b-s1-${i + 1}`, ['bbt', 'season 1'], 'easy', 'open')),
+    ...Array.from({ length: 4 }, (_, i) => make(`b-s2-${i + 1}`, ['bbt', 'season 2'], 'hard', 'multiple-choice'))
+  ]
+}
+
+describe('createCardReadingSession — slot tag assignment', () => {
+  const BANK_MIXED = mixedBank()
+
+  it('deals every slot from its own tag filter (AND logic)', () => {
+    const session = createCardReadingSession(BANK_MIXED, {
+      questionsPerCard: 3,
+      turns: 2,
+      slotTags: [['friends', 'season 1'], ['bbt', 'season 1'], ['friends', 'season 2']],
+      rng: seeded(21)
+    })
+
+    expect(session.cards).toHaveLength(2)
+    for (const card of session.cards) {
+      expect(card.questions).toHaveLength(3)
+      expect(card.questions[0]?.question.tags).toEqual(['friends', 'season 1'])
+      expect(card.questions[1]?.question.tags).toEqual(['bbt', 'season 1'])
+      expect(card.questions[2]?.question.tags).toEqual(['friends', 'season 2'])
+    }
+  })
+
+  it('mixes datasets on one card: slot 1 friends, slot 2 bbt, slot 3 either series hard MC', () => {
+    const session = createCardReadingSession(BANK_MIXED, {
+      questionsPerCard: 3,
+      turns: 3,
+      slotTags: [
+        ['friends'],
+        ['bbt'],
+        ['friends', 'bbt', 'hard', 'multiple-choice']
+      ],
+      rng: seeded(22)
+    })
+
+    for (const card of session.cards) {
+      const [first, second, third] = card.questions.map(q => q.question)
+      expect(first?.tags).toContain('friends')
+      expect(second?.tags).toContain('bbt')
+      expect(['friends', 'bbt']).toContain(third?.tags[0])
+      expect(third?.difficulty).toBe('hard')
+      expect(third?.type).toBe('multiple-choice')
+    }
+  })
+
+  it('never repeats a question across cards, even when two slots share tags', () => {
+    const session = createCardReadingSession(BANK_MIXED, {
+      questionsPerCard: 3,
+      turns: 2,
+      slotTags: [['friends', 'season 1'], ['friends', 'season 1'], []],
+      rng: seeded(23)
+    })
+
+    const ids = session.cards.flatMap(card => card.questions.map(q => q.question.id))
+    expect(new Set(ids).size).toBe(ids.length)
+  })
+
+  it('deals no question that fails a slot filter: an exhausted slot ends the card', () => {
+    const session = createCardReadingSession(BANK_MIXED, {
+      questionsPerCard: 2,
+      turns: 5,
+      // Only 4 friends S2 questions, one per card in slot 1 → 4 cards, not 5.
+      slotTags: [['friends', 'season 2'], ['bbt']],
+      rng: seeded(24)
+    })
+
+    expect(session.cards).toHaveLength(4)
+    for (const card of session.cards) {
+      expect(card.questions).toHaveLength(2)
+      expect(card.questions[0]?.question.tags).toEqual(['friends', 'season 2'])
+      expect(card.questions[1]?.question.tags[0]).toBe('bbt')
+    }
+  })
+
+  it('an empty slot filter deals from the whole bank (no filter)', () => {
+    const session = createCardReadingSession(BANK_MIXED, {
+      questionsPerCard: 2,
+      turns: 3,
+      slotTags: [[], []],
+      rng: seeded(25)
+    })
+
+    expect(session.cards).toHaveLength(3)
+    expect(session.cards.every(card => card.questions.length === 2)).toBe(true)
+  })
+
+  it('freezes the slot tag filters and normalises them onto the session', () => {
+    const session = createCardReadingSession(BANK_MIXED, {
+      questionsPerCard: 2,
+      turns: 1,
+      slotTags: [['Friends', 'HARD'], ['bbt', 'bbt']],
+      rng: seeded(26)
+    })
+
+    expect(session.slotTags).toEqual([['friends', 'hard'], ['bbt']])
+    expect(session.cards[0]?.questions[0]?.question.difficulty).toBe('hard')
+  })
+
+  it('applies the deck difficulty on top of the slot tags', () => {
+    const session = createCardReadingSession(BANK_MIXED, {
+      questionsPerCard: 2,
+      turns: 2,
+      difficulty: 'hard',
+      slotTags: [['friends'], ['bbt']],
+      rng: seeded(27)
+    })
+
+    expect(session.cards).toHaveLength(2)
+    for (const card of session.cards) {
+      expect(card.questions.every(q => q.question.difficulty === 'hard')).toBe(true)
+      expect(card.questions[0]?.question.tags).toContain('friends')
+      expect(card.questions[1]?.question.tags).toContain('bbt')
+    }
+  })
+})

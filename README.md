@@ -33,14 +33,35 @@ app/
   utils/games.ts              games registry (feature-gated)
   types/game.ts               Card, Question, GameSession, GameSummary
   assets/css/main.css         Tailwind + Nuxt UI + retro palette tokens
-data/friends-questions.json   727 Friends trivia questions (copied from the research set)
+data/friends-questions.json   Friends trivia question bank (632 questions, series tag "friends")
 layers/core/                  shell layer: NavBar, auth stub
 layers/trivia/                trivia layer: rules engine (auto-imported utils)
+  app/utils/question-tags.ts       tag model: categories, AND-across/OR-within-slot matching, tag catalog
+  app/utils/question-banks.ts      loads every data/*-questions.json and mixes the datasets into one bank
+  app/utils/card-reading-settings.ts  game-type settings, slot colour + tag filters, presets (localStorage)
 server/api/pocketbase/        PocketBase proxy stubs
 themes/default/theme.json     skin: PWA colours + icon base
 public/icons/                 generated retro PWA icons (scripts/generate-icons.mjs)
 tests/unit, tests/e2e         vitest suites
 ```
+
+## Question tags, slots and presets
+
+- **Tags** — every question carries `tags: string[]` (e.g. `["friends","season 1"]`).
+  `questionTags()` folds `difficulty` and `type` in too, so `hard` and
+  `multiple-choice` work as tags. Categories: series (`friends`, `bbt`, `lotr`),
+  `season N`, `episode N`, `easy|medium|hard`, `open|multiple-choice`, topic.
+- **Cross-dataset mixing** — drop another `data/<series>-questions.json` (e.g.
+  `bbt-questions.json`) and `useQuestions()` picks it up at build time; each
+  question gets its series tag from the filename.
+- **Slot tag filters** — every question slot (Q1..QX) has a colour AND a tag
+  filter. Matching is AND across categories and OR within one, so
+  `friends + bbt + hard + multiple-choice` means hard MC from either series;
+  an empty filter deals any question. Filters reorder with their colour
+  (drag handle or the ^/v buttons).
+- **Presets** — `Friends Trivia 6`, `Friends Trivia 10` and `Mixed Trivia 6`
+  ship built in; the player can save their own (localStorage
+  `guy-games:card-reading:presets`) and delete them again.
 
 ## Layers (features on/off)
 

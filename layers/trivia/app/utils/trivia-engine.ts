@@ -103,20 +103,29 @@ export function currentCard(session: GameSession): Card | undefined {
   return session.cards[session.currentIndex]
 }
 
+/** Cards the table got right — the session score, recounted from the deck. */
+function scoredCards(cards: readonly Card[]): number {
+  return cards.filter(card => firstQuestion(card)?.answerState === 'correct').length
+}
+
 /**
- * Score the current card. Returns a NEW session (no mutation) so callers can
- * keep the previous state around. Reveals the answer either way.
+ * Stamp a verdict on the card in play: `correct` when the choice matches the
+ * answer, `incorrect` for every other choice — including `null`, which is how
+ * an open (read it out, then call it right or wrong) question reports a miss.
+ *
+ * The verdict is always editable: answering the same card again overwrites the
+ * old verdict (a correct answer called wrong scores 0, and vice versa), so the
+ * score is recounted from the deck rather than nudged up or down. Reveals the
+ * answer either way. Returns a NEW session (no mutation) so callers can keep
+ * the previous state around.
  */
 export function answerCurrentCard(session: GameSession, choice: string | null): GameSession {
   const card = currentCard(session)
   const current = firstQuestion(card)
   if (!card || !current) return session
 
-  const correct = choice !== null && isCorrectAnswer(current.question, choice)
-  const alreadyScored = current.answerState === 'correct'
-  const answerState = correct
-    ? 'correct' as const
-    : current.answerState === 'unanswered' ? 'incorrect' as const : current.answerState
+  const answerState: 'correct' | 'incorrect' =
+    choice !== null && isCorrectAnswer(current.question, choice) ? 'correct' : 'incorrect'
 
   const cards = session.cards.map((c, index) =>
     index === session.currentIndex
@@ -124,7 +133,7 @@ export function answerCurrentCard(session: GameSession, choice: string | null): 
       : c
   )
 
-  return { ...session, cards, score: session.score + (correct && !alreadyScored ? 1 : 0) }
+  return { ...session, cards, score: scoredCards(cards) }
 }
 
 /** Flip the current card face-up without scoring (read-aloud / card game mode). */
@@ -146,6 +155,19 @@ export function advanceSession(session: GameSession, now: Date = new Date()): Ga
     return { ...session, currentIndex: session.cards.length, status: 'finished', finishedAt: now.toISOString() }
   }
   return { ...session, currentIndex: next }
+}
+
+/**
+ * Step back one card — free navigation, so the table can go back and re-read a
+ * card. A no-op on the first card. Stepping back off a finished session
+ * reopens it on its last card so a verdict can be corrected.
+ */
+export function previousCard(session: GameSession): GameSession {
+  if (session.cards.length === 0) return session
+  const at = Math.min(session.currentIndex, session.cards.length) - 1
+  if (at < 0) return session
+  if (at === session.currentIndex && session.status === 'playing') return session
+  return { ...session, currentIndex: at, status: 'playing', finishedAt: null }
 }
 
 /** Answered-correctly count vs cards played. */

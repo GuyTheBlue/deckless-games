@@ -47,10 +47,19 @@ export function useGame(gameId: string) {
     session.value = advanceSession(session.value)
   }
 
+  /**
+   * Step back to the previous card (free navigation). Works on a finished
+   * session too: it reopens on the last card so a verdict can be corrected.
+   */
+  function back() {
+    if (!session.value) return
+    session.value = previousCard(session.value)
+  }
+
   function end() {
     if (!session.value) return
     session.value = { ...session.value, status: 'finished', finishedAt: new Date().toISOString() }
   }
 
-  return { session, card, progress, isPlaying, isFinished, start, answer, reveal, next, end }
+  return { session, card, progress, isPlaying, isFinished, start, answer, reveal, next, back, end }
 }
