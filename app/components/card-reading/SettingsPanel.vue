@@ -298,12 +298,25 @@ const playerDialog = ref<{ open: boolean, deckId: string | null }>({ open: false
 /** The deck whose player chip was pressed (null = the table's own players). */
 const playerDialogDeck = computed(() => props.decks.find(deck => deck.id === playerDialog.value.deckId) ?? null)
 
-/** Seed the dialog from the deck the chip belongs to (falls back to the table). */
-const playerDialogSettings = computed<CardReadingSettings>(() => playerDialogDeck.value?.settings ?? props.settings)
+/**
+ * Seed the dialog from the seats the deck actually plays with: a custom deck
+ * keeps the players it was saved with, while a hard default plays with the
+ * table's own seats (a default never overwrites the table's players — see
+ * applyDeckToSettings). SAVE writes to the table, so the dialog must show the
+ * same values the table holds or the edits would be overwritten on reopen.
+ */
+const playerDialogSettings = computed<CardReadingSettings>(() => {
+  const deck = playerDialogDeck.value
+  return deck && !deck.isDefault ? deck.settings : props.settings
+})
 
-/** The deck card's player chip: shows the seat count, opens the players overlay. */
+/**
+ * The deck card's player chip: shows the seat count the deck plays with, opens
+ * the players overlay. A hard default plays with the table's seats; a custom
+ * deck with the players it was saved with.
+ */
 function deckPlayerText(deck: CardReadingDeck): string {
-  return playerCountText(deckPlayerCount(deck))
+  return playerCountText(deck.isDefault ? props.settings.playerCount : deckPlayerCount(deck))
 }
 
 function openPlayers(deck: CardReadingDeck) {
@@ -1264,6 +1277,8 @@ function moveSlot(from: number, to: number) {
   border: 2px dashed color-mix(in srgb, var(--color-nes-cyan) 45%, transparent);
 }
 
+/* ONE scroll area: the deck list never scrolls inside the page — the page
+   itself is the only scroll container (nested scroll traps the thumb). */
 .gg-cset__deck-list {
   display: flex;
   flex-direction: column;
@@ -1271,8 +1286,6 @@ function moveSlot(from: number, to: number) {
   margin: 0;
   padding: 0;
   list-style: none;
-  max-height: 32rem;
-  overflow-y: auto;
 }
 
 .gg-cset__deck-card--active {
@@ -1390,6 +1403,8 @@ function moveSlot(from: number, to: number) {
   gap: 0.5rem;
 }
 
+/* Same rule as the deck list: the slot rows grow the page, they never
+   become a second scroll container of their own. */
 .gg-cset__slots {
   display: flex;
   flex-direction: column;
@@ -1397,8 +1412,6 @@ function moveSlot(from: number, to: number) {
   margin: 0;
   padding: 0;
   list-style: none;
-  max-height: 26rem;
-  overflow-y: auto;
 }
 
 .gg-cset__slot {

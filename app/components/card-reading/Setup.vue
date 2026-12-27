@@ -510,8 +510,8 @@ watch(() => props.settings, (next) => {
       </div>
 
       <p v-if="state.gameType === 'free-play'" class="gg-setup__hint">
-        CARD IN THE MIDDLE · READ AS MANY QUESTIONS AS YOU LIKE · ANYONE ANSWERS ·
-        TAP A PLAYER ICON TO SWITCH TURN · STATS PER PLAYER · RESHUFFLE AT THE END.
+        CARD IN THE MIDDLE · READ AS MANY QUESTIONS AS YOU LIKE · ONE PLAYER ANSWERS EACH TURN ·
+        TAP A PLAYER ICON TO MAKE THEM THE ANSWERER · STATS PER ANSWERER · RESHUFFLE AT THE END.
       </p>
       <p v-else class="gg-setup__hint">
         EACH PLAYER GETS A CARD IN TURN · READ ONE QUESTION · REVEAL · MARK IT · NEXT CARD.

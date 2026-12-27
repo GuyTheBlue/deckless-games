@@ -232,6 +232,7 @@ function cancel() {
                 type="color"
                 :value="colourAt(index)"
                 :aria-label="`Custom colour for player ${index + 1}`"
+                @input="onColourInput(index, $event)"
                 @change="onColourInput(index, $event)"
               >
             </div>
@@ -295,6 +296,8 @@ function cancel() {
   color: var(--color-nes-yellow);
 }
 
+/* ONE scroll area: the modal body scrolls, the player rows do not — two
+   nested scrollers fight for the same thumb on mobile. */
 .gg-pdlg__players {
   display: flex;
   flex-direction: column;
@@ -302,8 +305,6 @@ function cancel() {
   margin: 0;
   padding: 0;
   list-style: none;
-  max-height: 24rem;
-  overflow-y: auto;
 }
 
 .gg-pdlg__player {

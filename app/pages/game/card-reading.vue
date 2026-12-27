@@ -39,6 +39,15 @@ const {
 } = useCardReadingSettings()
 // The stored settings are read after hydration so SSR paints the defaults.
 onMounted(loadSettings)
+
+// "Active deck" is a playing-time state, not a saved preference: the moment
+// the player leaves the game page it is dropped, so coming back to the deck
+// picker never shows a stale deck preselected. (Client-side navigation keeps
+// useState alive across routes, which is exactly why the reset lives here —
+// the settings themselves stay, they are the table's saved configuration.)
+onBeforeUnmount(() => {
+  selectDeck(null)
+})
 const {
   session,
   card,
