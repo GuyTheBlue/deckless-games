@@ -1,7 +1,24 @@
 <script setup lang="ts">
 import type { QuestionDifficulty, ReaderMode } from '~/types/game'
+import {
+  MAX_QUESTIONS_PER_CARD,
+  MAX_TURNS
+} from '~~/layers/trivia/app/utils/card-reading'
+import {
+  MIN_QUESTIONS_PER_CARD,
+  MIN_TURNS,
+  defaultCardReadingSettings,
+  forecastPack,
+  normaliseCardReadingSettings
+} from '~~/layers/trivia/app/utils/card-reading-settings'
+import type { CardReadingSettings } from '~~/layers/trivia/app/utils/card-reading-settings'
 
 // Setup screen for a card-reading game: who is at the table, then the deck.
+// The deck controls read/write the game-type settings (questions per card,
+// turns, difficulty, player count, slot colours) handed in by the page, which
+// persists them in localStorage — so the table is set up the same way next
+// time. The settings panel holds the full set: number inputs, colour per
+// question slot, the pack forecast and a reset back to defaults.
 export interface CardReadingSetupPayload {
   players: { name: string }[]
   readerMode: ReaderMode
@@ -10,23 +27,27 @@ export interface CardReadingSetupPayload {
   questionsPerCard: number
   /** N — turns to deal; one turn is one card. */
   turns: number
+  /** Colour per question slot, index 0 = slot 1 (Q1). */
+  colours: string[]
 }
 
 const props = withDefaults(defineProps<{
   /** How many bank questions match each difficulty. */
   counts?: Record<'all' | 'easy' | 'medium' | 'hard', number>
   maxPlayers?: number
+  /** Game-type settings (persisted by the page). */
+  settings?: CardReadingSettings
 }>(), {
   counts: () => ({ all: 0, easy: 0, medium: 0, hard: 0 }),
-  maxPlayers: 6
+  maxPlayers: 6,
+  settings: () => defaultCardReadingSettings()
 })
 
-const emit = defineEmits<{ start: [payload: CardReadingSetupPayload] }>()
-
-const MIN_QUESTIONS = 1
-const MAX_QUESTIONS = 50
-const MIN_TURNS = 1
-const MAX_TURNS = 10
+const emit = defineEmits<{
+  start: [payload: CardReadingSetupPayload]
+  'update:settings': [settings: CardReadingSettings]
+  'reset-settings': []
+}>()
 
 const DIFFICULTIES: { value: QuestionDifficulty | 'all', label: string }[] = [
   { value: 'all', label: 'ALL' },
@@ -35,56 +56,113 @@ const DIFFICULTIES: { value: QuestionDifficulty | 'all', label: string }[] = [
   { value: 'hard', label: 'HARD' }
 ]
 
-const playerMode = ref<'solo' | 'group'>('solo')
-const seats = ref<{ id: number, name: string }[]>([{ id: 1, name: '' }, { id: 2, name: '' }])
-let nextSeatId = 3
+/** Local, always-normalised copy of the settings; every change is emitted up. */
+const state = reactive<CardReadingSettings>(normaliseCardReadingSettings(props.settings))
 
+const settingsOpen = ref(false)
 const readerMode = ref<ReaderMode>('rotate')
-const difficulty = ref<QuestionDifficulty | 'all'>('all')
-const count = ref(10)
-const turns = ref(1)
 
+function buildSeats(count: number) {
+  return Array.from({ length: count }, (_, index) => ({ id: index + 1, name: '' }))
+}
+
+const seats = ref<{ id: number, name: string }[]>(
+  buildSeats(state.playerMode === 'group' ? state.playerCount : 0)
+)
+let nextSeatId = seats.value.length + 1
+
+const playerMode = computed(() => state.playerMode)
+const difficulty = computed({
+  get: () => state.difficulty,
+  set: (value: QuestionDifficulty | 'all') => apply({ difficulty: value })
+})
+const count = computed(() => state.questionsPerCard)
+const turns = computed(() => state.turns)
+
+const matching = computed(() => props.counts[state.difficulty] ?? 0)
+/** Pack forecast: X × N used out of Z available; Z ÷ X potential cards (uncapped). */
+const forecast = computed(() => forecastPack(matching.value, state))
 /** One card per turn: turns = cards, and each card holds `count` questions. */
-const cardCount = computed(() => turns.value)
-const questionCount = computed(() => count.value * turns.value)
-const matching = computed(() => props.counts[difficulty.value] ?? 0)
-const deckShort = computed(() => questionCount.value > matching.value)
+const cardCount = computed(() => forecast.value.cardsDealt)
+const questionCount = computed(() => forecast.value.questionsUsed)
+const deckShort = computed(() => forecast.value.deckShort)
+
+/** Keep the seat list long enough for the stored player count. */
+function syncSeats() {
+  if (state.playerMode !== 'group') return
+  while (seats.value.length < state.playerCount) {
+    seats.value.push({ id: nextSeatId++, name: '' })
+  }
+}
+
+/** Apply a settings patch locally and hand the whole set up to be persisted. */
+function apply(patch: Partial<CardReadingSettings>) {
+  const next = normaliseCardReadingSettings({ ...state, ...patch })
+  Object.assign(state, next)
+  emit('update:settings', { ...next, colours: [...next.colours] })
+}
 
 function selectMode(mode: 'solo' | 'group') {
-  playerMode.value = mode
+  if (mode === 'solo') {
+    apply({ playerMode: 'solo', playerCount: 1 })
+    return
+  }
+  const wanted = Math.max(2, Math.min(props.maxPlayers, seats.value.length || state.playerCount || 2))
+  if (seats.value.length < wanted) seats.value = buildSeats(wanted)
+  apply({ playerMode: 'group', playerCount: seats.value.length })
 }
 
 function addSeat() {
   if (seats.value.length >= props.maxPlayers) return
   seats.value.push({ id: nextSeatId++, name: '' })
+  apply({ playerCount: seats.value.length })
 }
 
 function removeSeat(id: number) {
   if (seats.value.length <= 2) return
   seats.value = seats.value.filter(seat => seat.id !== id)
+  apply({ playerCount: seats.value.length })
 }
 
 function nudgeCount(delta: number) {
-  count.value = Math.min(MAX_QUESTIONS, Math.max(MIN_QUESTIONS, count.value + delta))
+  apply({ questionsPerCard: state.questionsPerCard + delta })
 }
 
 function nudgeTurns(delta: number) {
-  turns.value = Math.min(MAX_TURNS, Math.max(MIN_TURNS, turns.value + delta))
+  apply({ turns: state.turns + delta })
+}
+
+/** Reset to defaults: local state, seats and the persisted copy. */
+function resetAll() {
+  const defaults = defaultCardReadingSettings()
+  Object.assign(state, defaults)
+  seats.value = []
+  nextSeatId = 1
+  syncSeats()
+  emit('update:settings', { ...defaults, colours: [...defaults.colours] })
+  emit('reset-settings')
 }
 
 function submit() {
-  const players = playerMode.value === 'solo'
+  const players = state.playerMode === 'solo'
     ? [{ name: 'You' }]
     : seats.value.map((seat, index) => ({ name: seat.name.trim() || `Player ${index + 1}` }))
 
   emit('start', {
     players,
     readerMode: readerMode.value,
-    difficulty: difficulty.value,
-    questionsPerCard: count.value,
-    turns: turns.value
+    difficulty: state.difficulty,
+    questionsPerCard: state.questionsPerCard,
+    turns: state.turns,
+    colours: state.colours.slice(0, state.questionsPerCard)
   })
 }
+
+// The page loads the stored settings after hydration — mirror them in.
+watch(() => props.settings, (next) => {
+  Object.assign(state, normaliseCardReadingSettings(next))
+  syncSeats()
+})
 </script>
 
 <template>
@@ -217,7 +295,7 @@ function submit() {
             type="button"
             class="gg-setup__step font-pixel"
             aria-label="Fewer questions per card"
-            :disabled="count <= MIN_QUESTIONS"
+            :disabled="count <= MIN_QUESTIONS_PER_CARD"
             @click="nudgeCount(-1)"
           >
             -
@@ -227,7 +305,7 @@ function submit() {
             type="button"
             class="gg-setup__step font-pixel"
             aria-label="More questions per card"
-            :disabled="count >= MAX_QUESTIONS"
+            :disabled="count >= MAX_QUESTIONS_PER_CARD"
             @click="nudgeCount(1)"
           >
             +
@@ -271,6 +349,29 @@ function submit() {
       </p>
       <p v-if="deckShort" class="gg-setup__warn font-pixel">
         ONLY {{ matching }} MATCH - DECK WILL BE SHORT.
+      </p>
+
+      <button
+        type="button"
+        class="gg-setup__settings-toggle font-pixel"
+        :aria-expanded="settingsOpen"
+        aria-controls="gg-cr-settings-panel"
+        @click="settingsOpen = !settingsOpen"
+      >
+        {{ settingsOpen ? 'CLOSE SETTINGS' : 'SETTINGS' }}
+      </button>
+
+      <CardReadingSettingsPanel
+        v-if="settingsOpen"
+        id="gg-cr-settings-panel"
+        :settings="state"
+        :available="matching"
+        @change="apply"
+        @reset="resetAll"
+      />
+
+      <p class="gg-setup__hint">
+        SETTINGS ARE SAVED ON THIS DEVICE AND SHARED ACROSS EVERY CARD-READING GAME.
       </p>
     </UiPixelPanel>
 
@@ -349,6 +450,26 @@ function submit() {
   outline: none;
 }
 
+.gg-setup__settings-toggle {
+  align-self: flex-start;
+  min-height: 48px;
+  font-size: 9px;
+  letter-spacing: 0.1em;
+  padding: 0.6rem 0.85rem;
+  color: var(--color-nes-yellow);
+  background: transparent;
+  border: 3px solid var(--color-nes-yellow);
+  cursor: pointer;
+}
+
+.gg-setup__settings-toggle:hover,
+.gg-setup__settings-toggle:focus-visible,
+.gg-setup__settings-toggle[aria-expanded='true'] {
+  color: var(--color-nes-black);
+  background: var(--color-nes-yellow);
+  outline: none;
+}
+
 .gg-setup__choice--on,
 .gg-setup__choice--on:hover {
   color: var(--color-nes-black);
@@ -407,6 +528,12 @@ function submit() {
   background: transparent;
   border: 3px dashed var(--color-nes-cyan);
   cursor: pointer;
+}
+
+.gg-setup__add:hover,
+.gg-setup__add:focus-visible {
+  background: color-mix(in srgb, var(--color-nes-cyan) 20%, transparent);
+  outline: none;
 }
 
 .gg-setup__stepper {

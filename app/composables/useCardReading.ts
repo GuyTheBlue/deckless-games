@@ -1,5 +1,7 @@
 import type { CardMark, GameSession, Question, QuestionDifficulty, ReaderMode } from '~/types/game'
 import {
+  DEFAULT_QUESTIONS_PER_CARD,
+  DEFAULT_TURNS,
   answererFor,
   createCardReadingSession,
   finishSession,
@@ -25,6 +27,8 @@ export interface CardReadingConfig {
   questionsPerCard: number
   /** N — turns to deal; one turn is one card. */
   turns: number
+  /** Colour per question slot, index 0 = slot 1 (Q1). */
+  colours?: string[]
   players: { name: string }[]
   readerMode: ReaderMode
 }
@@ -67,8 +71,9 @@ export function useCardReading() {
   function start(options: CardReadingConfig) {
     const normalised: CardReadingConfig = {
       difficulty: options.difficulty ?? 'all',
-      questionsPerCard: options.questionsPerCard ?? 10,
-      turns: options.turns ?? 1,
+      questionsPerCard: options.questionsPerCard ?? DEFAULT_QUESTIONS_PER_CARD,
+      turns: options.turns ?? DEFAULT_TURNS,
+      colours: options.colours,
       players: options.players.length > 0 ? options.players : [{ name: 'Player 1' }],
       readerMode: options.readerMode ?? 'rotate'
     }

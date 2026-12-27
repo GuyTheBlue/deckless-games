@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import {
+  DEFAULT_QUESTIONS_PER_CARD,
+  DEFAULT_TURNS,
+  MAX_TURNS,
   answererFor,
   clampCardIndex,
   clampPickIndex,
@@ -75,14 +78,16 @@ describe('normalisePlayers', () => {
 })
 
 describe('createCardReadingSession', () => {
-  it('opens a playable session with sensible defaults: 1 card of 10 questions = 1 turn', () => {
-    const session = createCardReadingSession(BANK, { rng: seeded(1), now: NOW })
+  it('opens a playable session with sensible defaults: 6 questions per card, 6 turns = 6 cards', () => {
+    const session = createCardReadingSession(makeQuestions(60), { rng: seeded(1), now: NOW })
 
+    expect(DEFAULT_QUESTIONS_PER_CARD).toBe(6)
+    expect(DEFAULT_TURNS).toBe(6)
     expect(session.status).toBe('playing')
-    expect(session.questionsPerCard).toBe(10)
-    expect(session.turns).toBe(1)
-    expect(session.cards).toHaveLength(1)
-    expect(session.cards[0]?.questions).toHaveLength(10)
+    expect(session.questionsPerCard).toBe(6)
+    expect(session.turns).toBe(6)
+    expect(session.cards).toHaveLength(6)
+    expect(session.cards.every(card => card.questions.length === 6)).toBe(true)
     expect(session.currentIndex).toBe(0)
     expect(session.revealed).toBe(false)
     expect(session.score).toBe(0)
@@ -93,6 +98,34 @@ describe('createCardReadingSession', () => {
     expect(session.readerMode).toBe('rotate')
     expect(session.startedAt).toBe('2026-12-26T10:00:00.000Z')
     expect(session.finishedAt).toBeNull()
+  })
+
+  it('paints the question slots with the default palette (slot 1 = red, slot 2 = blue, ...)', () => {
+    const session = createCardReadingSession(BANK, { questionsPerCard: 4, turns: 1, rng: seeded(1) })
+
+    expect(session.colours).toEqual(['#F44336', '#2196F3', '#4CAF50', '#FFEB3B'])
+    // One colour per slot on the card — never more, never fewer.
+    expect(session.colours).toHaveLength(session.questionsPerCard)
+  })
+
+  it('freezes the slot colours handed in at deal time', () => {
+    const colours = ['#111111', '#222222', '#333333']
+    const session = createCardReadingSession(BANK, {
+      questionsPerCard: 3,
+      turns: 1,
+      colours,
+      rng: seeded(1)
+    })
+
+    expect(session.colours).toEqual(colours)
+    // Junk / missing slots fall back to the default palette.
+    const mixed = createCardReadingSession(BANK, {
+      questionsPerCard: 3,
+      turns: 1,
+      colours: ['not-a-colour', '#abcdef'],
+      rng: seeded(1)
+    })
+    expect(mixed.colours).toEqual(['#F44336', '#ABCDEF', '#4CAF50'])
   })
 
   it('leaves every card with no question picked until the reader picks one', () => {
@@ -176,10 +209,12 @@ describe('createCardReadingSession', () => {
       rng: seeded(5)
     })
 
-    // -5 clamps to 1 question per card, 99 clamps to 10 turns = 10 cards.
+    // -5 clamps to 1 question per card, 99 clamps to MAX_TURNS (50); the
+    // 12-question bank only fills 12 cards of one question.
+    expect(MAX_TURNS).toBe(50)
     expect(session.questionsPerCard).toBe(1)
-    expect(session.turns).toBe(10)
-    expect(session.cards).toHaveLength(10)
+    expect(session.turns).toBe(12)
+    expect(session.cards).toHaveLength(12)
     expect(session.cards.every(card => card.questions.length === 1)).toBe(true)
     expect(session.players.map(p => p.name)).toEqual(['Alice', 'Bob'])
     expect(session.readerIndex).toBe(1)

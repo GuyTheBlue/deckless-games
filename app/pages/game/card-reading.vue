@@ -1,12 +1,15 @@
 <script setup lang="ts">
 import type { CardReadingConfig } from '~/composables/useCardReading'
+import type { CardReadingSettings } from '~/composables/useCardReadingSettings'
 
 // Card-reading game mode — the physical trivia board game model: pick a card
 // (one turn), pick ONE question off it, read it aloud, reveal the answer, mark
 // that question correct/wrong, then move to the next card. One mark per turn.
 // Free navigation — every card stays reachable and every mark stays editable.
 // Setup → play → results, with the session held in useState so a trip back to
-// the menu does not lose the deck.
+// the menu does not lose the deck. Game-type settings (questions per card,
+// turns, difficulty, player count, colour per question slot) are shared across
+// every card-reading game and persisted in localStorage.
 const config = useRuntimeConfig()
 
 if (config.public.features.trivia === false) {
@@ -14,6 +17,9 @@ if (config.public.features.trivia === false) {
 }
 
 const { questions, filterQuestions } = useQuestions()
+const { settings, loadSettings, updateSettings, resetSettings } = useCardReadingSettings()
+// The stored settings are read after hydration so SSR paints the defaults.
+onMounted(loadSettings)
 const {
   session,
   card,
@@ -71,6 +77,12 @@ function onStart(payload: CardReadingConfig) {
   showSetup.value = false
 }
 
+// Every settings tweak the setup screen reports is written straight through to
+// localStorage (game-type-level, so the next card-reading game starts here too).
+function onSettingsUpdate(next: CardReadingSettings) {
+  updateSettings(next)
+}
+
 function onPlayAgain() {
   playAgain()
   showSetup.value = false
@@ -105,7 +117,10 @@ useSeoMeta({
     <CardReadingSetup
       v-if="phase === 'setup'"
       :counts="counts"
+      :settings="settings"
       @start="onStart"
+      @update:settings="onSettingsUpdate"
+      @reset-settings="resetSettings"
     />
 
     <div v-else-if="phase === 'play' && session && card" class="gg-cr__table">
@@ -117,6 +132,7 @@ useSeoMeta({
           :mark="mark"
           :reader-name="reader?.name ?? 'You'"
           :answerer-name="answererName"
+          :colours="session.colours"
           @reveal="reveal(true)"
           @hide="reveal(false)"
           @mark="setVerdict"
@@ -126,6 +142,7 @@ useSeoMeta({
         <CardReadingNavigator
           :cards="session.cards"
           :current-index="session.currentIndex"
+          :colours="session.colours"
           @go="onGoTo"
           @prev="prev"
           @next="next"
