@@ -191,23 +191,6 @@
     "color": "#4CAF50"
   },
   {
-    "id": "friends-014",
-    "question": "How many seasons of Friends are there?",
-    "answer": "10",
-    "difficulty": "easy",
-    "type": "multiple-choice",
-    "options": [
-      "8",
-      "9",
-      "12",
-      "10"
-    ],
-    "tags": [
-      "friends"
-    ],
-    "color": "#4CAF50"
-  },
-  {
     "id": "friends-015",
     "question": "What is the name of Ross and Rachel's daughter?",
     "answer": "Emma",
@@ -420,144 +403,6 @@
     "difficulty": "easy",
     "type": "open",
     "options": null,
-    "tags": [
-      "friends"
-    ],
-    "color": "#4CAF50"
-  },
-  {
-    "id": "friends-029",
-    "question": "What actress played Rachel Green?",
-    "answer": "Jennifer Aniston",
-    "difficulty": "easy",
-    "type": "multiple-choice",
-    "options": [
-      "Reese Witherspoon",
-      "Lisa Kudrow",
-      "Courteney Cox",
-      "Jennifer Aniston"
-    ],
-    "tags": [
-      "friends"
-    ],
-    "color": "#4CAF50"
-  },
-  {
-    "id": "friends-030",
-    "question": "What actress played Monica Geller?",
-    "answer": "Courteney Cox",
-    "difficulty": "easy",
-    "type": "multiple-choice",
-    "options": [
-      "Jennifer Aniston",
-      "Courteney Cox",
-      "Christina Applegate",
-      "Lisa Kudrow"
-    ],
-    "tags": [
-      "friends"
-    ],
-    "color": "#4CAF50"
-  },
-  {
-    "id": "friends-031",
-    "question": "What actress played Phoebe Buffay?",
-    "answer": "Lisa Kudrow",
-    "difficulty": "easy",
-    "type": "open",
-    "options": null,
-    "tags": [
-      "friends"
-    ],
-    "color": "#4CAF50"
-  },
-  {
-    "id": "friends-032",
-    "question": "What actor played Joey Tribbiani?",
-    "answer": "Matt LeBlanc",
-    "difficulty": "easy",
-    "type": "open",
-    "options": null,
-    "tags": [
-      "friends"
-    ],
-    "color": "#4CAF50"
-  },
-  {
-    "id": "friends-033",
-    "question": "What actor played Chandler Bing?",
-    "answer": "Matthew Perry",
-    "difficulty": "easy",
-    "type": "open",
-    "options": null,
-    "tags": [
-      "friends"
-    ],
-    "color": "#4CAF50"
-  },
-  {
-    "id": "friends-034",
-    "question": "What actor played Ross Geller?",
-    "answer": "David Schwimmer",
-    "difficulty": "easy",
-    "type": "multiple-choice",
-    "options": [
-      "Matt LeBlanc",
-      "David Schwimmer",
-      "Paul Rudd",
-      "Matthew Perry"
-    ],
-    "tags": [
-      "friends"
-    ],
-    "color": "#4CAF50"
-  },
-  {
-    "id": "friends-035",
-    "question": "What year did Friends premiere?",
-    "answer": "1994",
-    "difficulty": "easy",
-    "type": "multiple-choice",
-    "options": [
-      "1996",
-      "1993",
-      "1994",
-      "1995"
-    ],
-    "tags": [
-      "friends"
-    ],
-    "color": "#4CAF50"
-  },
-  {
-    "id": "friends-036",
-    "question": "What network did Friends originally air on?",
-    "answer": "NBC",
-    "difficulty": "easy",
-    "type": "multiple-choice",
-    "options": [
-      "ABC",
-      "FOX",
-      "NBC",
-      "CBS"
-    ],
-    "tags": [
-      "friends"
-    ],
-    "color": "#4CAF50"
-  },
-  {
-    "id": "friends-037",
-    "question": "What band performs the Friends theme song?",
-    "answer": "The Rembrandts",
-    "difficulty": "easy",
-    "type": "multiple-choice",
-    "options": [
-      "The Barenaked Ladies",
-      "Third Eye Blind",
-      "Matchbox Twenty",
-      "The Rembrandts"
-    ],
     "tags": [
       "friends"
     ],
@@ -869,18 +714,6 @@
     "color": "#4CAF50"
   },
   {
-    "id": "friends-058",
-    "question": "Who hosted Friends: The Reunion special in 2021?",
-    "answer": "James Corden",
-    "difficulty": "easy",
-    "type": "open",
-    "options": null,
-    "tags": [
-      "friends"
-    ],
-    "color": "#4CAF50"
-  },
-  {
     "id": "friends-059",
     "question": "What is the title of the Friends series finale?",
     "answer": "The Last One",
@@ -892,30 +725,6 @@
       "The Last One",
       "The Final Chapter"
     ],
-    "tags": [
-      "friends"
-    ],
-    "color": "#4CAF50"
-  },
-  {
-    "id": "friends-060",
-    "question": "When did the Friends finale air?",
-    "answer": "May 6, 2004",
-    "difficulty": "easy",
-    "type": "open",
-    "options": null,
-    "tags": [
-      "friends"
-    ],
-    "color": "#4CAF50"
-  },
-  {
-    "id": "friends-061",
-    "question": "How many episodes of Friends were made?",
-    "answer": "236",
-    "difficulty": "easy",
-    "type": "open",
-    "options": null,
     "tags": [
       "friends"
     ],
@@ -984,18 +793,6 @@
       "Dentist",
       "Doctor"
     ],
-    "tags": [
-      "friends"
-    ],
-    "color": "#4CAF50"
-  },
-  {
-    "id": "friends-066",
-    "question": "Who plays Richard, Monica's older boyfriend?",
-    "answer": "Tom Selleck",
-    "difficulty": "easy",
-    "type": "open",
-    "options": null,
     "tags": [
       "friends"
     ],
@@ -1159,23 +956,6 @@
     "color": "#4CAF50"
   },
   {
-    "id": "friends-078",
-    "question": "What is the name of the actress who plays Janice?",
-    "answer": "Maggie Wheeler",
-    "difficulty": "easy",
-    "type": "multiple-choice",
-    "options": [
-      "Megan Mullally",
-      "Debra Messing",
-      "Maggie Wheeler",
-      "Janeane Garofalo"
-    ],
-    "tags": [
-      "friends"
-    ],
-    "color": "#4CAF50"
-  },
-  {
     "id": "friends-079",
     "question": "What does Joey's character Drake Ramoray claim he can do?",
     "answer": "Brain surgery",
@@ -1275,18 +1055,6 @@
     "color": "#4CAF50"
   },
   {
-    "id": "friends-086",
-    "question": "Who played Frank Jr., Phoebe's half-brother?",
-    "answer": "Giovanni Ribisi",
-    "difficulty": "easy",
-    "type": "open",
-    "options": null,
-    "tags": [
-      "friends"
-    ],
-    "color": "#4CAF50"
-  },
-  {
     "id": "friends-087",
     "question": "What does Phoebe believe lobsters are?",
     "answer": "Animals that mate for life (Ross and Rachel are lobsters)",
@@ -1362,23 +1130,6 @@
     "color": "#4CAF50"
   },
   {
-    "id": "friends-092",
-    "question": "What is the name of the guy who crashes Ross's Thanksgiving?",
-    "answer": "Will Colbert (Brad Pitt)",
-    "difficulty": "easy",
-    "type": "multiple-choice",
-    "options": [
-      "Will Colbert (Brad Pitt)",
-      "Roy",
-      "Carl",
-      "Dave"
-    ],
-    "tags": [
-      "friends"
-    ],
-    "color": "#4CAF50"
-  },
-  {
     "id": "friends-093",
     "question": "What does Phoebe's mother do?",
     "answer": "Committed suicide",
@@ -1411,30 +1162,6 @@
     "id": "friends-095",
     "question": "What is Ross's catchphrase about his divorces?",
     "answer": "Hi",
-    "difficulty": "easy",
-    "type": "open",
-    "options": null,
-    "tags": [
-      "friends"
-    ],
-    "color": "#4CAF50"
-  },
-  {
-    "id": "friends-096",
-    "question": "What is the name of the actress who plays Emily?",
-    "answer": "Helen Baxendale",
-    "difficulty": "easy",
-    "type": "open",
-    "options": null,
-    "tags": [
-      "friends"
-    ],
-    "color": "#4CAF50"
-  },
-  {
-    "id": "friends-097",
-    "question": "Who plays Mike Hannigan?",
-    "answer": "Paul Rudd",
     "difficulty": "easy",
     "type": "open",
     "options": null,
@@ -1609,18 +1336,6 @@
     "id": "friends-109",
     "question": "What does Ross claim 'Unagi' is?",
     "answer": "A state of total awareness",
-    "difficulty": "easy",
-    "type": "open",
-    "options": null,
-    "tags": [
-      "friends"
-    ],
-    "color": "#4CAF50"
-  },
-  {
-    "id": "friends-110",
-    "question": "What does Joey audition for that he's very excited about?",
-    "answer": "Various roles including Mac and C.H.E.E.S.E., Days of Our Lives",
     "difficulty": "easy",
     "type": "open",
     "options": null,
@@ -1877,156 +1592,6 @@
     "color": "#FF9800"
   },
   {
-    "id": "friends-127",
-    "question": "Which A-lister played Will in the Thanksgiving 'I Hate Rachel' episode?",
-    "answer": "Brad Pitt",
-    "difficulty": "medium",
-    "type": "multiple-choice",
-    "options": [
-      "George Clooney",
-      "Leonardo DiCaprio",
-      "Matt Damon",
-      "Brad Pitt"
-    ],
-    "tags": [
-      "friends"
-    ],
-    "color": "#FF9800"
-  },
-  {
-    "id": "friends-128",
-    "question": "Which Oscar winner played Susie Moss in the post-Super Bowl episode?",
-    "answer": "Julia Roberts",
-    "difficulty": "medium",
-    "type": "open",
-    "options": null,
-    "tags": [
-      "friends"
-    ],
-    "color": "#FF9800"
-  },
-  {
-    "id": "friends-129",
-    "question": "Why did Bruce Willis appear on Friends for free?",
-    "answer": "He lost a bet to Matthew Perry",
-    "difficulty": "medium",
-    "type": "open",
-    "options": null,
-    "tags": [
-      "friends"
-    ],
-    "color": "#FF9800"
-  },
-  {
-    "id": "friends-130",
-    "question": "Who played Rachel's sister Jill?",
-    "answer": "Reese Witherspoon",
-    "difficulty": "medium",
-    "type": "multiple-choice",
-    "options": [
-      "Reese Witherspoon",
-      "Winona Ryder",
-      "Christina Applegate",
-      "Drew Barrymore"
-    ],
-    "tags": [
-      "friends"
-    ],
-    "color": "#FF9800"
-  },
-  {
-    "id": "friends-131",
-    "question": "Who played Rachel's sister Amy?",
-    "answer": "Christina Applegate",
-    "difficulty": "medium",
-    "type": "multiple-choice",
-    "options": [
-      "Cameron Diaz",
-      "Christina Applegate",
-      "Reese Witherspoon",
-      "Winona Ryder"
-    ],
-    "tags": [
-      "friends"
-    ],
-    "color": "#FF9800"
-  },
-  {
-    "id": "friends-132",
-    "question": "Who played Richard, Monica's mustachioed boyfriend?",
-    "answer": "Tom Selleck",
-    "difficulty": "medium",
-    "type": "open",
-    "options": null,
-    "tags": [
-      "friends"
-    ],
-    "color": "#FF9800"
-  },
-  {
-    "id": "friends-133",
-    "question": "Who played the stripper at Phoebe's bachelorette party?",
-    "answer": "Danny DeVito",
-    "difficulty": "medium",
-    "type": "multiple-choice",
-    "options": [
-      "Danny DeVito",
-      "Christopher Walken",
-      "Joe Pesci",
-      "Robin Williams"
-    ],
-    "tags": [
-      "friends"
-    ],
-    "color": "#FF9800"
-  },
-  {
-    "id": "friends-134",
-    "question": "Who played Melissa, Rachel's sorority sister?",
-    "answer": "Winona Ryder",
-    "difficulty": "medium",
-    "type": "multiple-choice",
-    "options": [
-      "Reese Witherspoon",
-      "Winona Ryder",
-      "Christina Applegate",
-      "Drew Barrymore"
-    ],
-    "tags": [
-      "friends"
-    ],
-    "color": "#FF9800"
-  },
-  {
-    "id": "friends-135",
-    "question": "Who played David, the scientist Phoebe dates?",
-    "answer": "Hank Azaria",
-    "difficulty": "medium",
-    "type": "multiple-choice",
-    "options": [
-      "Hank Azaria",
-      "Paul Rudd",
-      "Ben Stiller",
-      "Sean Penn"
-    ],
-    "tags": [
-      "friends"
-    ],
-    "color": "#FF9800"
-  },
-  {
-    "id": "friends-136",
-    "question": "Where was Friends filmed?",
-    "answer": "Warner Bros. Studios in Burbank, California",
-    "difficulty": "medium",
-    "type": "open",
-    "options": null,
-    "tags": [
-      "friends"
-    ],
-    "color": "#FF9800"
-  },
-  {
     "id": "friends-137",
     "question": "Where was the opening fountain scene actually shot?",
     "answer": "Warner Bros. Ranch lot",
@@ -2061,57 +1626,6 @@
     "color": "#FF9800"
   },
   {
-    "id": "friends-139",
-    "question": "Which role was Courteney Cox originally asked to play?",
-    "answer": "Rachel",
-    "difficulty": "medium",
-    "type": "multiple-choice",
-    "options": [
-      "Joey's sister",
-      "Monica",
-      "Phoebe",
-      "Rachel"
-    ],
-    "tags": [
-      "friends"
-    ],
-    "color": "#FF9800"
-  },
-  {
-    "id": "friends-140",
-    "question": "What is 'The Rachel'?",
-    "answer": "Jennifer Aniston's layered 90s haircut",
-    "difficulty": "medium",
-    "type": "multiple-choice",
-    "options": [
-      "A type of cocktail",
-      "A dance move",
-      "A fashion trend",
-      "Jennifer Aniston's layered 90s haircut"
-    ],
-    "tags": [
-      "friends"
-    ],
-    "color": "#FF9800"
-  },
-  {
-    "id": "friends-141",
-    "question": "On which other show did Lisa Kudrow play Ursula before Friends?",
-    "answer": "Mad About You",
-    "difficulty": "medium",
-    "type": "multiple-choice",
-    "options": [
-      "Cheers",
-      "Seinfeld",
-      "Frasier",
-      "Mad About You"
-    ],
-    "tags": [
-      "friends"
-    ],
-    "color": "#FF9800"
-  },
-  {
     "id": "friends-142",
     "question": "How many people watched the Friends finale?",
     "answer": "52.5 million",
@@ -2130,40 +1644,6 @@
     "difficulty": "medium",
     "type": "open",
     "options": null,
-    "tags": [
-      "friends"
-    ],
-    "color": "#FF9800"
-  },
-  {
-    "id": "friends-144",
-    "question": "How many Primetime Emmys did Friends win?",
-    "answer": "Six",
-    "difficulty": "medium",
-    "type": "multiple-choice",
-    "options": [
-      "Ten",
-      "Three",
-      "Six",
-      "One"
-    ],
-    "tags": [
-      "friends"
-    ],
-    "color": "#FF9800"
-  },
-  {
-    "id": "friends-145",
-    "question": "Which two cast members won Emmys for Friends?",
-    "answer": "Lisa Kudrow and Jennifer Aniston",
-    "difficulty": "medium",
-    "type": "multiple-choice",
-    "options": [
-      "Courteney Cox and Lisa Kudrow",
-      "Lisa Kudrow and Jennifer Aniston",
-      "Jennifer Aniston and Matt LeBlanc",
-      "Matthew Perry and David Schwimmer"
-    ],
     "tags": [
       "friends"
     ],
@@ -2967,18 +2447,6 @@
     "color": "#FF9800"
   },
   {
-    "id": "friends-197",
-    "question": "What is the name of the Thanksgiving episode where Brad Pitt appears?",
-    "answer": "The One with the Rumor",
-    "difficulty": "medium",
-    "type": "open",
-    "options": null,
-    "tags": [
-      "friends"
-    ],
-    "color": "#FF9800"
-  },
-  {
     "id": "friends-198",
     "question": "What is the name of the episode where the guys win the apartment?",
     "answer": "The One with the Embryos",
@@ -3730,18 +3198,6 @@
     "color": "#F44336"
   },
   {
-    "id": "friends-251",
-    "question": "Which actor plays Phoebe's brother Frank?",
-    "answer": "Giovanni Ribisi",
-    "difficulty": "hard",
-    "type": "open",
-    "options": null,
-    "tags": [
-      "friends"
-    ],
-    "color": "#F44336"
-  },
-  {
     "id": "friends-252",
     "question": "How often does the artwork change in Central Perk?",
     "answer": "Every three episodes",
@@ -4016,23 +3472,6 @@
     "color": "#F44336"
   },
   {
-    "id": "friends-269",
-    "question": "What's the name of Phoebe's enthusiastic date played by Alec Baldwin?",
-    "answer": "Parker",
-    "difficulty": "hard",
-    "type": "multiple-choice",
-    "options": [
-      "Richard",
-      "Mike",
-      "David",
-      "Parker"
-    ],
-    "tags": [
-      "friends"
-    ],
-    "color": "#F44336"
-  },
-  {
     "id": "friends-270",
     "question": "Which letter encyclopedia volume does Joey buy?",
     "answer": "V",
@@ -4098,18 +3537,6 @@
     "color": "#F44336"
   },
   {
-    "id": "friends-275",
-    "question": "What is the name of the actress who plays Joey's agent Estelle?",
-    "answer": "June Gable",
-    "difficulty": "hard",
-    "type": "open",
-    "options": null,
-    "tags": [
-      "friends"
-    ],
-    "color": "#F44336"
-  },
-  {
     "id": "friends-276",
     "question": "Which Sprouse brother played Ben?",
     "answer": "Cole",
@@ -4121,18 +3548,6 @@
       "Cole",
       "Both alternated"
     ],
-    "tags": [
-      "friends"
-    ],
-    "color": "#F44336"
-  },
-  {
-    "id": "friends-277",
-    "question": "Which actress originally played Carol before being replaced?",
-    "answer": "Anita Barone",
-    "difficulty": "hard",
-    "type": "open",
-    "options": null,
     "tags": [
       "friends"
     ],
@@ -4201,18 +3616,6 @@
       "Chandler",
       "Ross"
     ],
-    "tags": [
-      "friends"
-    ],
-    "color": "#F44336"
-  },
-  {
-    "id": "friends-282",
-    "question": "Who plays Phoebe's husband Mike Hannigan?",
-    "answer": "Paul Rudd",
-    "difficulty": "hard",
-    "type": "open",
-    "options": null,
     "tags": [
       "friends"
     ],
@@ -4939,23 +4342,6 @@
     "color": "#F44336"
   },
   {
-    "id": "friends-328",
-    "question": "What actress plays Emily?",
-    "answer": "Helen Baxendale",
-    "difficulty": "hard",
-    "type": "multiple-choice",
-    "options": [
-      "Helen Baxendale",
-      "Keira Knightley",
-      "Jane Seymour",
-      "Emily Blunt"
-    ],
-    "tags": [
-      "friends"
-    ],
-    "color": "#F44336"
-  },
-  {
     "id": "friends-329",
     "question": "What did Joey name his Barcalounger?",
     "answer": "Rosita",
@@ -5005,18 +4391,6 @@
     "id": "friends-332",
     "question": "What product does Joey appear in a Japanese commercial for?",
     "answer": "Ichiban (a videogame)",
-    "difficulty": "hard",
-    "type": "open",
-    "options": null,
-    "tags": [
-      "friends"
-    ],
-    "color": "#F44336"
-  },
-  {
-    "id": "friends-333",
-    "question": "Who was initially asked to play Rachel?",
-    "answer": "Courteney Cox",
     "difficulty": "hard",
     "type": "open",
     "options": null,
@@ -5101,52 +4475,6 @@
     "color": "#F44336"
   },
   {
-    "id": "friends-339",
-    "question": "What year did Friends end?",
-    "answer": "2004",
-    "difficulty": "hard",
-    "type": "open",
-    "options": null,
-    "tags": [
-      "friends"
-    ],
-    "color": "#F44336"
-  },
-  {
-    "id": "friends-340",
-    "question": "What is the first line of the theme song?",
-    "answer": "So no one told you life was gonna be this way",
-    "difficulty": "hard",
-    "type": "multiple-choice",
-    "options": [
-      "Your job's a joke, you're broke",
-      "So no one told you life was gonna be this way",
-      "I'll be there for you",
-      "Like I've been there for you"
-    ],
-    "tags": [
-      "friends"
-    ],
-    "color": "#F44336"
-  },
-  {
-    "id": "friends-341",
-    "question": "What actor played the stripper at Phoebe's party?",
-    "answer": "Danny DeVito",
-    "difficulty": "hard",
-    "type": "multiple-choice",
-    "options": [
-      "Joe Pesci",
-      "Danny DeVito",
-      "Billy Crystal",
-      "Robin Williams"
-    ],
-    "tags": [
-      "friends"
-    ],
-    "color": "#F44336"
-  },
-  {
     "id": "friends-342",
     "question": "Where does the gang walk out of in the final scene?",
     "answer": "Monica's apartment",
@@ -5198,18 +4526,6 @@
     "color": "#F44336"
   },
   {
-    "id": "friends-345",
-    "question": "How many episodes of Friends are there?",
-    "answer": "236",
-    "difficulty": "hard",
-    "type": "open",
-    "options": null,
-    "tags": [
-      "friends"
-    ],
-    "color": "#F44336"
-  },
-  {
     "id": "friends-346",
     "question": "What was the name of Carol's partner after Ross?",
     "answer": "Susan",
@@ -5221,18 +4537,6 @@
       "Samantha",
       "Sarah"
     ],
-    "tags": [
-      "friends"
-    ],
-    "color": "#F44336"
-  },
-  {
-    "id": "friends-347",
-    "question": "Who played Rachel's younger sister Jill?",
-    "answer": "Reese Witherspoon",
-    "difficulty": "hard",
-    "type": "open",
-    "options": null,
     "tags": [
       "friends"
     ],
@@ -5262,23 +4566,6 @@
     "difficulty": "hard",
     "type": "open",
     "options": null,
-    "tags": [
-      "friends"
-    ],
-    "color": "#F44336"
-  },
-  {
-    "id": "friends-350",
-    "question": "In what year did Friends win Outstanding Comedy Series?",
-    "answer": "2002",
-    "difficulty": "hard",
-    "type": "multiple-choice",
-    "options": [
-      "1998",
-      "2000",
-      "2002",
-      "2004"
-    ],
     "tags": [
       "friends"
     ],
@@ -5319,18 +4606,6 @@
     "color": "#F44336"
   },
   {
-    "id": "friends-353",
-    "question": "Who does Charlie Sheen's character Ryan date?",
-    "answer": "Phoebe",
-    "difficulty": "hard",
-    "type": "open",
-    "options": null,
-    "tags": [
-      "friends"
-    ],
-    "color": "#F44336"
-  },
-  {
     "id": "friends-354",
     "question": "How much were the leading cast earning per episode by season 10?",
     "answer": "$1 million",
@@ -5341,23 +4616,6 @@
       "$2 million",
       "$1 million",
       "$500,000"
-    ],
-    "tags": [
-      "friends"
-    ],
-    "color": "#F44336"
-  },
-  {
-    "id": "friends-355",
-    "question": "Who was pregnant in the final season in real life?",
-    "answer": "Lisa Kudrow (Phoebe)",
-    "difficulty": "hard",
-    "type": "multiple-choice",
-    "options": [
-      "Courteney Cox (Monica)",
-      "None of them",
-      "Lisa Kudrow (Phoebe)",
-      "Jennifer Aniston (Rachel)"
     ],
     "tags": [
       "friends"
@@ -5388,23 +4646,6 @@
     "difficulty": "hard",
     "type": "open",
     "options": null,
-    "tags": [
-      "friends"
-    ],
-    "color": "#F44336"
-  },
-  {
-    "id": "friends-358",
-    "question": "Who plays Ross's second wife Emily?",
-    "answer": "Helen Baxendale",
-    "difficulty": "hard",
-    "type": "multiple-choice",
-    "options": [
-      "Emily Blunt",
-      "Kate Winslet",
-      "Helen Baxendale",
-      "Jane Seymour"
-    ],
     "tags": [
       "friends"
     ],
@@ -5513,23 +4754,6 @@
       "A specific number (likely 7 or more)",
       "5",
       "10"
-    ],
-    "tags": [
-      "friends"
-    ],
-    "color": "#F44336"
-  },
-  {
-    "id": "friends-366",
-    "question": "How old was Jennifer Aniston when she first played Rachel?",
-    "answer": "25",
-    "difficulty": "hard",
-    "type": "multiple-choice",
-    "options": [
-      "27",
-      "21",
-      "23",
-      "25"
     ],
     "tags": [
       "friends"
@@ -5820,18 +5044,6 @@
     "color": "#F44336"
   },
   {
-    "id": "friends-386",
-    "question": "How does Phoebe describe Joey to the casting director?",
-    "answer": "In a clueless but positive way",
-    "difficulty": "hard",
-    "type": "open",
-    "options": null,
-    "tags": [
-      "friends"
-    ],
-    "color": "#F44336"
-  },
-  {
     "id": "friends-387",
     "question": "Who does Phoebe try to get tickets to see?",
     "answer": "Barry Manilow (or similar)",
@@ -5942,18 +5154,6 @@
       "Timberlands or similar boots",
       "Sneakers"
     ],
-    "tags": [
-      "friends"
-    ],
-    "color": "#F44336"
-  },
-  {
-    "id": "friends-395",
-    "question": "Which actress appeared as Susie Moss?",
-    "answer": "Julia Roberts",
-    "difficulty": "hard",
-    "type": "open",
-    "options": null,
     "tags": [
       "friends"
     ],
@@ -6452,23 +5652,6 @@
     "color": "#4CAF50"
   },
   {
-    "id": "friends-427",
-    "question": "How many episodes of Friends were made?",
-    "answer": "236",
-    "difficulty": "easy",
-    "type": "multiple-choice",
-    "options": [
-      "200",
-      "236",
-      "220",
-      "250"
-    ],
-    "tags": [
-      "friends"
-    ],
-    "color": "#4CAF50"
-  },
-  {
     "id": "friends-428",
     "question": "What is the name of the coffee shop?",
     "answer": "Central Perk",
@@ -6643,23 +5826,6 @@
     "color": "#4CAF50"
   },
   {
-    "id": "friends-440",
-    "question": "How many seasons of Friends?",
-    "answer": "10",
-    "difficulty": "easy",
-    "type": "multiple-choice",
-    "options": [
-      "8",
-      "10",
-      "12",
-      "9"
-    ],
-    "tags": [
-      "friends"
-    ],
-    "color": "#4CAF50"
-  },
-  {
     "id": "friends-441",
     "question": "What does Ross scream when moving a couch?",
     "answer": "Pivot!",
@@ -6788,23 +5954,6 @@
     "color": "#4CAF50"
   },
   {
-    "id": "friends-450",
-    "question": "Who plays Richard?",
-    "answer": "Tom Selleck",
-    "difficulty": "easy",
-    "type": "multiple-choice",
-    "options": [
-      "Brad Pitt",
-      "Tom Selleck",
-      "Alec Baldwin",
-      "George Clooney"
-    ],
-    "tags": [
-      "friends"
-    ],
-    "color": "#4CAF50"
-  },
-  {
     "id": "friends-451",
     "question": "What is Richard's medical specialty?",
     "answer": "Ophthalmologist",
@@ -6823,154 +5972,6 @@
     "difficulty": "easy",
     "type": "open",
     "options": null,
-    "tags": [
-      "friends"
-    ],
-    "color": "#4CAF50"
-  },
-  {
-    "id": "friends-453",
-    "question": "Who played Rachel Green?",
-    "answer": "Jennifer Aniston",
-    "difficulty": "easy",
-    "type": "multiple-choice",
-    "options": [
-      "Lisa Kudrow",
-      "Courteney Cox",
-      "Jennifer Aniston",
-      "Reese Witherspoon"
-    ],
-    "tags": [
-      "friends"
-    ],
-    "color": "#4CAF50"
-  },
-  {
-    "id": "friends-454",
-    "question": "Who played Monica Geller?",
-    "answer": "Courteney Cox",
-    "difficulty": "easy",
-    "type": "multiple-choice",
-    "options": [
-      "Jennifer Aniston",
-      "Courteney Cox",
-      "Lisa Kudrow",
-      "Christina Applegate"
-    ],
-    "tags": [
-      "friends"
-    ],
-    "color": "#4CAF50"
-  },
-  {
-    "id": "friends-455",
-    "question": "Who played Phoebe Buffay?",
-    "answer": "Lisa Kudrow",
-    "difficulty": "easy",
-    "type": "multiple-choice",
-    "options": [
-      "Helen Hunt",
-      "Courteney Cox",
-      "Jennifer Aniston",
-      "Lisa Kudrow"
-    ],
-    "tags": [
-      "friends"
-    ],
-    "color": "#4CAF50"
-  },
-  {
-    "id": "friends-456",
-    "question": "Who played Joey Tribbiani?",
-    "answer": "Matt LeBlanc",
-    "difficulty": "easy",
-    "type": "multiple-choice",
-    "options": [
-      "Matt LeBlanc",
-      "Paul Rudd",
-      "Matthew Perry",
-      "David Schwimmer"
-    ],
-    "tags": [
-      "friends"
-    ],
-    "color": "#4CAF50"
-  },
-  {
-    "id": "friends-457",
-    "question": "Who played Chandler Bing?",
-    "answer": "Matthew Perry",
-    "difficulty": "easy",
-    "type": "multiple-choice",
-    "options": [
-      "Matthew Perry",
-      "Hank Azaria",
-      "David Schwimmer",
-      "Matt LeBlanc"
-    ],
-    "tags": [
-      "friends"
-    ],
-    "color": "#4CAF50"
-  },
-  {
-    "id": "friends-458",
-    "question": "Who played Ross Geller?",
-    "answer": "David Schwimmer",
-    "difficulty": "easy",
-    "type": "multiple-choice",
-    "options": [
-      "Paul Rudd",
-      "Matthew Perry",
-      "David Schwimmer",
-      "Matt LeBlanc"
-    ],
-    "tags": [
-      "friends"
-    ],
-    "color": "#4CAF50"
-  },
-  {
-    "id": "friends-459",
-    "question": "What year did Friends premiere?",
-    "answer": "1994",
-    "difficulty": "easy",
-    "type": "multiple-choice",
-    "options": [
-      "1993",
-      "1995",
-      "1994",
-      "1996"
-    ],
-    "tags": [
-      "friends"
-    ],
-    "color": "#4CAF50"
-  },
-  {
-    "id": "friends-460",
-    "question": "What network aired Friends?",
-    "answer": "NBC",
-    "difficulty": "easy",
-    "type": "open",
-    "options": null,
-    "tags": [
-      "friends"
-    ],
-    "color": "#4CAF50"
-  },
-  {
-    "id": "friends-461",
-    "question": "What band sings the theme song?",
-    "answer": "The Rembrandts",
-    "difficulty": "easy",
-    "type": "multiple-choice",
-    "options": [
-      "Third Eye Blind",
-      "The Rembrandts",
-      "Barenaked Ladies",
-      "Matchbox Twenty"
-    ],
     "tags": [
       "friends"
     ],
@@ -7079,64 +6080,6 @@
       "Goodbye Friends",
       "The Final Chapter",
       "The End"
-    ],
-    "tags": [
-      "friends"
-    ],
-    "color": "#4CAF50"
-  },
-  {
-    "id": "friends-469",
-    "question": "When did the finale air?",
-    "answer": "May 6, 2004",
-    "difficulty": "easy",
-    "type": "multiple-choice",
-    "options": [
-      "May 6, 2004",
-      "June 1, 2004",
-      "May 13, 2004",
-      "April 29, 2004"
-    ],
-    "tags": [
-      "friends"
-    ],
-    "color": "#4CAF50"
-  },
-  {
-    "id": "friends-470",
-    "question": "Who hosted Friends: The Reunion?",
-    "answer": "James Corden",
-    "difficulty": "easy",
-    "type": "open",
-    "options": null,
-    "tags": [
-      "friends"
-    ],
-    "color": "#4CAF50"
-  },
-  {
-    "id": "friends-471",
-    "question": "How many Emmys did Friends win?",
-    "answer": "Six",
-    "difficulty": "easy",
-    "type": "open",
-    "options": null,
-    "tags": [
-      "friends"
-    ],
-    "color": "#4CAF50"
-  },
-  {
-    "id": "friends-472",
-    "question": "Who won an Emmy for Friends (actress)?",
-    "answer": "Lisa Kudrow and Jennifer Aniston",
-    "difficulty": "easy",
-    "type": "multiple-choice",
-    "options": [
-      "Courteney Cox",
-      "Christina Applegate",
-      "Helen Baxendale",
-      "Lisa Kudrow and Jennifer Aniston"
     ],
     "tags": [
       "friends"
@@ -7594,191 +6537,12 @@
     "color": "#FF9800"
   },
   {
-    "id": "friends-503",
-    "question": "Who played Will in the 'I Hate Rachel' episode?",
-    "answer": "Brad Pitt",
-    "difficulty": "medium",
-    "type": "multiple-choice",
-    "options": [
-      "George Clooney",
-      "Brad Pitt",
-      "Matt Damon",
-      "Leonardo DiCaprio"
-    ],
-    "tags": [
-      "friends"
-    ],
-    "color": "#FF9800"
-  },
-  {
-    "id": "friends-504",
-    "question": "Who played Susie Moss?",
-    "answer": "Julia Roberts",
-    "difficulty": "medium",
-    "type": "open",
-    "options": null,
-    "tags": [
-      "friends"
-    ],
-    "color": "#FF9800"
-  },
-  {
-    "id": "friends-505",
-    "question": "Why did Bruce Willis appear for free?",
-    "answer": "Lost a bet to Matthew Perry",
-    "difficulty": "medium",
-    "type": "multiple-choice",
-    "options": [
-      "Friends with the cast",
-      "Wanted an Emmy",
-      "Owed the producers",
-      "Lost a bet to Matthew Perry"
-    ],
-    "tags": [
-      "friends"
-    ],
-    "color": "#FF9800"
-  },
-  {
-    "id": "friends-506",
-    "question": "Who played Rachel's sister Jill?",
-    "answer": "Reese Witherspoon",
-    "difficulty": "medium",
-    "type": "open",
-    "options": null,
-    "tags": [
-      "friends"
-    ],
-    "color": "#FF9800"
-  },
-  {
-    "id": "friends-507",
-    "question": "Who played Rachel's sister Amy?",
-    "answer": "Christina Applegate",
-    "difficulty": "medium",
-    "type": "multiple-choice",
-    "options": [
-      "Reese Witherspoon",
-      "Christina Applegate",
-      "Cameron Diaz",
-      "Winona Ryder"
-    ],
-    "tags": [
-      "friends"
-    ],
-    "color": "#FF9800"
-  },
-  {
-    "id": "friends-508",
-    "question": "Who played the stripper at Phoebe's party?",
-    "answer": "Danny DeVito",
-    "difficulty": "medium",
-    "type": "multiple-choice",
-    "options": [
-      "Danny DeVito",
-      "Joe Pesci",
-      "Christopher Walken",
-      "Robin Williams"
-    ],
-    "tags": [
-      "friends"
-    ],
-    "color": "#FF9800"
-  },
-  {
-    "id": "friends-509",
-    "question": "Who played Melissa?",
-    "answer": "Winona Ryder",
-    "difficulty": "medium",
-    "type": "open",
-    "options": null,
-    "tags": [
-      "friends"
-    ],
-    "color": "#FF9800"
-  },
-  {
-    "id": "friends-510",
-    "question": "Who played David the scientist?",
-    "answer": "Hank Azaria",
-    "difficulty": "medium",
-    "type": "multiple-choice",
-    "options": [
-      "Ben Stiller",
-      "Sean Penn",
-      "Paul Rudd",
-      "Hank Azaria"
-    ],
-    "tags": [
-      "friends"
-    ],
-    "color": "#FF9800"
-  },
-  {
-    "id": "friends-511",
-    "question": "Where was Friends filmed?",
-    "answer": "Warner Bros. Studios Burbank",
-    "difficulty": "medium",
-    "type": "multiple-choice",
-    "options": [
-      "Warner Bros. Studios Burbank",
-      "Columbia Pictures",
-      "Paramount Studios",
-      "Universal Studios"
-    ],
-    "tags": [
-      "friends"
-    ],
-    "color": "#FF9800"
-  },
-  {
     "id": "friends-512",
     "question": "Where was the fountain scene shot?",
     "answer": "Warner Bros. Ranch lot",
     "difficulty": "medium",
     "type": "open",
     "options": null,
-    "tags": [
-      "friends"
-    ],
-    "color": "#FF9800"
-  },
-  {
-    "id": "friends-513",
-    "question": "What role was Cox originally asked to play?",
-    "answer": "Rachel",
-    "difficulty": "medium",
-    "type": "open",
-    "options": null,
-    "tags": [
-      "friends"
-    ],
-    "color": "#FF9800"
-  },
-  {
-    "id": "friends-514",
-    "question": "What is 'The Rachel'?",
-    "answer": "Jennifer Aniston's 90s haircut",
-    "difficulty": "medium",
-    "type": "open",
-    "options": null,
-    "tags": [
-      "friends"
-    ],
-    "color": "#FF9800"
-  },
-  {
-    "id": "friends-515",
-    "question": "Where did Lisa Kudrow play Ursula before?",
-    "answer": "Mad About You",
-    "difficulty": "medium",
-    "type": "multiple-choice",
-    "options": [
-      "Mad About You",
-      "Frasier",
-      "Cheers",
-      "Seinfeld"
-    ],
     "tags": [
       "friends"
     ],
@@ -8312,18 +7076,6 @@
     "color": "#FF9800"
   },
   {
-    "id": "friends-552",
-    "question": "What's Phoebe's enthusiastic date's name (Alec Baldwin)?",
-    "answer": "Parker",
-    "difficulty": "medium",
-    "type": "open",
-    "options": null,
-    "tags": [
-      "friends"
-    ],
-    "color": "#FF9800"
-  },
-  {
     "id": "friends-553",
     "question": "Which encyclopedia volume does Joey buy?",
     "answer": "V",
@@ -8363,23 +7115,6 @@
       "Both alternated",
       "Neither",
       "Dylan"
-    ],
-    "tags": [
-      "friends"
-    ],
-    "color": "#FF9800"
-  },
-  {
-    "id": "friends-556",
-    "question": "Who originally played Carol?",
-    "answer": "Anita Barone",
-    "difficulty": "medium",
-    "type": "multiple-choice",
-    "options": [
-      "Leah Remini",
-      "Maggie Wheeler",
-      "Anita Barone",
-      "Jane Sibbett"
     ],
     "tags": [
       "friends"
@@ -9072,23 +7807,6 @@
     "color": "#FF9800"
   },
   {
-    "id": "friends-602",
-    "question": "Who plays Emily?",
-    "answer": "Helen Baxendale",
-    "difficulty": "medium",
-    "type": "multiple-choice",
-    "options": [
-      "Jane Seymour",
-      "Emily Blunt",
-      "Keira Knightley",
-      "Helen Baxendale"
-    ],
-    "tags": [
-      "friends"
-    ],
-    "color": "#FF9800"
-  },
-  {
     "id": "friends-603",
     "question": "What does Joey name his Barcalounger?",
     "answer": "Rosita",
@@ -9269,23 +7987,6 @@
     "difficulty": "hard",
     "type": "open",
     "options": null,
-    "tags": [
-      "friends"
-    ],
-    "color": "#F44336"
-  },
-  {
-    "id": "friends-616",
-    "question": "Who plays Frank Jr.?",
-    "answer": "Giovanni Ribisi",
-    "difficulty": "hard",
-    "type": "multiple-choice",
-    "options": [
-      "Sean Penn",
-      "Paul Rudd",
-      "Ben Stiller",
-      "Giovanni Ribisi"
-    ],
     "tags": [
       "friends"
     ],
@@ -9574,35 +8275,6 @@
       "Ross's favorite",
       "It appears repeatedly throughout the series"
     ],
-    "tags": [
-      "friends"
-    ],
-    "color": "#F44336"
-  },
-  {
-    "id": "friends-636",
-    "question": "Actress who plays Estelle Leonard?",
-    "answer": "June Gable",
-    "difficulty": "hard",
-    "type": "multiple-choice",
-    "options": [
-      "Cloris Leachman",
-      "Betty White",
-      "Estelle Getty",
-      "June Gable"
-    ],
-    "tags": [
-      "friends"
-    ],
-    "color": "#F44336"
-  },
-  {
-    "id": "friends-637",
-    "question": "Who originally played Carol?",
-    "answer": "Anita Barone",
-    "difficulty": "hard",
-    "type": "open",
-    "options": null,
     "tags": [
       "friends"
     ],
@@ -9898,23 +8570,6 @@
     "difficulty": "hard",
     "type": "open",
     "options": null,
-    "tags": [
-      "friends"
-    ],
-    "color": "#F44336"
-  },
-  {
-    "id": "friends-658",
-    "question": "What is the Thanksgiving Brad Pitt episode?",
-    "answer": "The One with the Rumor",
-    "difficulty": "hard",
-    "type": "multiple-choice",
-    "options": [
-      "The One with the Trifle",
-      "The One with the Football",
-      "The One with the Rumor",
-      "The One with the Thanksgiving"
-    ],
     "tags": [
       "friends"
     ],
@@ -10581,59 +9236,6 @@
     "color": "#F44336"
   },
   {
-    "id": "friends-704",
-    "question": "Which actor had $11 when auditioning?",
-    "answer": "Matt LeBlanc",
-    "difficulty": "hard",
-    "type": "multiple-choice",
-    "options": [
-      "Matthew Perry",
-      "David Schwimmer",
-      "Matt LeBlanc",
-      "Paul Rudd"
-    ],
-    "tags": [
-      "friends"
-    ],
-    "color": "#F44336"
-  },
-  {
-    "id": "friends-705",
-    "question": "Who was told jokes would get them nowhere?",
-    "answer": "Matt LeBlanc (or another cast member)",
-    "difficulty": "hard",
-    "type": "open",
-    "options": null,
-    "tags": [
-      "friends"
-    ],
-    "color": "#F44336"
-  },
-  {
-    "id": "friends-706",
-    "question": "Which actors' entrances needed no audience?",
-    "answer": "Those who got standing ovations",
-    "difficulty": "hard",
-    "type": "open",
-    "options": null,
-    "tags": [
-      "friends"
-    ],
-    "color": "#F44336"
-  },
-  {
-    "id": "friends-707",
-    "question": "Who plays Rachel's sister Amy?",
-    "answer": "Christina Applegate",
-    "difficulty": "hard",
-    "type": "open",
-    "options": null,
-    "tags": [
-      "friends"
-    ],
-    "color": "#F44336"
-  },
-  {
     "id": "friends-708",
     "question": "Whose surname is spelled differently?",
     "answer": "Various (e.g., Buffay/Buttay)",
@@ -10773,18 +9375,6 @@
       "Monica",
       "Phoebe"
     ],
-    "tags": [
-      "friends"
-    ],
-    "color": "#F44336"
-  },
-  {
-    "id": "friends-718",
-    "question": "What's the first theme song line?",
-    "answer": "So no one told you life was gonna be this way",
-    "difficulty": "hard",
-    "type": "open",
-    "options": null,
     "tags": [
       "friends"
     ],

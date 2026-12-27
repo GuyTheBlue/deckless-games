@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { QuestionDifficulty, ReaderMode } from '~/types/game'
+import type { Question, QuestionDifficulty, ReaderMode } from '~/types/game'
 import {
   MAX_QUESTIONS_PER_CARD,
   MAX_TURNS
@@ -7,18 +7,23 @@ import {
 import {
   MIN_QUESTIONS_PER_CARD,
   MIN_TURNS,
+  applyPresetToSettings,
   defaultCardReadingSettings,
+  findPreset,
   forecastPack,
+  forecastPackForSlots,
+  moveSlot,
   normaliseCardReadingSettings
 } from '~~/layers/trivia/app/utils/card-reading-settings'
-import type { CardReadingSettings } from '~~/layers/trivia/app/utils/card-reading-settings'
+import type { CardReadingPreset, CardReadingSettings, SlotPackForecast } from '~~/layers/trivia/app/utils/card-reading-settings'
 
 // Setup screen for a card-reading game: who is at the table, then the deck.
 // The deck controls read/write the game-type settings (questions per card,
-// turns, difficulty, player count, slot colours) handed in by the page, which
-// persists them in localStorage — so the table is set up the same way next
-// time. The settings panel holds the full set: number inputs, colour per
-// question slot, the pack forecast and a reset back to defaults.
+// turns, difficulty, player count, slot colours, slot tag filters, presets)
+// handed in by the page, which persists them in localStorage — so the table is
+// set up the same way next time. The settings panel holds the full set:
+// preset selector, number inputs, colour + tag filter per question slot
+// (drag to reorder), the pack forecast and a reset back to defaults.
 export interface CardReadingSetupPayload {
   players: { name: string }[]
   readerMode: ReaderMode
@@ -29,6 +34,8 @@ export interface CardReadingSetupPayload {
   turns: number
   /** Colour per question slot, index 0 = slot 1 (Q1). */
   colours: string[]
+  /** Tag filter per question slot, index 0 = slot 1 (Q1); [] = any question. */
+  slotTags: string[][]
 }
 
 const props = withDefaults(defineProps<{
@@ -37,16 +44,31 @@ const props = withDefaults(defineProps<{
   maxPlayers?: number
   /** Game-type settings (persisted by the page). */
   settings?: CardReadingSettings
+  /** The loaded question bank — enables tag-filtered slot counts. */
+  questions?: Question[]
+  /** Tag catalogue offered in the slot tag picker. */
+  tags?: string[]
+  /** Presets offered in the selector (built-in + saved). */
+  presets?: CardReadingPreset[]
+  /** Id of the preset currently applied (null = custom). */
+  activePresetId?: string | null
 }>(), {
   counts: () => ({ all: 0, easy: 0, medium: 0, hard: 0 }),
   maxPlayers: 6,
-  settings: () => defaultCardReadingSettings()
+  settings: () => defaultCardReadingSettings(),
+  questions: () => [],
+  tags: () => [],
+  presets: () => [],
+  activePresetId: null
 })
 
 const emit = defineEmits<{
   start: [payload: CardReadingSetupPayload]
   'update:settings': [settings: CardReadingSettings]
   'reset-settings': []
+  'preset-applied': [id: string | null]
+  'save-preset': [name: string]
+  'delete-preset': [id: string]
 }>()
 
 const DIFFICULTIES: { value: QuestionDifficulty | 'all', label: string }[] = [
@@ -79,9 +101,21 @@ const difficulty = computed({
 const count = computed(() => state.questionsPerCard)
 const turns = computed(() => state.turns)
 
-const matching = computed(() => props.counts[state.difficulty] ?? 0)
+/**
+ * The bank's availability for the current deck: when the question bank is
+ * handed in, the count respects every slot's tag filter (union of the slot
+ * filters at the deck difficulty); without the bank it falls back to the
+ * per-difficulty counts the page passes.
+ */
+const hasBank = computed(() => props.questions.length > 0)
+const slotForecast = computed<SlotPackForecast | null>(() => (hasBank.value
+  ? forecastPackForSlots(props.questions, state)
+  : null))
+const matching = computed(() => (slotForecast.value
+  ? slotForecast.value.available
+  : props.counts[state.difficulty] ?? 0))
 /** Pack forecast: X × N used out of Z available; Z ÷ X potential cards (uncapped). */
-const forecast = computed(() => forecastPack(matching.value, state))
+const forecast = computed(() => slotForecast.value ?? forecastPack(matching.value, state))
 /** One card per turn: turns = cards, and each card holds `count` questions. */
 const cardCount = computed(() => forecast.value.cardsDealt)
 const questionCount = computed(() => forecast.value.questionsUsed)
@@ -99,7 +133,37 @@ function syncSeats() {
 function apply(patch: Partial<CardReadingSettings>) {
   const next = normaliseCardReadingSettings({ ...state, ...patch })
   Object.assign(state, next)
-  emit('update:settings', { ...next, colours: [...next.colours] })
+  emit('update:settings', { ...next, colours: [...next.colours], slotTags: next.slotTags.map(tags => [...tags]) })
+  // Hand-editing the settings takes the table off any saved preset.
+  emit('preset-applied', null)
+}
+
+/** Apply a preset (built-in or saved) to the setup state. */
+function applyPresetFromList(id: string) {
+  const preset = findPreset(props.presets, id)
+  if (!preset) return
+  const next = applyPresetToSettings(state, preset)
+  Object.assign(state, next)
+  emit('update:settings', { ...next, colours: [...next.colours], slotTags: next.slotTags.map(tags => [...tags]) })
+  emit('preset-applied', preset.id)
+}
+
+/** Drag-and-drop slot reorder: the slot (colour + tag filter) moves as one unit. */
+function reorderSlots(from: number, to: number) {
+  const next = moveSlot(state, from, to)
+  Object.assign(state, next)
+  emit('update:settings', { ...next, colours: [...next.colours], slotTags: next.slotTags.map(tags => [...tags]) })
+  emit('preset-applied', null)
+}
+
+/** Save the current settings under a name (the page writes localStorage). */
+function savePreset(name: string) {
+  emit('save-preset', name)
+}
+
+/** Remove one of the player's own presets. */
+function deletePreset(id: string) {
+  emit('delete-preset', id)
 }
 
 function selectMode(mode: 'solo' | 'group') {
@@ -139,8 +203,9 @@ function resetAll() {
   seats.value = []
   nextSeatId = 1
   syncSeats()
-  emit('update:settings', { ...defaults, colours: [...defaults.colours] })
+  emit('update:settings', { ...defaults, colours: [...defaults.colours], slotTags: defaults.slotTags.map(tags => [...tags]) })
   emit('reset-settings')
+  emit('preset-applied', null)
 }
 
 function submit() {
@@ -154,7 +219,8 @@ function submit() {
     difficulty: state.difficulty,
     questionsPerCard: state.questionsPerCard,
     turns: state.turns,
-    colours: state.colours.slice(0, state.questionsPerCard)
+    colours: state.colours.slice(0, state.questionsPerCard),
+    slotTags: state.slotTags.slice(0, state.questionsPerCard).map(tags => [...tags])
   })
 }
 
@@ -366,7 +432,15 @@ watch(() => props.settings, (next) => {
         id="gg-cr-settings-panel"
         :settings="state"
         :available="matching"
+        :questions="questions"
+        :tags="tags"
+        :presets="presets"
+        :active-preset-id="activePresetId"
         @change="apply"
+        @reorder="reorderSlots"
+        @apply-preset="applyPresetFromList"
+        @save-preset="savePreset"
+        @delete-preset="deletePreset"
         @reset="resetAll"
       />
 

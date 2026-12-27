@@ -1,18 +1,37 @@
 import { describe, expect, it } from 'vitest'
 import {
+  CARD_READING_PRESETS_KEY,
   CARD_READING_SETTINGS_KEY,
+  MAX_CUSTOM_PRESETS,
   activeSlotColours,
+  activeSlotTags,
+  allCardReadingPresets,
+  applyPresetToSettings,
+  defaultCardReadingPresets,
   defaultCardReadingSettings,
+  deleteCustomPreset,
+  findPreset,
   forecastPack,
+  forecastPackForSlots,
   forecastPackText,
   forecastUsageText,
+  moveSlot,
   normaliseCardReadingSettings,
+  normalisePresetName,
   parseCardReadingSettings,
+  presetIdForName,
   readCardReadingSettings,
+  readCustomPresets,
+  saveCustomPreset,
   serialiseCardReadingSettings,
-  writeCardReadingSettings
+  setSlotTags,
+  slotAvailabilityText,
+  slotAssignmentAt,
+  writeCardReadingSettings,
+  writeCustomPresets
 } from '../../layers/trivia/app/utils/card-reading-settings'
 import { SLOT_PALETTE } from '../../layers/trivia/app/utils/card-reading'
+import type { Question, QuestionDifficulty, QuestionType } from '../../app/types/game'
 
 /** In-memory Storage stand-in — the same shape window.localStorage gives. */
 function memoryStorage(seed: Record<string, string> = {}): Storage {
@@ -204,5 +223,291 @@ describe('forecastPack — pack forecasting', () => {
 
     expect(forecastUsageText(forecast)).toBe('USING 6 × 6 = 36 QUESTIONS OUT OF 727 AVAILABLE')
     expect(forecastPackText(forecast)).toBe('727 ÷ 6 = 121 POTENTIAL CARDS IN THIS PACK')
+  })
+})
+
+/** Synthetic mixed bank: two series, two difficulties, two formats. */
+function q(
+  id: string,
+  tags: string[],
+  difficulty: QuestionDifficulty = 'easy',
+  type: QuestionType = 'open'
+): Question {
+  return {
+    id,
+    question: `Question ${id}?`,
+    answer: `Answer ${id}`,
+    difficulty,
+    type,
+    options: type === 'multiple-choice' ? ['A', 'B', 'C', `Answer ${id}`] : null,
+    tags,
+    color: '#4CAF50'
+  }
+}
+
+const MIXED_BANK: Question[] = [
+  q('f1', ['friends', 'season 1'], 'easy', 'open'),
+  q('f2', ['friends', 'season 1'], 'hard', 'multiple-choice'),
+  q('f3', ['friends', 'season 2'], 'medium', 'open'),
+  q('b1', ['bbt', 'season 1'], 'easy', 'multiple-choice'),
+  q('b2', ['bbt', 'season 1'], 'hard', 'open'),
+  q('b3', ['bbt', 'season 2'], 'medium', 'multiple-choice')
+]
+
+describe('slot tag filters on the settings', () => {
+  it('ships every slot with no tag filter (any question)', () => {
+    const defaults = defaultCardReadingSettings()
+
+    expect(defaults.slotTags).toHaveLength(50)
+    expect(defaults.slotTags.every(tags => Array.isArray(tags) && tags.length === 0)).toBe(true)
+  })
+
+  it('normalises slot tags: lowercase, deduped, padded to the full slot list', () => {
+    const settings = normaliseCardReadingSettings({
+      slotTags: [['Friends', ' Season 1 '], 'nope', [null, 'friends', 'FRIENDS'], ['hard']]
+    })
+
+    expect(settings.slotTags).toHaveLength(50)
+    expect(settings.slotTags[0]).toEqual(['friends', 'season 1'])
+    expect(settings.slotTags[1]).toEqual([])
+    expect(settings.slotTags[2]).toEqual(['friends'])
+    expect(settings.slotTags[3]).toEqual(['hard'])
+    expect(settings.slotTags[4]).toEqual([])
+  })
+
+  it('activeSlotTags trims the tag list to the slots on the card', () => {
+    const settings = normaliseCardReadingSettings({
+      questionsPerCard: 3,
+      slotTags: [['friends'], ['bbt'], ['friends', 'bbt', 'hard'], ['hard']]
+    })
+
+    expect(activeSlotTags(settings)).toEqual([['friends'], ['bbt'], ['friends', 'bbt', 'hard']])
+  })
+
+  it('setSlotTags replaces one slot and leaves the others alone', () => {
+    const base = normaliseCardReadingSettings({ slotTags: [['friends'], ['bbt']] })
+    const next = setSlotTags(base, 1, ['friends', 'HARD', 'hard'])
+
+    expect(next.slotTags[0]).toEqual(['friends'])
+    expect(next.slotTags[1]).toEqual(['friends', 'hard'])
+    expect(next.slotTags[2]).toEqual([])
+  })
+
+  it('keeps slot tags through a storage round trip', () => {
+    const storage = memoryStorage()
+    const settings = normaliseCardReadingSettings({ slotTags: [['friends', 'season 1'], ['bbt']] })
+
+    writeCardReadingSettings(storage, settings)
+
+    expect(readCardReadingSettings(storage).slotTags[0]).toEqual(['friends', 'season 1'])
+    expect(readCardReadingSettings(storage).slotTags[1]).toEqual(['bbt'])
+  })
+})
+
+describe('moveSlot — draggable question order', () => {
+  it('moves a slot and takes its colour AND tag filter with it', () => {
+    const settings = normaliseCardReadingSettings({
+      questionsPerCard: 3,
+      colours: ['#111111', '#222222', '#333333'],
+      slotTags: [['friends', 'season 1'], ['bbt'], ['friends', 'hard']]
+    })
+
+    const moved = moveSlot(settings, 0, 2)
+
+    // Slot 1 (colour + tags) lands in position 3; slots 2 and 3 shift up.
+    expect(moved.colours.slice(0, 3)).toEqual(['#222222', '#333333', '#111111'])
+    expect(moved.slotTags.slice(0, 3)).toEqual([['bbt'], ['friends', 'hard'], ['friends', 'season 1']])
+    expect(slotAssignmentAt(moved, 2)).toEqual({ colour: '#111111', tags: ['friends', 'season 1'] })
+  })
+
+  it('moves backwards too and clamps out-of-range indexes', () => {
+    const settings = normaliseCardReadingSettings({
+      questionsPerCard: 3,
+      colours: ['#111111', '#222222', '#333333'],
+      slotTags: [['friends'], ['bbt'], ['lotr']]
+    })
+
+    const moved = moveSlot(settings, 2, 0)
+    expect(moved.colours.slice(0, 3)).toEqual(['#333333', '#111111', '#222222'])
+    expect(moved.slotTags.slice(0, 3)).toEqual([['lotr'], ['friends'], ['bbt']])
+
+    // Nonsense indexes clamp instead of throwing; same slot = no change.
+    expect(moveSlot(settings, 1, 1)).toEqual(settings)
+    const clamped = moveSlot(settings, -9, 99)
+    expect(clamped.colours).toHaveLength(50)
+    expect(clamped.colours[49]).toBe('#111111')
+  })
+})
+
+describe('forecastPackForSlots — pack forecast with tag filters', () => {
+  it('reports per-slot availability and the union as the available count', () => {
+    const settings = normaliseCardReadingSettings({
+      questionsPerCard: 3,
+      turns: 2,
+      slotTags: [['friends', 'season 1'], ['bbt', 'season 1'], []]
+    })
+    const forecast = forecastPackForSlots(MIXED_BANK, settings)
+
+    expect(forecast.slots).toEqual([
+      { slot: 1, tags: ['friends', 'season 1'], available: 2 },
+      { slot: 2, tags: ['bbt', 'season 1'], available: 2 },
+      { slot: 3, tags: [], available: 6 }
+    ])
+    // Union of the three filters: friends S1 (f2) + bbt S1 (b1, b2) + everything else.
+    expect(forecast.available).toBe(6)
+    expect(forecast.questionsUsed).toBe(6)
+    expect(forecast.deckShort).toBe(false)
+    expect(forecast.slotShort).toBe(false)
+    expect(forecast.cardsDealt).toBe(2)
+  })
+
+  it('flags a slot short when its own filter cannot fill every turn', () => {
+    const settings = normaliseCardReadingSettings({
+      questionsPerCard: 2,
+      turns: 3,
+      slotTags: [['friends', 'season 1'], ['bbt', 'hard']]
+    })
+    const forecast = forecastPackForSlots(MIXED_BANK, settings)
+
+    expect(forecast.slots[0]?.available).toBe(2)
+    expect(forecast.slots[1]?.available).toBe(1) // only b2 is bbt + hard
+    expect(forecast.slotShort).toBe(true)
+    expect(forecast.deckShort).toBe(true)
+  })
+
+  it('applies the deck difficulty to every slot', () => {
+    const settings = normaliseCardReadingSettings({
+      questionsPerCard: 2,
+      turns: 1,
+      difficulty: 'hard',
+      slotTags: [['friends'], ['bbt']]
+    })
+    const forecast = forecastPackForSlots(MIXED_BANK, settings)
+
+    expect(forecast.slots[0]?.available).toBe(1)
+    expect(forecast.slots[1]?.available).toBe(1)
+    expect(forecast.available).toBe(2)
+  })
+
+  it('writes the per-slot availability line', () => {
+    expect(slotAvailabilityText({ slot: 1, tags: ['friends', 'hard'], available: 1 }))
+      .toBe('Q1: FRIENDS + HARD · 1 MATCH')
+    expect(slotAvailabilityText({ slot: 2, tags: [], available: 632 }))
+      .toBe('Q2: ANY QUESTION · 632 MATCHES')
+  })
+})
+
+describe('settings presets', () => {
+  it('ships Friends Trivia 6, Friends Trivia 10 and Mixed Trivia 6 built in', () => {
+    const presets = defaultCardReadingPresets()
+    const names = presets.map(preset => preset.name)
+
+    expect(names).toEqual(['Friends Trivia 6', 'Friends Trivia 10', 'Mixed Trivia 6'])
+    expect(presets.every(preset => preset.builtIn)).toBe(true)
+
+    const six = findPreset(presets, 'friends-6')
+    expect(six?.settings.questionsPerCard).toBe(6)
+    expect(six?.settings.turns).toBe(6)
+    expect(six?.settings.slotTags.slice(0, 6)).toEqual(Array.from({ length: 6 }, () => ['friends']))
+
+    const ten = findPreset(presets, 'friends-10')
+    expect(ten?.settings.questionsPerCard).toBe(10)
+    expect(ten?.settings.slotTags.slice(0, 10)).toEqual(Array.from({ length: 10 }, () => ['friends']))
+
+    const mixed = findPreset(presets, 'mixed-6')
+    expect(mixed?.settings.questionsPerCard).toBe(6)
+    expect(mixed?.settings.slotTags.slice(0, 6)).toEqual(Array.from({ length: 6 }, () => []))
+  })
+
+  it('saves a preset to localStorage, reads it back and upserts by name', () => {
+    const storage = memoryStorage()
+    const settings = normaliseCardReadingSettings({
+      questionsPerCard: 4,
+      turns: 3,
+      slotTags: [['friends', 'hard'], ['bbt']]
+    })
+
+    const saved = saveCustomPreset(storage, '  Sunday   Night  ', settings)
+    expect(saved).toHaveLength(1)
+    expect(saved[0]?.name).toBe('Sunday Night')
+    expect(saved[0]?.id).toBe('custom-sunday-night')
+    expect(readCustomPresets(storage)[0]?.settings.slotTags[0]).toEqual(['friends', 'hard'])
+
+    // Same name again → overwritten, not duplicated.
+    saveCustomPreset(storage, 'Sunday Night', { ...settings, turns: 9 })
+    const after = readCustomPresets(storage)
+    expect(after).toHaveLength(1)
+    expect(after[0]?.settings.turns).toBe(9)
+  })
+
+  it('ignores a blank preset name', () => {
+    const storage = memoryStorage()
+    expect(saveCustomPreset(storage, '   ', defaultCardReadingSettings())).toEqual([])
+    expect(readCustomPresets(storage)).toEqual([])
+  })
+
+  it('deletes a custom preset and never stores built-ins', () => {
+    const storage = memoryStorage()
+    saveCustomPreset(storage, 'Mine', defaultCardReadingSettings())
+    const remaining = deleteCustomPreset(storage, 'custom-mine')
+
+    expect(remaining).toEqual([])
+    expect(readCustomPresets(storage)).toEqual([])
+    expect(defaultCardReadingPresets().map(preset => preset.id)).toEqual(['friends-6', 'friends-10', 'mixed-6'])
+    expect(storage.getItem(CARD_READING_PRESETS_KEY)).toBe('[]')
+  })
+
+  it('caps the stored preset list and drops garbage entries', () => {
+    const storage = memoryStorage()
+    const entries = Array.from({ length: MAX_CUSTOM_PRESETS + 5 }, (_, i) => ({
+      id: `custom-p${i}`,
+      name: `Preset ${i}`,
+      settings: defaultCardReadingSettings()
+    }))
+    storage.setItem(CARD_READING_PRESETS_KEY, JSON.stringify([{ name: '' }, null, 'nope', ...entries]))
+
+    const loaded = readCustomPresets(storage)
+    expect(loaded).toHaveLength(MAX_CUSTOM_PRESETS)
+    expect(readCustomPresets(memoryStorage({ [CARD_READING_PRESETS_KEY]: '{not json' }))).toEqual([])
+
+    // writeCustomPresets stores the raw list that readCustomPresets parses back.
+    writeCustomPresets(storage, [{ id: 'custom-x', name: 'X', settings: defaultCardReadingSettings() }])
+    expect(readCustomPresets(storage)).toHaveLength(1)
+  })
+
+  it('lists built-ins first, then the custom presets', () => {
+    const custom = [{ id: 'custom-mine', name: 'Mine', settings: defaultCardReadingSettings() }]
+    const all = allCardReadingPresets(custom)
+
+    expect(all).toHaveLength(4)
+    expect(all[3]).toMatchObject({ id: 'custom-mine', name: 'Mine', builtIn: false })
+    expect(findPreset(all, 'friends-6')?.name).toBe('Friends Trivia 6')
+    expect(findPreset(all, 'nope')).toBeUndefined()
+  })
+
+  it('applies a preset: deck settings come from the preset, the table keeps its seats', () => {
+    const current = normaliseCardReadingSettings({ playerMode: 'group', playerCount: 4, questionsPerCard: 2 })
+    const preset = findPreset(defaultCardReadingPresets(), 'friends-10')
+    const applied = applyPresetToSettings(current, preset!)
+
+    expect(applied.questionsPerCard).toBe(10)
+    expect(applied.turns).toBe(10)
+    expect(applied.slotTags.slice(0, 10)).toEqual(Array.from({ length: 10 }, () => ['friends']))
+    expect(applied.playerMode).toBe('group')
+    expect(applied.playerCount).toBe(4)
+  })
+
+  it('survives a storage that throws when saving or reading presets', () => {
+    const storage = brokenStorage()
+    expect(readCustomPresets(storage)).toEqual([])
+    expect(() => saveCustomPreset(storage, 'Mine', defaultCardReadingSettings())).not.toThrow()
+    expect(() => deleteCustomPreset(storage, 'custom-mine')).not.toThrow()
+  })
+
+  it('normalises preset names and derives stable ids', () => {
+    expect(normalisePresetName('  Friends   Night  ')).toBe('Friends Night')
+    expect(normalisePresetName('')).toBe('')
+    expect(presetIdForName('Friends Night')).toBe('custom-friends-night')
+    expect(presetIdForName('!!!')).toBe('custom-preset')
   })
 })

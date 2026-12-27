@@ -4,7 +4,7 @@ The Friends trivia rules engine — pure functions, no Vue, no Nuxt.
 
 | Path | What |
 |---|---|
-| `app/utils/trivia-engine.ts` | `shuffle`, `filterQuestions`, `pickQuestions`, `createSession`, `isCorrectAnswer`, `answerCurrentCard`, `revealCurrentCard`, `advanceSession`, `sessionProgress`. Auto-imported app-wide. |
+| `app/utils/trivia-engine.ts` | `shuffle`, `filterQuestions`, `pickQuestions`, `createSession`, `isCorrectAnswer`, `answerCurrentCard` (verdict correct/incorrect, always editable, score recounted from the deck), `revealCurrentCard`, `advanceSession`, `previousCard` (free navigation back), `sessionProgress`. Auto-imported app-wide. |
 | `app/utils/card-reading.ts` | Read-aloud mode: 1 card = X questions, 1 turn = 1 card, N turns = N cards. `createCardReadingSession`, `turnOfCard`, `questionsOfTurn`, `goToCard`/`nextCard`/`prevCard` + `goToQuestion`/`nextQuestion`/`prevQuestion` (free navigation), `revealAnswer`/`setRevealed`, `setMark` (always editable), `markOfQuestion`, `readerFor`/`answererFor` (reader rotates per turn), `scoreSummary`, `playerTallies`, `isDeckComplete`, `finishSession`. Also the slot palette: `SLOT_PALETTE`, `defaultSlotColours`, `normaliseSlotColours`, `slotColourAt`. |
 | `app/utils/card-reading-settings.ts` | Game-type settings + localStorage persistence (`guy-games:card-reading:settings`): questions per card, turns, difficulty, player mode/count, colour per question slot. `defaultCardReadingSettings`, `normaliseCardReadingSettings`, `readCardReadingSettings`/`writeCardReadingSettings` (any `Storage`), `forecastPack` + `forecastUsageText`/`forecastPackText` (potential cards = available ÷ per card, rounded down, never capped). |
 

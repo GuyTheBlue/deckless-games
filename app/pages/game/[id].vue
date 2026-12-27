@@ -14,29 +14,42 @@ if (!game) {
 
 const CARDS_PER_GAME = 10
 
-const { session, card, progress, isPlaying, isFinished, start, answer, reveal, next } = useGame(gameId)
-const selected = ref<string | null>(null)
+const { session, card, progress, isPlaying, isFinished, start, answer, reveal, next, back } = useGame(gameId)
+
+// What the table called on each card, keyed by card id, so going back to a
+// multiple-choice card still shows which option was picked. A verdict itself
+// lives on the card (answerState), so it survives navigation too.
+const picks = ref<Record<string, string>>({})
+const selected = computed<string | null>(() => (card.value ? (picks.value[card.value.id] ?? null) : null))
 
 onMounted(() => {
   if (!session.value) start({ count: CARDS_PER_GAME })
 })
 
 function onAnswer(choice: string | null) {
-  if (choice !== null) selected.value = choice
+  if (card.value && choice !== null) picks.value[card.value.id] = choice
   answer(choice)
 }
 
 function onNext() {
-  selected.value = null
   next()
 }
 
+/** Free navigation: step back to the previous card (reworks a finished game). */
+function onPrev() {
+  back()
+}
+
 function playAgain() {
-  selected.value = null
+  picks.value = {}
   start({ count: CARDS_PER_GAME })
 }
 
-const isLastCard = computed(() => progress.value.total > 0 && progress.value.total - progress.value.answered <= 1)
+const isLastCard = computed(() => (
+  progress.value.total > 0
+  && !!session.value
+  && session.value.currentIndex >= progress.value.total - 1
+))
 
 // A card is face-up once every question on it is revealed.
 const cardRevealed = computed(() => !!card.value && card.value.questions.some(q => q.revealed))
@@ -72,8 +85,17 @@ useSeoMeta({
         @answer="onAnswer"
       />
 
-      <div v-if="isPlaying && cardRevealed" class="gg-play__next">
-        <button type="button" class="gg-play__btn font-pixel" @click="onNext">
+      <div v-if="isPlaying && (session.currentIndex > 0 || cardRevealed)" class="gg-play__next">
+        <button
+          v-if="session.currentIndex > 0"
+          type="button"
+          class="gg-play__btn gg-play__btn--ghost font-pixel"
+          aria-label="Previous card"
+          @click="onPrev"
+        >
+          PREV CARD
+        </button>
+        <button v-if="cardRevealed" type="button" class="gg-play__btn font-pixel" @click="onNext">
           {{ isLastCard ? 'FINISH' : 'NEXT CARD' }}
         </button>
       </div>
@@ -86,6 +108,14 @@ useSeoMeta({
         <div class="gg-play__actions">
           <button type="button" class="gg-play__btn font-pixel" @click="playAgain">
             PLAY AGAIN
+          </button>
+          <button
+            type="button"
+            class="gg-play__btn gg-play__btn--ghost font-pixel"
+            aria-label="Back to the cards"
+            @click="onPrev"
+          >
+            BACK TO CARDS
           </button>
           <NuxtLink to="/" class="gg-play__btn gg-play__btn--ghost font-pixel">
             BACK TO MENU
@@ -129,7 +159,9 @@ useSeoMeta({
 
 .gg-play__next {
   display: flex;
+  flex-wrap: wrap;
   justify-content: flex-end;
+  gap: 0.75rem;
 }
 
 .gg-play__btn {

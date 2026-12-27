@@ -16,8 +16,8 @@ if (config.public.features.trivia === false) {
   throw createError({ statusCode: 404, statusMessage: 'Game not found', fatal: true })
 }
 
-const { questions, filterQuestions } = useQuestions()
-const { settings, loadSettings, updateSettings, resetSettings } = useCardReadingSettings()
+const { questions, filterQuestions, availableTags } = useQuestions()
+const { settings, presets, loadSettings, updateSettings, resetSettings, savePreset, deletePreset } = useCardReadingSettings()
 // The stored settings are read after hydration so SSR paints the defaults.
 onMounted(loadSettings)
 const {
@@ -83,6 +83,23 @@ function onSettingsUpdate(next: CardReadingSettings) {
   updateSettings(next)
 }
 
+/** Preset the setup screen is currently on (null = hand-adjusted settings). */
+const activePresetId = ref<string | null>(null)
+
+function onPresetApplied(id: string | null) {
+  activePresetId.value = id
+}
+
+function onSavePreset(name: string) {
+  const id = savePreset(name)
+  if (id) activePresetId.value = id
+}
+
+function onDeletePreset(id: string) {
+  deletePreset(id)
+  if (activePresetId.value === id) activePresetId.value = null
+}
+
 function onPlayAgain() {
   playAgain()
   showSetup.value = false
@@ -118,9 +135,16 @@ useSeoMeta({
       v-if="phase === 'setup'"
       :counts="counts"
       :settings="settings"
+      :questions="questions"
+      :tags="availableTags"
+      :presets="presets"
+      :active-preset-id="activePresetId"
       @start="onStart"
       @update:settings="onSettingsUpdate"
       @reset-settings="resetSettings"
+      @preset-applied="onPresetApplied"
+      @save-preset="onSavePreset"
+      @delete-preset="onDeletePreset"
     />
 
     <div v-else-if="phase === 'play' && session && card" class="gg-cr__table">

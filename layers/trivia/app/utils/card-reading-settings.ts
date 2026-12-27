@@ -2,9 +2,20 @@
  * Card-reading game settings — pure, dependency-free, storage-agnostic.
  *
  * These are GAME-TYPE-LEVEL settings: one shared set for every card-reading
- * game (questions per card, turns, difficulty, player count and the colour
- * assigned to each question slot). They live in localStorage under
- * CARD_READING_SETTINGS_KEY and survive a reload.
+ * game (questions per card, turns, difficulty, player count, and the colour
+ * plus TAG FILTER assigned to each question slot). They live in localStorage
+ * under CARD_READING_SETTINGS_KEY and survive a reload.
+ *
+ * A slot is a colour AND a tag filter travelling together (index 0 = slot 1 =
+ * Q1). Each slot deals only questions carrying ALL its tags (AND logic); a
+ * slot with no tags deals from every question. Reordering slots (drag-and-drop
+ * on the setup screen) moves colour and tags as one unit — see `moveSlot`.
+ *
+ * SETTINGS PRESETS: a named preset is a saved copy of these settings
+ * ("Friends Trivia 6", "Friends Trivia 10", "Mixed Trivia 6" ship built in;
+ * the player can save their own into localStorage under
+ * CARD_READING_PRESETS_KEY and delete them again). The built-ins always exist;
+ * the stored list holds custom presets only.
  *
  * `readCardReadingSettings(storage)` / `writeCardReadingSettings(storage, s)`
  * take any `Storage` (window.localStorage in the app, an in-memory fake in
@@ -12,9 +23,12 @@
  *
  * Pack forecasting: total cards in a pack = total available questions ÷
  * questions per card, ROUNDED DOWN, never capped. A 727-question bank at 6 per
- * card is 121 potential cards — the whole pack, not a 10-card slice.
+ * card is 121 potential cards — the whole pack, not a 10-card slice. With slot
+ * tag filters the "available" figure is the questions matching ANY slot's
+ * filter (the deck's difficulty applied), and per-slot counts ride along so a
+ * filtered slot that cannot fill every card shows as short.
  */
-import type { QuestionDifficulty } from '../../../../app/types/game'
+import type { Question, QuestionDifficulty } from '../../../../app/types/game'
 import {
   DEFAULT_QUESTIONS_PER_CARD,
   DEFAULT_TURNS,
@@ -22,14 +36,24 @@ import {
   MAX_QUESTIONS_PER_CARD,
   MAX_TURNS,
   defaultSlotColours,
-  normaliseSlotColours
+  normaliseSlotColours,
+  normaliseSlotTags,
+  slotColourAt,
+  slotTagsAt
 } from './card-reading'
+import { filterQuestionsByTags, questionsMatchingAnySlot } from './question-tags'
 
 /** localStorage key — one settings object for the whole card-reading game type. */
 export const CARD_READING_SETTINGS_KEY = 'guy-games:card-reading:settings'
+/** localStorage key — the player's own saved presets (built-ins are code). */
+export const CARD_READING_PRESETS_KEY = 'guy-games:card-reading:presets'
 
 export const MIN_QUESTIONS_PER_CARD = 1
 export const MIN_TURNS = 1
+/** Never let the stored preset list grow without bound. */
+export const MAX_CUSTOM_PRESETS = 30
+/** Longest preset name the UI accepts. */
+export const MAX_PRESET_NAME = 40
 
 export type PlayerMode = 'solo' | 'group'
 
@@ -47,6 +71,12 @@ export interface CardReadingSettings {
   playerCount: number
   /** Colour per question slot, index 0 = slot 1 (Q1). Always MAX_QUESTIONS_PER_CARD long. */
   colours: string[]
+  /**
+   * Tag filter per question slot, index 0 = slot 1 (Q1). A slot deals only
+   * questions carrying ALL its tags; `[]` = no filter (any question). Always
+   * MAX_QUESTIONS_PER_CARD long.
+   */
+  slotTags: string[][]
 }
 
 const DIFFICULTIES: readonly (QuestionDifficulty | 'all')[] = ['all', 'easy', 'medium', 'hard']
@@ -65,14 +95,16 @@ export function defaultCardReadingSettings(): CardReadingSettings {
     difficulty: 'all',
     playerMode: 'solo',
     playerCount: 1,
-    colours: defaultSlotColours(MAX_QUESTIONS_PER_CARD)
+    colours: defaultSlotColours(MAX_QUESTIONS_PER_CARD),
+    slotTags: normaliseSlotTags([], MAX_QUESTIONS_PER_CARD)
   }
 }
 
 /**
  * Clean anything (parsed JSON, a partial patch, a half-broken object) into a
  * valid settings object: numbers clamped into range, difficulty/player mode
- * falling back to defaults, colours checked and padded to a full slot list.
+ * falling back to defaults, colours checked and padded, slot tag filters
+ * normalised to a full slot list.
  */
 export function normaliseCardReadingSettings(input: unknown): CardReadingSettings {
   const defaults = defaultCardReadingSettings()
@@ -93,7 +125,8 @@ export function normaliseCardReadingSettings(input: unknown): CardReadingSetting
     difficulty,
     playerMode,
     playerCount,
-    colours: normaliseSlotColours(source.colours, MAX_QUESTIONS_PER_CARD)
+    colours: normaliseSlotColours(source.colours, MAX_QUESTIONS_PER_CARD),
+    slotTags: normaliseSlotTags(source.slotTags, MAX_QUESTIONS_PER_CARD)
   }
 }
 
@@ -139,6 +172,49 @@ export function activeSlotColours(settings: CardReadingSettings): string[] {
   return normaliseSlotColours(settings.colours, settings.questionsPerCard)
 }
 
+/** The tag filters for the slots actually on a card of `settings.questionsPerCard` questions. */
+export function activeSlotTags(settings: CardReadingSettings): string[][] {
+  return normaliseSlotTags(settings.slotTags, settings.questionsPerCard)
+}
+
+/** Replace one slot's tag filter (0-based) and return the new settings. */
+export function setSlotTags(
+  settings: CardReadingSettings,
+  slotIndex: number,
+  tags: readonly unknown[]
+): CardReadingSettings {
+  const index = clampInt(slotIndex, 0, MAX_QUESTIONS_PER_CARD - 1, 0)
+  const slotTags = normaliseSlotTags(settings.slotTags, MAX_QUESTIONS_PER_CARD)
+  slotTags[index] = normaliseSlotTags([tags], 1)[0] ?? []
+  return normaliseCardReadingSettings({ ...settings, slotTags })
+}
+
+/**
+ * Drag-and-drop reorder of the question slots: the slot at `from` moves to
+ * `to`, carrying its colour AND its tag filter with it (a slot is one unit,
+ * not a position). Out-of-range indexes are clamped; moving onto itself is a
+ * no-op.
+ */
+export function moveSlot(
+  settings: CardReadingSettings,
+  from: number,
+  to: number
+): CardReadingSettings {
+  const last = MAX_QUESTIONS_PER_CARD - 1
+  const source = clampInt(from, 0, last, 0)
+  const target = clampInt(to, 0, last, 0)
+  if (source === target) return normaliseCardReadingSettings(settings)
+
+  const colours = normaliseSlotColours(settings.colours, MAX_QUESTIONS_PER_CARD)
+  const slotTags = normaliseSlotTags(settings.slotTags, MAX_QUESTIONS_PER_CARD)
+  const [colour] = colours.splice(source, 1)
+  const [tags] = slotTags.splice(source, 1)
+  colours.splice(target, 0, colour ?? defaultSlotColours(1)[0] as string)
+  slotTags.splice(target, 0, tags ?? [])
+
+  return normaliseCardReadingSettings({ ...settings, colours, slotTags })
+}
+
 export interface PackForecast {
   /** Z — questions in the bank matching the difficulty filter. */
   available: number
@@ -154,6 +230,23 @@ export interface PackForecast {
   cardsDealt: number
   /** True when X × N asks for more questions than the bank holds. */
   deckShort: boolean
+}
+
+/** One question slot's tag filter and how many bank questions it can draw from. */
+export interface SlotAvailability {
+  /** 1-based slot number (Q1, Q2, ...). */
+  slot: number
+  /** The tags assigned to the slot ([] = no filter). */
+  tags: string[]
+  /** Questions in the bank carrying ALL the slot's tags (difficulty applied). */
+  available: number
+}
+
+/** Pack forecast plus the per-slot tag-filter breakdown. */
+export interface SlotPackForecast extends PackForecast {
+  slots: SlotAvailability[]
+  /** True when some slot's own filter cannot fill every turn asked for. */
+  slotShort: boolean
 }
 
 /**
@@ -181,6 +274,40 @@ export function forecastPack(available: number, settings: Pick<CardReadingSettin
   }
 }
 
+/**
+ * Tag-aware pack forecast. "Available" is the total questions matching the
+ * combined filters — the union of every slot's tag filter (deck difficulty
+ * applied; a slot with no tags means the whole bank). Each slot also reports
+ * how many questions it alone can draw from; if any slot cannot fill all the
+ * turns asked for, the deck is flagged short.
+ */
+export function forecastPackForSlots(
+  questions: readonly Question[],
+  settings: Pick<CardReadingSettings, 'questionsPerCard' | 'turns' | 'difficulty'> & { slotTags?: string[][] }
+): SlotPackForecast {
+  const perCard = clampInt(settings.questionsPerCard, MIN_QUESTIONS_PER_CARD, MAX_QUESTIONS_PER_CARD, DEFAULT_QUESTIONS_PER_CARD)
+  const turns = clampInt(settings.turns, MIN_TURNS, MAX_TURNS, DEFAULT_TURNS)
+  const difficulty = settings.difficulty ?? 'all'
+  const slotTags = normaliseSlotTags(settings.slotTags, perCard)
+
+  const slots: SlotAvailability[] = slotTags.map((tags, index) => ({
+    slot: index + 1,
+    tags,
+    available: filterQuestionsByTags(questions, tags, difficulty).length
+  }))
+
+  const available = questionsMatchingAnySlot(questions, slotTags, difficulty).length
+  const forecast = forecastPack(available, { questionsPerCard: perCard, turns })
+  const slotShort = slots.some(slot => slot.available < turns)
+
+  return {
+    ...forecast,
+    deckShort: forecast.deckShort || slotShort,
+    slots,
+    slotShort
+  }
+}
+
 /** "USING 6 × 6 = 36 QUESTIONS OUT OF 727 AVAILABLE" */
 export function forecastUsageText(forecast: PackForecast): string {
   return `USING ${forecast.questionsPerCard} × ${forecast.turns} = ${forecast.questionsUsed} QUESTIONS OUT OF ${forecast.available} AVAILABLE`
@@ -189,4 +316,227 @@ export function forecastUsageText(forecast: PackForecast): string {
 /** "727 ÷ 6 = 121 POTENTIAL CARDS IN THIS PACK" */
 export function forecastPackText(forecast: PackForecast): string {
   return `${forecast.available} ÷ ${forecast.questionsPerCard} = ${forecast.potentialCards} POTENTIAL CARDS IN THIS PACK`
+}
+
+/** "Q1: FRIENDS · 632 MATCH" — the per-slot availability line. */
+export function slotAvailabilityText(slot: SlotAvailability): string {
+  const filter = slot.tags.length > 0 ? slot.tags.join(' + ').toUpperCase() : 'ANY QUESTION'
+  return `Q${slot.slot}: ${filter} · ${slot.available} MATCH${slot.available === 1 ? '' : 'ES'}`
+}
+
+/* -------------------------------------------------------------------------- */
+/* Settings presets                                                           */
+/* -------------------------------------------------------------------------- */
+
+/** A named snapshot of the game-type settings. */
+export interface CardReadingPreset {
+  id: string
+  name: string
+  /** True for the presets that ship with the game (cannot be deleted). */
+  builtIn: boolean
+  settings: CardReadingSettings
+}
+
+/** The stored shape of a custom preset (built-ins live in code). */
+export interface StoredCardReadingPreset {
+  id: string
+  name: string
+  settings: CardReadingSettings
+}
+
+/** Trim and collapse a preset name; empty means "no name given". */
+export function normalisePresetName(name: unknown): string {
+  if (typeof name !== 'string') return ''
+  return name.trim().replace(/\s+/g, ' ').slice(0, MAX_PRESET_NAME)
+}
+
+/** Stable id for a custom preset name — same name, same id (upsert). */
+export function presetIdForName(name: unknown): string {
+  const slug = normalisePresetName(name)
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+  return `custom-${slug || 'preset'}`
+}
+
+function presetSettings(overrides: Partial<CardReadingSettings>): CardReadingSettings {
+  return normaliseCardReadingSettings({ ...defaultCardReadingSettings(), ...overrides })
+}
+
+/** Slot tag list of `slots` slots, each carrying the same tags. */
+function repeatedSlotTags(slots: number, tags: string[]): string[][] {
+  return Array.from({ length: slots }, () => [...tags])
+}
+
+/**
+ * The presets that ship with the game:
+ *  - "Friends Trivia 6"  — 6 questions per card, 6 turns, every slot FRIENDS
+ *  - "Friends Trivia 10" — 10 questions per card, 10 turns, every slot FRIENDS
+ *  - "Mixed Trivia 6"    — 6 questions per card, 6 turns, no tag filter: every
+ *    loaded dataset (Friends, BBT, ...) mixed together
+ */
+export function defaultCardReadingPresets(): CardReadingPreset[] {
+  return [
+    {
+      id: 'friends-6',
+      name: 'Friends Trivia 6',
+      builtIn: true,
+      settings: presetSettings({
+        questionsPerCard: 6,
+        turns: 6,
+        slotTags: repeatedSlotTags(6, ['friends'])
+      })
+    },
+    {
+      id: 'friends-10',
+      name: 'Friends Trivia 10',
+      builtIn: true,
+      settings: presetSettings({
+        questionsPerCard: 10,
+        turns: 10,
+        slotTags: repeatedSlotTags(10, ['friends'])
+      })
+    },
+    {
+      id: 'mixed-6',
+      name: 'Mixed Trivia 6',
+      builtIn: true,
+      settings: presetSettings({
+        questionsPerCard: 6,
+        turns: 6,
+        slotTags: repeatedSlotTags(6, [])
+      })
+    }
+  ]
+}
+
+/** Parse the stored custom-preset list; garbage entries are dropped. */
+export function parseCustomPresets(raw: string | null | undefined): StoredCardReadingPreset[] {
+  if (!raw) return []
+  let parsed: unknown
+  try {
+    parsed = JSON.parse(raw)
+  }
+  catch {
+    return []
+  }
+  if (!Array.isArray(parsed)) return []
+
+  const out: StoredCardReadingPreset[] = []
+  const seen = new Set<string>()
+
+  for (const entry of parsed) {
+    if (typeof entry !== 'object' || entry === null) continue
+    const source = entry as Partial<StoredCardReadingPreset>
+    const name = normalisePresetName(source.name)
+    if (!name) continue
+    const id = typeof source.id === 'string' && source.id.trim()
+      ? source.id.trim()
+      : presetIdForName(name)
+    if (seen.has(id)) continue
+    seen.add(id)
+    out.push({ id, name, settings: normaliseCardReadingSettings(source.settings) })
+    if (out.length >= MAX_CUSTOM_PRESETS) break
+  }
+
+  return out
+}
+
+/** Load the player's saved presets from storage (any failure = none saved). */
+export function readCustomPresets(storage: Storage): StoredCardReadingPreset[] {
+  try {
+    return parseCustomPresets(storage.getItem(CARD_READING_PRESETS_KEY))
+  }
+  catch {
+    return []
+  }
+}
+
+/** Persist the player's saved presets; a refusing storage is swallowed. */
+export function writeCustomPresets(storage: Storage, presets: readonly StoredCardReadingPreset[]): void {
+  try {
+    storage.setItem(CARD_READING_PRESETS_KEY, JSON.stringify(presets))
+  }
+  catch {
+    // Quota / disabled storage — presets still hold in memory for this session.
+  }
+}
+
+/** Built-in presets first, then the player's own saved ones. */
+export function allCardReadingPresets(custom: readonly StoredCardReadingPreset[] = []): CardReadingPreset[] {
+  return [
+    ...defaultCardReadingPresets(),
+    ...custom.map(preset => ({ ...preset, builtIn: false }))
+  ]
+}
+
+/** Find a preset by id in a preset list. */
+export function findPreset(
+  presets: readonly CardReadingPreset[],
+  id: string | null | undefined
+): CardReadingPreset | undefined {
+  if (!id) return undefined
+  return presets.find(preset => preset.id === id)
+}
+
+/**
+ * Save the current settings as a named preset. Same name overwrites the
+ * earlier preset (upsert by id). Returns the new custom list.
+ */
+export function saveCustomPreset(
+  storage: Storage,
+  name: unknown,
+  settings: CardReadingSettings
+): StoredCardReadingPreset[] {
+  const clean = normalisePresetName(name)
+  if (!clean) return readCustomPresets(storage)
+
+  const id = presetIdForName(clean)
+  const snapshot = normaliseCardReadingSettings(settings)
+  const existing = readCustomPresets(storage)
+  const at = existing.findIndex(preset => preset.id === id)
+  const next: StoredCardReadingPreset = { id, name: clean, settings: snapshot }
+
+  if (at >= 0) existing.splice(at, 1, next)
+  else existing.push(next)
+
+  const trimmed = existing.slice(0, MAX_CUSTOM_PRESETS)
+  writeCustomPresets(storage, trimmed)
+  return trimmed
+}
+
+/** Delete a custom preset by id. Returns the new custom list. */
+export function deleteCustomPreset(storage: Storage, id: string): StoredCardReadingPreset[] {
+  const next = readCustomPresets(storage).filter(preset => preset.id !== id)
+  writeCustomPresets(storage, next)
+  return next
+}
+
+/**
+ * Apply a preset to settings: questions per card, turns, difficulty, slot
+ * colours and slot tag filters come from the preset; the table's player mode
+ * and seat count stay as they are.
+ */
+export function applyPresetToSettings(
+  current: CardReadingSettings,
+  preset: CardReadingPreset | StoredCardReadingPreset
+): CardReadingSettings {
+  const source = normaliseCardReadingSettings(preset.settings)
+  const base = normaliseCardReadingSettings(current)
+  return normaliseCardReadingSettings({
+    ...source,
+    playerMode: base.playerMode,
+    playerCount: base.playerCount
+  })
+}
+
+/** The slot definition (colour + tag filter) for one slot, both from the same list. */
+export function slotAssignmentAt(
+  settings: CardReadingSettings,
+  slotIndex: number
+): { colour: string, tags: string[] } {
+  return {
+    colour: slotColourAt(settings.colours, slotIndex),
+    tags: slotTagsAt(settings.slotTags, slotIndex)
+  }
 }
