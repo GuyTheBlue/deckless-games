@@ -17,7 +17,18 @@ if (config.public.features.trivia === false) {
 }
 
 const { questions, filterQuestions, availableTags } = useQuestions()
-const { settings, presets, loadSettings, updateSettings, resetSettings, savePreset, deletePreset, updatePreset } = useCardReadingSettings()
+const {
+  settings,
+  decks,
+  activeDeckId,
+  loadSettings,
+  updateSettings,
+  resetSettings,
+  saveDeck,
+  deleteDeck,
+  updateDeck,
+  selectDeck
+} = useCardReadingSettings()
 // The stored settings are read after hydration so SSR paints the defaults.
 onMounted(loadSettings)
 const {
@@ -83,27 +94,33 @@ function onSettingsUpdate(next: CardReadingSettings) {
   updateSettings(next)
 }
 
-/** Preset the setup screen is currently on (null = hand-adjusted settings). */
-const activePresetId = ref<string | null>(null)
-
-function onPresetApplied(id: string | null) {
-  activePresetId.value = id
+/** The deck the setup screen is currently on (null = hand-made settings). */
+function onDeckApplied(id: string | null) {
+  selectDeck(id)
 }
 
-function onSavePreset(name: string) {
-  const id = savePreset(name)
-  if (id) activePresetId.value = id
+function onSaveDeck(form: { name: string, description: string }) {
+  saveDeck(form)
 }
 
-function onDeletePreset(id: string) {
-  deletePreset(id)
-  if (activePresetId.value === id) activePresetId.value = null
+function onNewDeck(form: { name: string, description: string }) {
+  resetSettings()
+  saveDeck(form)
 }
 
-/** SAVE over a custom preset in place (rename + current settings). */
-function onUpdatePreset(id: string, name: string) {
-  const saved = updatePreset(id, name)
-  if (saved) activePresetId.value = saved
+/** COPY of a hard default: the setup screen already applied the default's settings. */
+function onCopyDeck(sourceId: string, form: { name: string, description: string }) {
+  selectDeck(sourceId)
+  saveDeck(form)
+}
+
+function onDeleteDeck(id: string) {
+  deleteDeck(id)
+}
+
+/** SAVE over a custom deck in place (rename + description + current settings). */
+function onUpdateDeck(id: string, form: { name: string, description: string }) {
+  updateDeck(id, form)
 }
 
 function onPlayAgain() {
@@ -143,15 +160,17 @@ useSeoMeta({
       :settings="settings"
       :questions="questions"
       :tags="availableTags"
-      :presets="presets"
-      :active-preset-id="activePresetId"
+      :decks="decks"
+      :active-deck-id="activeDeckId"
       @start="onStart"
       @update:settings="onSettingsUpdate"
       @reset-settings="resetSettings"
-      @preset-applied="onPresetApplied"
-      @save-preset="onSavePreset"
-      @update-preset="onUpdatePreset"
-      @delete-preset="onDeletePreset"
+      @deck-applied="onDeckApplied"
+      @save-deck="onSaveDeck"
+      @new-deck="onNewDeck"
+      @copy-deck="onCopyDeck"
+      @update-deck="onUpdateDeck"
+      @delete-deck="onDeleteDeck"
     />
 
     <div v-else-if="phase === 'play' && session && card" class="gg-cr__table">

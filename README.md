@@ -38,14 +38,14 @@ layers/core/                  shell layer: NavBar, auth stub
 layers/trivia/                trivia layer: rules engine (auto-imported utils)
   app/utils/question-tags.ts       tag model: categories, AND-across/OR-within-slot matching, tag catalog
   app/utils/question-banks.ts      loads every data/*-questions.json and mixes the datasets into one bank
-  app/utils/card-reading-settings.ts  game-type settings, slot colour + tag filters, presets (localStorage)
+  app/utils/card-reading-settings.ts  game-type settings, slot colour + tag filters, decks (localStorage)
 server/api/pocketbase/        PocketBase proxy stubs
 themes/default/theme.json     skin: PWA colours + icon base
 public/icons/                 generated retro PWA icons (scripts/generate-icons.mjs)
 tests/unit, tests/e2e         vitest suites
 ```
 
-## Question tags, slots and presets
+## Question tags, slots and decks
 
 - **Tags** — every question carries `tags: string[]` (e.g. `["friends","season 1"]`).
   `questionTags()` folds `difficulty` and `type` in too, so `hard` and
@@ -59,9 +59,15 @@ tests/unit, tests/e2e         vitest suites
   `friends + bbt + hard + multiple-choice` means hard MC from either series;
   an empty filter deals any question. Filters reorder with their colour
   (drag handle or the ^/v buttons).
-- **Presets** — `Friends Trivia 6`, `Friends Trivia 10` and `Mixed Trivia 6`
-  ship built in; the player can save their own (localStorage
-  `guy-games:card-reading:presets`) and delete them again.
+- **Decks** — a deck is a named, described set of cards: `{ id, name, description,
+  gameType, settings, isDefault, createdAt, updatedAt }`. `Friends Trivia 6`,
+  `Friends Trivia 10` and `Mixed Trivia 6` ship as hard defaults (`isDefault`) —
+  they can be played or copied, never altered. The player saves their own decks
+  to localStorage (`guy-games:card-reading:decks`) and deletes them again; a
+  legacy `guy-games:card-reading:presets` blob is migrated on first read.
+  Setup flow: quick-pick the game type → deck cards (name, description, tags,
+  settings cog, PLAY) → cog opens the deck editor. Filter/sort by game type,
+  name/date/default-first. `PLAY` deals with that deck's settings straight away.
 
 ## Layers (features on/off)
 

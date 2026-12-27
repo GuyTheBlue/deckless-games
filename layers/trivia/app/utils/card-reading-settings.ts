@@ -13,11 +13,12 @@
  * (drag-and-drop on the setup screen) moves colour, tags and title as one
  * unit — see `moveSlot`.
  *
- * SETTINGS PRESETS: a named preset is a saved copy of these settings
- * ("Friends Trivia 6", "Friends Trivia 10", "Mixed Trivia 6" ship built in;
- * the player can save their own into localStorage under
- * CARD_READING_PRESETS_KEY and delete them again). The built-ins always exist;
- * the stored list holds custom presets only.
+ * DECKS: a deck is a named, described copy of these settings tied to a game
+ * type ("Friends Trivia 6", "Friends Trivia 10", "Mixed Trivia 6" ship as hard
+ * defaults; the player can save their own into localStorage under
+ * CARD_READING_DECKS_KEY and delete them again). Hard defaults (isDefault)
+ * always exist and can never be altered — only copied. The stored list holds
+ * custom decks only. A legacy `presets` key (pre-rename) is migrated on read.
  *
  * `readCardReadingSettings(storage)` / `writeCardReadingSettings(storage, s)`
  * take any `Storage` (window.localStorage in the app, an in-memory fake in
@@ -53,15 +54,19 @@ import { filterQuestionsByTags, questionsMatchingAnySlot, SERIES_TAGS } from './
 
 /** localStorage key — one settings object for the whole card-reading game type. */
 export const CARD_READING_SETTINGS_KEY = 'guy-games:card-reading:settings'
-/** localStorage key — the player's own saved presets (built-ins are code). */
-export const CARD_READING_PRESETS_KEY = 'guy-games:card-reading:presets'
+/** localStorage key — the player's own saved decks (hard defaults are code). */
+export const CARD_READING_DECKS_KEY = 'guy-games:card-reading:decks'
+/** Legacy key from before presets were renamed to decks — read once for migration. */
+export const CARD_READING_LEGACY_PRESETS_KEY = 'guy-games:card-reading:presets'
 
 export const MIN_QUESTIONS_PER_CARD = 1
 export const MIN_TURNS = 1
-/** Never let the stored preset list grow without bound. */
-export const MAX_CUSTOM_PRESETS = 30
-/** Longest preset name the UI accepts. */
-export const MAX_PRESET_NAME = 40
+/** Never let the stored deck list grow without bound. */
+export const MAX_CUSTOM_DECKS = 30
+/** Longest deck name the UI accepts. */
+export const MAX_DECK_NAME = 40
+/** Longest deck description the UI accepts. */
+export const MAX_DECK_DESCRIPTION = 120
 
 export type PlayerMode = 'solo' | 'group'
 
@@ -381,312 +386,63 @@ export function slotAvailabilityText(slot: SlotAvailability): string {
 }
 
 /* -------------------------------------------------------------------------- */
-/* Settings presets                                                           */
+/* Decks — a named, described, configured set of cards                        */
 /* -------------------------------------------------------------------------- */
 
-/** A named snapshot of the game-type settings. */
-export interface CardReadingPreset {
+/** The "any game type" id — the deck list is not narrowed by series. */
+export const ANY_GAME_TYPE = 'all'
+/** The game type of a deck that deals from more than one dataset. */
+export const MIXED_GAME_TYPE = 'mixed'
+
+/** A deck: a named, described snapshot of the settings tied to a game type. */
+export interface CardReadingDeck {
   id: string
   name: string
-  /** True for the presets that ship with the game (cannot be deleted or altered). */
-  builtIn: boolean
+  /** User-written one-liner (e.g. "Season 1-3, hard questions, 6 per card"). */
+  description: string
+  /** Game type this deck belongs to: a series id ('friends', 'bbt', ...) or 'mixed'. */
+  gameType: string
   settings: CardReadingSettings
-  /** Epoch ms the preset was first saved (0 for built-ins). */
+  /** True for the hard defaults that ship with the game (cannot be altered, only copied). */
+  isDefault: boolean
+  /** Epoch ms the deck was first saved (undefined for hard defaults). */
   createdAt?: number
-  /** Epoch ms the preset was last saved/updated (0 for built-ins). */
+  /** Epoch ms the deck was last saved/updated (undefined for hard defaults). */
   updatedAt?: number
 }
 
-/** The stored shape of a custom preset (built-ins live in code). */
-export interface StoredCardReadingPreset {
+/** The stored shape of a custom deck (hard defaults live in code). */
+export interface StoredCardReadingDeck {
   id: string
   name: string
+  description: string
+  gameType: string
   settings: CardReadingSettings
-  /** Epoch ms the preset was first saved. */
+  /** Epoch ms the deck was first saved. */
   createdAt: number
-  /** Epoch ms the preset was last saved/updated. */
+  /** Epoch ms the deck was last saved/updated. */
   updatedAt: number
 }
 
-/** Trim and collapse a preset name; empty means "no name given". */
-export function normalisePresetName(name: unknown): string {
-  if (typeof name !== 'string') return ''
-  return name.trim().replace(/\s+/g, ' ').slice(0, MAX_PRESET_NAME)
+/** What a caller hands in to save or update a custom deck. */
+export interface DeckDraft {
+  name?: unknown
+  description?: unknown
+  gameType?: unknown
+  settings: CardReadingSettings
 }
 
-/** Epoch-ms timestamp from stored JSON; anything unusable becomes the fallback. */
-function timestampOf(value: unknown, fallback: number): number {
-  const num = typeof value === 'number' ? value : Number(value)
-  if (!Number.isFinite(num) || num < 0) return fallback
-  return Math.trunc(num)
-}
-
-/** Stable id for a custom preset name — same name, same id (upsert). */
-export function presetIdForName(name: unknown): string {
-  const slug = normalisePresetName(name)
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '')
-  return `custom-${slug || 'preset'}`
-}
-
-function presetSettings(overrides: Partial<CardReadingSettings>): CardReadingSettings {
-  return normaliseCardReadingSettings({ ...defaultCardReadingSettings(), ...overrides })
-}
-
-/** Slot tag list of `slots` slots, each carrying the same tags. */
-function repeatedSlotTags(slots: number, tags: string[]): string[][] {
-  return Array.from({ length: slots }, () => [...tags])
-}
-
-/**
- * The presets that ship with the game:
- *  - "Friends Trivia 6"  — 6 questions per card, 6 turns, every slot FRIENDS
- *  - "Friends Trivia 10" — 10 questions per card, 10 turns, every slot FRIENDS
- *  - "Mixed Trivia 6"    — 6 questions per card, 6 turns, no tag filter: every
- *    loaded dataset (Friends, BBT, ...) mixed together
- */
-export function defaultCardReadingPresets(): CardReadingPreset[] {
-  return [
-    {
-      id: 'friends-6',
-      name: 'Friends Trivia 6',
-      builtIn: true,
-      settings: presetSettings({
-        questionsPerCard: 6,
-        turns: 6,
-        slotTags: repeatedSlotTags(6, ['friends'])
-      })
-    },
-    {
-      id: 'friends-10',
-      name: 'Friends Trivia 10',
-      builtIn: true,
-      settings: presetSettings({
-        questionsPerCard: 10,
-        turns: 10,
-        slotTags: repeatedSlotTags(10, ['friends'])
-      })
-    },
-    {
-      id: 'mixed-6',
-      name: 'Mixed Trivia 6',
-      builtIn: true,
-      settings: presetSettings({
-        questionsPerCard: 6,
-        turns: 6,
-        slotTags: repeatedSlotTags(6, [])
-      })
-    }
-  ]
-}
-
-/** Parse the stored custom-preset list; garbage entries are dropped. */
-export function parseCustomPresets(raw: string | null | undefined): StoredCardReadingPreset[] {
-  if (!raw) return []
-  let parsed: unknown
-  try {
-    parsed = JSON.parse(raw)
-  }
-  catch {
-    return []
-  }
-  if (!Array.isArray(parsed)) return []
-
-  const out: StoredCardReadingPreset[] = []
-  const seen = new Set<string>()
-
-  for (const entry of parsed) {
-    if (typeof entry !== 'object' || entry === null) continue
-    const source = entry as Partial<StoredCardReadingPreset>
-    const name = normalisePresetName(source.name)
-    if (!name) continue
-    const id = typeof source.id === 'string' && source.id.trim()
-      ? source.id.trim()
-      : presetIdForName(name)
-    if (seen.has(id)) continue
-    seen.add(id)
-    const updatedAt = timestampOf(source.updatedAt, 0)
-    out.push({
-      id,
-      name,
-      settings: normaliseCardReadingSettings(source.settings),
-      createdAt: timestampOf(source.createdAt, updatedAt),
-      updatedAt
-    })
-    if (out.length >= MAX_CUSTOM_PRESETS) break
-  }
-
-  return out
-}
-
-/** Load the player's saved presets from storage (any failure = none saved). */
-export function readCustomPresets(storage: Storage): StoredCardReadingPreset[] {
-  try {
-    return parseCustomPresets(storage.getItem(CARD_READING_PRESETS_KEY))
-  }
-  catch {
-    return []
-  }
-}
-
-/** Persist the player's saved presets; a refusing storage is swallowed. */
-export function writeCustomPresets(storage: Storage, presets: readonly StoredCardReadingPreset[]): void {
-  try {
-    storage.setItem(CARD_READING_PRESETS_KEY, JSON.stringify(presets))
-  }
-  catch {
-    // Quota / disabled storage — presets still hold in memory for this session.
-  }
-}
-
-/** Built-in presets first, then the player's own saved ones. */
-export function allCardReadingPresets(custom: readonly StoredCardReadingPreset[] = []): CardReadingPreset[] {
-  return [
-    ...defaultCardReadingPresets(),
-    ...custom.map(preset => ({ ...preset, builtIn: false }))
-  ]
-}
-
-/** Find a preset by id in a preset list. */
-export function findPreset(
-  presets: readonly CardReadingPreset[],
-  id: string | null | undefined
-): CardReadingPreset | undefined {
-  if (!id) return undefined
-  return presets.find(preset => preset.id === id)
-}
-
-/**
- * Save the current settings as a named preset. Same name overwrites the
- * earlier preset (upsert by id). Returns the new custom list.
- * `now` (epoch ms) stamps createdAt/updatedAt and is injectable for tests.
- */
-export function saveCustomPreset(
-  storage: Storage,
-  name: unknown,
-  settings: CardReadingSettings,
-  now: number = Date.now()
-): StoredCardReadingPreset[] {
-  const clean = normalisePresetName(name)
-  if (!clean) return readCustomPresets(storage)
-
-  const id = presetIdForName(clean)
-  const snapshot = normaliseCardReadingSettings(settings)
-  const existing = readCustomPresets(storage)
-  const at = existing.findIndex(preset => preset.id === id)
-  const stamp = timestampOf(now, 0)
-  const next: StoredCardReadingPreset = {
-    id,
-    name: clean,
-    settings: snapshot,
-    createdAt: at >= 0 ? existing[at]!.createdAt || stamp : stamp,
-    updatedAt: stamp
-  }
-
-  if (at >= 0) existing.splice(at, 1, next)
-  else existing.push(next)
-
-  const trimmed = existing.slice(0, MAX_CUSTOM_PRESETS)
-  writeCustomPresets(storage, trimmed)
-  return trimmed
-}
-
-/**
- * The id a custom preset answers to after a rename: custom ids are the name's
- * slug, so renaming re-keys the preset — unless another preset already owns
- * that id, in which case it keeps its current one (nothing is clobbered).
- */
-export function rekeyPresetId(
-  presets: readonly { id: string }[],
-  currentId: string,
-  name: unknown
-): string {
-  const clean = normalisePresetName(name)
-  if (!clean) return currentId
-  const wanted = presetIdForName(clean)
-  if (wanted === currentId) return currentId
-  return presets.some(preset => preset.id === wanted) ? currentId : wanted
-}
-
-/**
- * Save over a custom preset IN PLACE (the "SAVE" action on a custom preset):
- * same preset, new name and settings, updatedAt bumped, createdAt kept.
- * Renaming re-keys the id to the new name's slug (see rekeyPresetId).
- * Built-ins are never stored, so an unknown id is a no-op — a default preset
- * can never be altered, only copied. Returns the new custom list.
- */
-export function updateCustomPreset(
-  storage: Storage,
-  id: string,
-  name: unknown,
-  settings: CardReadingSettings,
-  now: number = Date.now()
-): StoredCardReadingPreset[] {
-  const existing = readCustomPresets(storage)
-  const at = existing.findIndex(preset => preset.id === id)
-  if (at < 0) return existing
-
-  const current = existing[at]!
-  const stamp = timestampOf(now, 0)
-  const nextName = normalisePresetName(name) || current.name
-  const next: StoredCardReadingPreset = {
-    id: rekeyPresetId(existing, current.id, nextName),
-    name: nextName,
-    settings: normaliseCardReadingSettings(settings),
-    createdAt: current.createdAt || stamp,
-    updatedAt: stamp
-  }
-  existing.splice(at, 1, next)
-  writeCustomPresets(storage, existing)
-  return existing
-}
-
-/** Delete a custom preset by id. Returns the new custom list. */
-export function deleteCustomPreset(storage: Storage, id: string): StoredCardReadingPreset[] {
-  const next = readCustomPresets(storage).filter(preset => preset.id !== id)
-  writeCustomPresets(storage, next)
-  return next
-}
-
-/**
- * Apply a preset to settings: questions per card, turns, difficulty, slot
- * colours and slot tag filters come from the preset; the table's player mode
- * and seat count stay as they are.
- */
-export function applyPresetToSettings(
-  current: CardReadingSettings,
-  preset: CardReadingPreset | StoredCardReadingPreset
-): CardReadingSettings {
-  const source = normaliseCardReadingSettings(preset.settings)
-  const base = normaliseCardReadingSettings(current)
-  return normaliseCardReadingSettings({
-    ...source,
-    playerMode: base.playerMode,
-    playerCount: base.playerCount
-  })
-}
-
-/** The slot definition (colour + tag filter + title label) for one slot, all from the same index. */
-export function slotAssignmentAt(
-  settings: CardReadingSettings,
-  slotIndex: number
-): { colour: string, tags: string[], title: string } {
-  return {
-    colour: slotColourAt(settings.colours, slotIndex),
-    tags: slotTagsAt(settings.slotTags, slotIndex),
-    title: slotTitleAt(settings.slotTitles, slotIndex)
-  }
+/** What the deck editor/name dialogs hand in (name + description only). */
+export interface DeckForm {
+  name: string
+  description: string
 }
 
 /* -------------------------------------------------------------------------- */
-/* Preset picker: game types, search, sort, summary                           */
+/* Game types                                                                 */
 /* -------------------------------------------------------------------------- */
 
-/** The "any game type" id — the presets list is not narrowed by series. */
-export const ANY_GAME_TYPE = 'all'
-
-/** One entry in the game-type picker (the step before the preset list). */
+/** One entry in the game-type quick picker (step 1 of the setup flow). */
 export interface GameTypeOption {
   id: string
   label: string
@@ -708,22 +464,62 @@ export function gameTypeLabel(series: string): string {
 }
 
 /**
- * Game types offered in the picker: "All Games" plus one per series in the
- * loaded bank. With no bank yet (SSR, or a build with no datasets) every known
- * series tag is listed so the picker is never empty.
+ * Game types offered in the quick picker: "All Games", one per series in the
+ * loaded bank, then "Mixed Trivia". With no bank yet (SSR, or a build with no
+ * datasets) every known series tag is listed so the picker is never empty.
  */
 export function gameTypesForSeries(series: readonly string[] = []): GameTypeOption[] {
   const clean = [...new Set(series.map(name => String(name ?? '').trim().toLowerCase()).filter(Boolean))]
   const list = clean.length > 0 ? clean : [...SERIES_TAGS]
   return [
     { id: ANY_GAME_TYPE, label: 'All Games' },
-    ...list.map(id => ({ id, label: gameTypeLabel(id) }))
+    ...list.map(id => ({ id, label: gameTypeLabel(id) })),
+    { id: MIXED_GAME_TYPE, label: 'Mixed Trivia' }
   ]
 }
 
-/** The series a preset deals from — the series tags on its active slots ([] = mixed). */
-export function presetSeries(preset: Pick<CardReadingPreset, 'settings'>): string[] {
-  const settings = normaliseCardReadingSettings(preset.settings)
+/* -------------------------------------------------------------------------- */
+/* Deck fields + matching                                                     */
+/* -------------------------------------------------------------------------- */
+
+/** Trim and collapse a deck name; empty means "no name given". */
+export function normaliseDeckName(name: unknown): string {
+  if (typeof name !== 'string') return ''
+  return name.trim().replace(/\s+/g, ' ').slice(0, MAX_DECK_NAME)
+}
+
+/** Trim and collapse a deck description; empty means "no description". */
+export function normaliseDeckDescription(description: unknown): string {
+  if (typeof description !== 'string') return ''
+  return description.trim().replace(/\s+/g, ' ').slice(0, MAX_DECK_DESCRIPTION)
+}
+
+/** Clean a game type id: lowercase series id, anything unknown becomes 'mixed'. */
+export function normaliseGameType(gameType: unknown): string {
+  const value = typeof gameType === 'string' ? gameType.trim().toLowerCase() : ''
+  if (!value) return MIXED_GAME_TYPE
+  return value
+}
+
+/** Epoch-ms timestamp from stored JSON; anything unusable becomes the fallback. */
+function timestampOf(value: unknown, fallback: number): number {
+  const num = typeof value === 'number' ? value : Number(value)
+  if (!Number.isFinite(num) || num < 0) return fallback
+  return Math.trunc(num)
+}
+
+/** Stable id for a custom deck name — same name, same id (upsert). */
+export function deckIdForName(name: unknown): string {
+  const slug = normaliseDeckName(name)
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+  return `custom-${slug || 'deck'}`
+}
+
+/** The series a deck deals from — the series tags on its active slots ([] = mixed). */
+export function deckSeries(deck: Pick<CardReadingDeck, 'settings'>): string[] {
+  const settings = normaliseCardReadingSettings(deck.settings)
   const out = new Set<string>()
   for (const tags of normaliseSlotTags(settings.slotTags, settings.questionsPerCard)) {
     for (const tag of tags) if (SERIES_TAGS.includes(tag)) out.add(tag)
@@ -731,108 +527,410 @@ export function presetSeries(preset: Pick<CardReadingPreset, 'settings'>): strin
   return [...out]
 }
 
-/**
- * Does this preset belong to a game type? A slot that carries no series tag
- * (empty filter, or difficulty/topic only) deals from every dataset, so it
- * matches any game type; otherwise every active slot has to allow the series.
- */
-export function presetMatchesSeries(
-  preset: Pick<CardReadingPreset, 'settings'>,
-  series: string | null | undefined
-): boolean {
-  const want = String(series ?? '').trim().toLowerCase()
-  if (!want || want === ANY_GAME_TYPE) return true
-  const settings = normaliseCardReadingSettings(preset.settings)
-  const slots = normaliseSlotTags(settings.slotTags, settings.questionsPerCard)
-  return slots.every((tags) => {
-    const seriesTags = tags.filter(tag => SERIES_TAGS.includes(tag))
-    return seriesTags.length === 0 || seriesTags.includes(want)
-  })
+/** Derive a deck's game type from its slot filters: one series = that series, else mixed. */
+export function gameTypeFromSettings(settings: CardReadingSettings): string {
+  const series = deckSeries({ settings })
+  return series.length === 1 ? series[0]! : MIXED_GAME_TYPE
 }
 
-/** "6 PER CARD · 6 TURNS · ALL" — one line describing a preset. */
-export function presetSummary(preset: Pick<CardReadingPreset, 'settings'>): string {
-  const settings = normaliseCardReadingSettings(preset.settings)
+/** The game type a deck answers to — its stored one, or derived from its settings. */
+export function deckGameType(deck: Pick<CardReadingDeck, 'gameType' | 'settings'>): string {
+  const stored = normaliseGameType(deck.gameType)
+  if (stored !== MIXED_GAME_TYPE) return stored
+  // A stored 'mixed' may still be a legacy/blank value — derive when settings disagree.
+  const derived = gameTypeFromSettings(normaliseCardReadingSettings(deck.settings))
+  return derived === MIXED_GAME_TYPE ? MIXED_GAME_TYPE : derived
+}
+
+/** The tags shown on a deck card — its data set(s) plus difficulty when filtered. */
+export function deckTags(deck: Pick<CardReadingDeck, 'gameType' | 'settings'>): string[] {
+  const settings = normaliseCardReadingSettings(deck.settings)
+  const series = deckSeries({ settings })
+  const tags = series.length > 0 ? series : [MIXED_GAME_TYPE]
+  if (settings.difficulty !== 'all' && !tags.includes(settings.difficulty)) tags.push(settings.difficulty)
+  return tags
+}
+
+/**
+ * Does this deck belong to a game type? "all" keeps every deck; a mixed deck
+ * deals from every dataset so it matches any game type; a series deck matches
+ * only its own series.
+ */
+export function deckMatchesGameType(
+  deck: Pick<CardReadingDeck, 'gameType' | 'settings'>,
+  gameType: string | null | undefined
+): boolean {
+  const want = String(gameType ?? '').trim().toLowerCase()
+  if (!want || want === ANY_GAME_TYPE) return true
+  const actual = deckGameType(deck)
+  if (actual === MIXED_GAME_TYPE) return true
+  return actual === want
+}
+
+/** "6 PER CARD · 6 TURNS · ALL" — one line describing a deck's settings. */
+export function deckSummary(deck: Pick<CardReadingDeck, 'settings'>): string {
+  const settings = normaliseCardReadingSettings(deck.settings)
   return `${settings.questionsPerCard} PER CARD · ${settings.turns} TURN${settings.turns === 1 ? '' : 'S'} · ${settings.difficulty.toUpperCase()}`
 }
 
-/** Free-text search over a preset: name, summary, series. Empty query matches all. */
-export function presetMatchesSearch(
-  preset: Pick<CardReadingPreset, 'name' | 'settings'>,
+/** Free-text search over a deck: name, description, summary, game type. Empty query matches all. */
+export function deckMatchesSearch(
+  deck: Pick<CardReadingDeck, 'name' | 'description' | 'gameType' | 'settings'>,
   query: string | null | undefined
 ): boolean {
   const needle = String(query ?? '').trim().toLowerCase()
   if (!needle) return true
   const haystack = [
-    preset.name,
-    presetSummary(preset),
-    presetSeries(preset).join(' ')
+    deck.name,
+    deck.description ?? '',
+    deckSummary(deck),
+    deckSeries(deck).join(' '),
+    gameTypeLabel(deckGameType(deck))
   ].join(' ').toLowerCase()
   return haystack.includes(needle)
 }
 
-/** How the preset list is ordered. */
-export type PresetSort = 'default-first' | 'name' | 'recent'
+/* -------------------------------------------------------------------------- */
+/* Hard defaults + stored custom decks                                        */
+/* -------------------------------------------------------------------------- */
+
+function deckSettings(overrides: Partial<CardReadingSettings>): CardReadingSettings {
+  return normaliseCardReadingSettings({ ...defaultCardReadingSettings(), ...overrides })
+}
+
+/** Slot tag list of `slots` slots, each carrying the same tags. */
+function repeatedSlotTags(slots: number, tags: string[]): string[][] {
+  return Array.from({ length: slots }, () => [...tags])
+}
+
+/**
+ * The hard defaults that ship with the game (isDefault: true — they can be
+ * played as-is or copied, never altered):
+ *  - "Friends Trivia 6"  — 6 questions per card, 6 turns, every slot FRIENDS
+ *  - "Friends Trivia 10" — 10 questions per card, 10 turns, every slot FRIENDS
+ *  - "Mixed Trivia 6"    — 6 questions per card, 6 turns, no tag filter: every
+ *    loaded dataset (Friends, BBT, ...) mixed together
+ */
+export function defaultCardReadingDecks(): CardReadingDeck[] {
+  return [
+    {
+      id: 'friends-6',
+      name: 'Friends Trivia 6',
+      description: 'Six cards, six questions each — all Friends.',
+      gameType: 'friends',
+      isDefault: true,
+      settings: deckSettings({
+        questionsPerCard: 6,
+        turns: 6,
+        slotTags: repeatedSlotTags(6, ['friends'])
+      })
+    },
+    {
+      id: 'friends-10',
+      name: 'Friends Trivia 10',
+      description: 'Ten cards, ten questions each — the long Friends night.',
+      gameType: 'friends',
+      isDefault: true,
+      settings: deckSettings({
+        questionsPerCard: 10,
+        turns: 10,
+        slotTags: repeatedSlotTags(10, ['friends'])
+      })
+    },
+    {
+      id: 'mixed-6',
+      name: 'Mixed Trivia 6',
+      description: 'Six cards, six questions each — every dataset mixed in.',
+      gameType: MIXED_GAME_TYPE,
+      isDefault: true,
+      settings: deckSettings({
+        questionsPerCard: 6,
+        turns: 6,
+        slotTags: repeatedSlotTags(6, [])
+      })
+    }
+  ]
+}
+
+/** Parse the stored custom-deck list; garbage entries are dropped. */
+export function parseCustomDecks(raw: string | null | undefined): StoredCardReadingDeck[] {
+  if (!raw) return []
+  let parsed: unknown
+  try {
+    parsed = JSON.parse(raw)
+  }
+  catch {
+    return []
+  }
+  if (!Array.isArray(parsed)) return []
+
+  const out: StoredCardReadingDeck[] = []
+  const seen = new Set<string>()
+
+  for (const entry of parsed) {
+    if (typeof entry !== 'object' || entry === null) continue
+    const source = entry as Partial<StoredCardReadingDeck>
+    const name = normaliseDeckName(source.name)
+    if (!name) continue
+    const id = typeof source.id === 'string' && source.id.trim()
+      ? source.id.trim()
+      : deckIdForName(name)
+    if (seen.has(id)) continue
+    seen.add(id)
+    const updatedAt = timestampOf(source.updatedAt, 0)
+    const settings = normaliseCardReadingSettings(source.settings)
+    out.push({
+      id,
+      name,
+      description: normaliseDeckDescription(source.description),
+      gameType: source.gameType ? normaliseGameType(source.gameType) : gameTypeFromSettings(settings),
+      settings,
+      createdAt: timestampOf(source.createdAt, updatedAt),
+      updatedAt
+    })
+    if (out.length >= MAX_CUSTOM_DECKS) break
+  }
+
+  return out
+}
+
+/**
+ * Load the player's saved decks from storage. A legacy `presets` blob (from
+ * before the rename) is migrated across on first read. Any failure = none saved.
+ */
+export function readCustomDecks(storage: Storage): StoredCardReadingDeck[] {
+  try {
+    const current = storage.getItem(CARD_READING_DECKS_KEY)
+    if (current !== null) return parseCustomDecks(current)
+    const legacy = storage.getItem(CARD_READING_LEGACY_PRESETS_KEY)
+    if (legacy === null) return []
+    const migrated = parseCustomDecks(legacy)
+    writeCustomDecks(storage, migrated)
+    return migrated
+  }
+  catch {
+    return []
+  }
+}
+
+/** Persist the player's saved decks; a refusing storage is swallowed. */
+export function writeCustomDecks(storage: Storage, decks: readonly StoredCardReadingDeck[]): void {
+  try {
+    storage.setItem(CARD_READING_DECKS_KEY, JSON.stringify(decks))
+  }
+  catch {
+    // Quota / disabled storage — decks still hold in memory for this session.
+  }
+}
+
+/** Hard defaults first, then the player's own saved decks. */
+export function allCardReadingDecks(custom: readonly StoredCardReadingDeck[] = []): CardReadingDeck[] {
+  return [
+    ...defaultCardReadingDecks(),
+    ...custom.map(deck => ({ ...deck, isDefault: false }))
+  ]
+}
+
+/** Find a deck by id in a deck list. */
+export function findDeck(
+  decks: readonly CardReadingDeck[],
+  id: string | null | undefined
+): CardReadingDeck | undefined {
+  if (!id) return undefined
+  return decks.find(deck => deck.id === id)
+}
+
+/**
+ * Save the current settings as a named custom deck. Same name overwrites the
+ * earlier deck (upsert by id). `now` (epoch ms) stamps createdAt/updatedAt and
+ * is injectable for tests.
+ */
+export function saveCustomDeck(
+  storage: Storage,
+  draft: DeckDraft,
+  now: number = Date.now()
+): StoredCardReadingDeck[] {
+  const clean = normaliseDeckName(draft.name)
+  if (!clean) return readCustomDecks(storage)
+
+  const id = deckIdForName(clean)
+  const snapshot = normaliseCardReadingSettings(draft.settings)
+  const existing = readCustomDecks(storage)
+  const at = existing.findIndex(deck => deck.id === id)
+  const stamp = timestampOf(now, 0)
+  const next: StoredCardReadingDeck = {
+    id,
+    name: clean,
+    description: normaliseDeckDescription(draft.description),
+    gameType: draft.gameType ? normaliseGameType(draft.gameType) : gameTypeFromSettings(snapshot),
+    settings: snapshot,
+    createdAt: at >= 0 ? existing[at]!.createdAt || stamp : stamp,
+    updatedAt: stamp
+  }
+
+  if (at >= 0) existing.splice(at, 1, next)
+  else existing.push(next)
+
+  const trimmed = existing.slice(0, MAX_CUSTOM_DECKS)
+  writeCustomDecks(storage, trimmed)
+  return trimmed
+}
+
+/**
+ * The id a custom deck answers to after a rename: custom ids are the name's
+ * slug, so renaming re-keys the deck — unless another deck already owns that
+ * id, in which case it keeps its current one (nothing is clobbered).
+ */
+export function rekeyDeckId(
+  decks: readonly { id: string }[],
+  currentId: string,
+  name: unknown
+): string {
+  const clean = normaliseDeckName(name)
+  if (!clean) return currentId
+  const wanted = deckIdForName(clean)
+  if (wanted === currentId) return currentId
+  return decks.some(deck => deck.id === wanted) ? currentId : wanted
+}
+
+/**
+ * Save over a custom deck IN PLACE (the "SAVE" action): same deck, new name,
+ * description, game type and settings, updatedAt bumped, createdAt kept.
+ * Renaming re-keys the id to the new name's slug (see rekeyDeckId).
+ * Hard defaults are never stored, so an unknown id is a no-op — a default deck
+ * can never be altered, only copied. Returns the new custom list.
+ */
+export function updateCustomDeck(
+  storage: Storage,
+  id: string,
+  draft: DeckDraft,
+  now: number = Date.now()
+): StoredCardReadingDeck[] {
+  const existing = readCustomDecks(storage)
+  const at = existing.findIndex(deck => deck.id === id)
+  if (at < 0) return existing
+
+  const current = existing[at]!
+  const stamp = timestampOf(now, 0)
+  const nextName = normaliseDeckName(draft.name) || current.name
+  const settings = normaliseCardReadingSettings(draft.settings)
+  const next: StoredCardReadingDeck = {
+    id: rekeyDeckId(existing, current.id, nextName),
+    name: nextName,
+    description: draft.description === undefined ? current.description : normaliseDeckDescription(draft.description),
+    gameType: draft.gameType === undefined ? current.gameType : normaliseGameType(draft.gameType),
+    settings,
+    createdAt: current.createdAt || stamp,
+    updatedAt: stamp
+  }
+  existing.splice(at, 1, next)
+  writeCustomDecks(storage, existing)
+  return existing
+}
+
+/** Delete a custom deck by id. Returns the new custom list. */
+export function deleteCustomDeck(storage: Storage, id: string): StoredCardReadingDeck[] {
+  const next = readCustomDecks(storage).filter(deck => deck.id !== id)
+  writeCustomDecks(storage, next)
+  return next
+}
+
+/**
+ * Apply a deck to settings: questions per card, turns, difficulty, slot
+ * colours, slot tag filters and slot titles come from the deck; the table's
+ * player mode and seat count stay as they are.
+ */
+export function applyDeckToSettings(
+  current: CardReadingSettings,
+  deck: Pick<CardReadingDeck, 'settings'>
+): CardReadingSettings {
+  const source = normaliseCardReadingSettings(deck.settings)
+  const base = normaliseCardReadingSettings(current)
+  return normaliseCardReadingSettings({
+    ...source,
+    playerMode: base.playerMode,
+    playerCount: base.playerCount
+  })
+}
+
+/** The slot definition (colour + tag filter + title label) for one slot, all from the same index. */
+export function slotAssignmentAt(
+  settings: CardReadingSettings,
+  slotIndex: number
+): { colour: string, tags: string[], title: string } {
+  return {
+    colour: slotColourAt(settings.colours, slotIndex),
+    tags: slotTagsAt(settings.slotTags, slotIndex),
+    title: slotTitleAt(settings.slotTitles, slotIndex)
+  }
+}
+
+/* -------------------------------------------------------------------------- */
+/* Deck picker: search, sort, name clashes                                    */
+/* -------------------------------------------------------------------------- */
+
+/** How the deck list is ordered. */
+export type DeckSort = 'default-first' | 'name' | 'recent'
 
 /** The sort options offered in the picker. */
-export const PRESET_SORTS: { value: PresetSort, label: string }[] = [
+export const DECK_SORTS: { value: DeckSort, label: string }[] = [
   { value: 'default-first', label: 'DEFAULTS FIRST' },
   { value: 'name', label: 'NAME (A-Z)' },
   { value: 'recent', label: 'RECENTLY SAVED' }
 ]
 
 /**
- * Order a preset list. Built-ins have no timestamps, so "recently saved"
+ * Order a deck list. Hard defaults have no timestamps, so "recently saved"
  * puts them last and "defaults first" keeps them on top in shipped order.
  */
-export function sortPresets(
-  presets: readonly CardReadingPreset[],
-  sort: PresetSort = 'default-first'
-): CardReadingPreset[] {
-  const byName = (a: CardReadingPreset, b: CardReadingPreset) => a.name.toLowerCase().localeCompare(b.name.toLowerCase())
-  const list = [...presets]
+export function sortDecks(
+  decks: readonly CardReadingDeck[],
+  sort: DeckSort = 'default-first'
+): CardReadingDeck[] {
+  const byName = (a: CardReadingDeck, b: CardReadingDeck) => a.name.toLowerCase().localeCompare(b.name.toLowerCase())
+  const list = [...decks]
   if (sort === 'name') return list.sort(byName)
   if (sort === 'recent') {
     return list.sort((a, b) =>
       (b.updatedAt ?? 0) - (a.updatedAt ?? 0)
-      || Number(b.builtIn) - Number(a.builtIn)
+      || Number(b.isDefault) - Number(a.isDefault)
       || byName(a, b))
   }
   return list.sort((a, b) =>
-    Number(b.builtIn) - Number(a.builtIn)
-    || (a.builtIn ? 0 : byName(a, b)))
+    Number(b.isDefault) - Number(a.isDefault)
+    || (a.isDefault ? 0 : byName(a, b)))
 }
 
-/** Search + game type + sort in one pass — what the picker shows. */
-export function filterPresets(
-  presets: readonly CardReadingPreset[],
-  options: { search?: string, series?: string | null, sort?: PresetSort } = {}
-): CardReadingPreset[] {
-  const matched = presets.filter(preset =>
-    presetMatchesSeries(preset, options.series)
-    && presetMatchesSearch(preset, options.search))
-  return sortPresets(matched, options.sort ?? 'default-first')
+/** Search + game type + sort in one pass — what the deck picker shows. */
+export function filterDecks(
+  decks: readonly CardReadingDeck[],
+  options: { search?: string, gameType?: string | null, sort?: DeckSort } = {}
+): CardReadingDeck[] {
+  const matched = decks.filter(deck =>
+    deckMatchesGameType(deck, options.gameType)
+    && deckMatchesSearch(deck, options.search))
+  return sortDecks(matched, options.sort ?? 'default-first')
 }
 
 /**
- * Does a name collide with an existing custom preset? Used to warn before a
+ * Does a name collide with an existing custom deck? Used to warn before a
  * "save as new" would replace one (custom ids are derived from the name).
  */
-export function customPresetNameTaken(
-  presets: readonly CardReadingPreset[],
+export function customDeckNameTaken(
+  decks: readonly CardReadingDeck[],
   name: unknown
 ): boolean {
-  const id = presetIdForName(name)
-  if (!normalisePresetName(name)) return false
-  return presets.some(preset => !preset.builtIn && preset.id === id)
+  const id = deckIdForName(name)
+  if (!normaliseDeckName(name)) return false
+  return decks.some(deck => !deck.isDefault && deck.id === id)
 }
 
-/** Same but for a built-in preset's name — a new preset may not shadow one. */
-export function builtInPresetNameTaken(
-  presets: readonly CardReadingPreset[],
+/** Same but for a hard default's name — a custom deck may not shadow one. */
+export function defaultDeckNameTaken(
+  decks: readonly CardReadingDeck[],
   name: unknown
 ): boolean {
-  const want = normalisePresetName(name).toLowerCase()
+  const want = normaliseDeckName(name).toLowerCase()
   if (!want) return false
-  return presets.some(preset => preset.builtIn && preset.name.toLowerCase() === want)
+  return decks.some(deck => deck.isDefault && deck.name.toLowerCase() === want)
 }

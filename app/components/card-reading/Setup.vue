@@ -1,29 +1,26 @@
 <script setup lang="ts">
 import type { Question, QuestionDifficulty, ReaderMode } from '~/types/game'
 import {
-  MAX_QUESTIONS_PER_CARD,
   maxTurnsFor
 } from '~~/layers/trivia/app/utils/card-reading'
 import {
-  MIN_QUESTIONS_PER_CARD,
-  MIN_TURNS,
-  applyPresetToSettings,
+  applyDeckToSettings,
   defaultCardReadingSettings,
-  findPreset,
+  findDeck,
   forecastPack,
   forecastPackForSlots,
   moveSlot,
   normaliseCardReadingSettings
 } from '~~/layers/trivia/app/utils/card-reading-settings'
-import type { CardReadingPreset, CardReadingSettings, SlotPackForecast } from '~~/layers/trivia/app/utils/card-reading-settings'
+import type { CardReadingDeck, CardReadingSettings, DeckForm, SlotPackForecast } from '~~/layers/trivia/app/utils/card-reading-settings'
 
 // Setup screen for a card-reading game: who is at the table, then the deck.
-// The deck controls read/write the game-type settings (questions per card,
-// turns, difficulty, player count, slot colours, slot tag filters, presets)
-// handed in by the page, which persists them in localStorage — so the table is
-// set up the same way next time. The settings panel holds the full set:
-// preset selector, number inputs, colour + tag filter + optional title per
-// question slot (drag to reorder), the pack forecast and a reset to defaults.
+// The deck panel is the flow from the redesign — quick-pick a game type, pick
+// a deck card (name, description, tags, settings cog, PLAY), filter/sort the
+// list, create/copy/edit custom decks. Hard default decks can never be altered,
+// only copied. PLAY deals straight away with that deck's settings; the cog
+// opens the deck editor. The page owns persistence (localStorage) and mirrors
+// the settings back in as a prop.
 export interface CardReadingSetupPayload {
   players: { name: string }[]
   readerMode: ReaderMode
@@ -50,41 +47,40 @@ const props = withDefaults(defineProps<{
   questions?: Question[]
   /** Tag catalogue offered in the slot tag picker. */
   tags?: string[]
-  /** Presets offered in the selector (built-in + saved). */
-  presets?: CardReadingPreset[]
-  /** Id of the preset currently applied (null = custom). */
-  activePresetId?: string | null
+  /** Decks offered in the picker (hard defaults + saved). */
+  decks?: CardReadingDeck[]
+  /** Id of the deck currently selected (null = custom set-up). */
+  activeDeckId?: string | null
 }>(), {
   counts: () => ({ all: 0, easy: 0, medium: 0, hard: 0 }),
   maxPlayers: 6,
   settings: () => defaultCardReadingSettings(),
   questions: () => [],
   tags: () => [],
-  presets: () => [],
-  activePresetId: null
+  decks: () => [],
+  activeDeckId: null
 })
 
 const emit = defineEmits<{
   start: [payload: CardReadingSetupPayload]
   'update:settings': [settings: CardReadingSettings]
   'reset-settings': []
-  'preset-applied': [id: string | null]
-  'save-preset': [name: string]
-  'update-preset': [id: string, name: string]
-  'delete-preset': [id: string]
+  /** The deck the table is on changed (null = hand-made set-up). */
+  'deck-applied': [id: string | null]
+  /** Save the current settings as a new custom deck. */
+  'save-deck': [form: DeckForm]
+  /** New deck from scratch: reset to the game's defaults, then save under this name. */
+  'new-deck': [form: DeckForm]
+  /** Copy of a hard default: apply the default, then save under this name. */
+  'copy-deck': [sourceId: string, form: DeckForm]
+  /** Save over one of the player's own decks in place. */
+  'update-deck': [id: string, form: DeckForm]
+  'delete-deck': [id: string]
 }>()
-
-const DIFFICULTIES: { value: QuestionDifficulty | 'all', label: string }[] = [
-  { value: 'all', label: 'ALL' },
-  { value: 'easy', label: 'EASY' },
-  { value: 'medium', label: 'MEDIUM' },
-  { value: 'hard', label: 'HARD' }
-]
 
 /** Local, always-normalised copy of the settings; every change is emitted up. */
 const state = reactive<CardReadingSettings>(normaliseCardReadingSettings(props.settings))
 
-const settingsOpen = ref(false)
 const readerMode = ref<ReaderMode>('rotate')
 
 function buildSeats(count: number) {
@@ -97,12 +93,6 @@ const seats = ref<{ id: number, name: string }[]>(
 let nextSeatId = seats.value.length + 1
 
 const playerMode = computed(() => state.playerMode)
-const difficulty = computed({
-  get: () => state.difficulty,
-  set: (value: QuestionDifficulty | 'all') => apply({ difficulty: value })
-})
-const count = computed(() => state.questionsPerCard)
-const turns = computed(() => state.turns)
 
 /**
  * The bank's availability for the current deck: when the question bank is
@@ -151,74 +141,91 @@ function syncSeats() {
   }
 }
 
-/** The preset the table is currently on (undefined = hand-made set-up). */
-const activePreset = computed(() => props.presets.find(preset => preset.id === props.activePresetId))
-/** A custom preset stays SELECTED while it is edited, so SAVE can write over it. */
-const editingCustomPreset = computed(() => activePreset.value !== undefined && !activePreset.value.builtIn)
+/** The deck the table is currently on (undefined = hand-made set-up). */
+const activeDeck = computed(() => props.decks.find(deck => deck.id === props.activeDeckId))
+/** A custom deck stays SELECTED while it is edited, so SAVE can write over it. */
+const editingCustomDeck = computed(() => activeDeck.value !== undefined && !activeDeck.value.isDefault)
 
 /**
- * A hand-edit keeps a custom preset selected (its SAVE button writes the change
- * back) but detaches from a default preset: a default can never be altered, so
+ * A hand-edit keeps a custom deck selected (its SAVE button writes the change
+ * back) but detaches from a hard default: a default can never be altered, so
  * editing away from it means the table is on a hand-made set-up.
  */
-function settlePreset() {
-  emit('preset-applied', editingCustomPreset.value ? activePreset.value!.id : null)
+function settleDeck() {
+  emit('deck-applied', editingCustomDeck.value ? activeDeck.value!.id : null)
+}
+
+function cloneSettings(next: CardReadingSettings): CardReadingSettings {
+  return {
+    ...next,
+    colours: [...next.colours],
+    slotTags: next.slotTags.map(tags => [...tags]),
+    slotTitles: [...next.slotTitles]
+  }
+}
+
+function commit(next: CardReadingSettings) {
+  Object.assign(state, next)
+  emit('update:settings', cloneSettings(next))
 }
 
 /** Apply a settings patch locally and hand the whole set up to be persisted. */
 function apply(patch: Partial<CardReadingSettings>) {
-  const next = withPackMaxTurns(normaliseCardReadingSettings({ ...state, ...patch }))
-  Object.assign(state, next)
-  emit('update:settings', {
-    ...next,
-    colours: [...next.colours],
-    slotTags: next.slotTags.map(tags => [...tags]),
-    slotTitles: [...next.slotTitles]
-  })
-  settlePreset()
+  commit(withPackMaxTurns(normaliseCardReadingSettings({ ...state, ...patch })))
+  settleDeck()
 }
 
-/** Apply a preset (built-in or saved) to the setup state. */
-function applyPresetFromList(id: string) {
-  const preset = findPreset(props.presets, id)
-  if (!preset) return
-  const next = withPackMaxTurns(applyPresetToSettings(state, preset))
-  Object.assign(state, next)
-  emit('update:settings', {
-    ...next,
-    colours: [...next.colours],
-    slotTags: next.slotTags.map(tags => [...tags]),
-    slotTitles: [...next.slotTitles]
-  })
-  emit('preset-applied', preset.id)
-}
-
-/** Drag-and-drop slot reorder: the slot (colour + tag filter) moves as one unit. */
+/** Drag-and-drop slot reorder: the slot (colour + tag filter + title) moves as one unit. */
 function reorderSlots(from: number, to: number) {
-  const next = moveSlot(state, from, to)
-  Object.assign(state, next)
-  emit('update:settings', {
-    ...next,
-    colours: [...next.colours],
-    slotTags: next.slotTags.map(tags => [...tags]),
-    slotTitles: [...next.slotTitles]
-  })
-  settlePreset()
+  commit(moveSlot(state, from, to))
+  settleDeck()
 }
 
-/** Save the current settings under a name (the page writes localStorage). */
-function savePreset(name: string) {
-  emit('save-preset', name)
+/** Select a deck (from the picker's settings cog) and apply it to the table. */
+function applyDeckFromList(id: string) {
+  const deck = findDeck(props.decks, id)
+  if (!deck) return
+  commit(withPackMaxTurns(applyDeckToSettings(state, deck)))
+  emit('deck-applied', deck.id)
 }
 
-/** Save over one of the player's own presets in place (rename + settings). */
-function updatePreset(id: string, name: string) {
-  emit('update-preset', id, name)
+/** PLAY on a deck card: apply the deck and deal the cards straight away. */
+function playDeck(id: string) {
+  const deck = findDeck(props.decks, id)
+  if (!deck) return
+  const next = withPackMaxTurns(applyDeckToSettings(state, deck))
+  commit(next)
+  emit('deck-applied', deck.id)
+  emit('start', buildPayload(next))
 }
 
-/** Remove one of the player's own presets. */
-function deletePreset(id: string) {
-  emit('delete-preset', id)
+/** NEW DECK from scratch: back to the game's default settings, then save + edit. */
+function newDeck(form: DeckForm) {
+  const defaults = withPackMaxTurns(defaultCardReadingSettings())
+  commit(defaults)
+  emit('reset-settings')
+  emit('new-deck', form)
+}
+
+/** COPY of a hard default: apply it to the table, then save the copy. */
+function copyDeck(sourceId: string, form: DeckForm) {
+  applyDeckFromList(sourceId)
+  emit('copy-deck', sourceId, form)
+}
+
+/** Save the current settings under a new name (the page writes localStorage). */
+function saveDeck(form: DeckForm) {
+  emit('save-deck', form)
+}
+
+/** Save over one of the player's own decks in place (rename + description). */
+function updateDeck(id: string, form: DeckForm) {
+  emit('update-deck', id, form)
+}
+
+/** Remove one of the player's own decks. */
+function deleteDeck(id: string) {
+  emit('delete-deck', id)
 }
 
 function selectMode(mode: 'solo' | 'group') {
@@ -243,46 +250,36 @@ function removeSeat(id: number) {
   apply({ playerCount: seats.value.length })
 }
 
-function nudgeCount(delta: number) {
-  apply({ questionsPerCard: state.questionsPerCard + delta })
-}
-
-function nudgeTurns(delta: number) {
-  apply({ turns: state.turns + delta })
-}
-
 /** Reset to defaults: local state, seats and the persisted copy. */
 function resetAll() {
   const defaults = withPackMaxTurns(defaultCardReadingSettings())
-  Object.assign(state, defaults)
+  commit(defaults)
   seats.value = []
   nextSeatId = 1
   syncSeats()
-  emit('update:settings', {
-    ...defaults,
-    colours: [...defaults.colours],
-    slotTags: defaults.slotTags.map(tags => [...tags]),
-    slotTitles: [...defaults.slotTitles]
-  })
   emit('reset-settings')
-  emit('preset-applied', null)
+  emit('deck-applied', null)
 }
 
-function submit() {
-  const players = state.playerMode === 'solo'
+function buildPayload(snapshot: CardReadingSettings): CardReadingSetupPayload {
+  const players = snapshot.playerMode === 'solo'
     ? [{ name: 'You' }]
     : seats.value.map((seat, index) => ({ name: seat.name.trim() || `Player ${index + 1}` }))
 
-  emit('start', {
+  return {
     players,
     readerMode: readerMode.value,
-    difficulty: state.difficulty,
-    questionsPerCard: state.questionsPerCard,
-    turns: state.turns,
-    colours: state.colours.slice(0, state.questionsPerCard),
-    slotTags: state.slotTags.slice(0, state.questionsPerCard).map(tags => [...tags]),
-    slotTitles: state.slotTitles.slice(0, state.questionsPerCard)
-  })
+    difficulty: snapshot.difficulty,
+    questionsPerCard: snapshot.questionsPerCard,
+    turns: snapshot.turns,
+    colours: snapshot.colours.slice(0, snapshot.questionsPerCard),
+    slotTags: snapshot.slotTags.slice(0, snapshot.questionsPerCard).map(tags => [...tags]),
+    slotTitles: snapshot.slotTitles.slice(0, snapshot.questionsPerCard)
+  }
+}
+
+function submit() {
+  emit('start', buildPayload(state))
 }
 
 // The page loads the stored settings after hydration — mirror them in, pulled
@@ -393,118 +390,36 @@ watch(() => props.settings, (next) => {
 
     <UiPixelPanel accent="cyan" class="gg-setup__panel">
       <h2 class="gg-setup__heading font-pixel">
-        THE DECK
+        PICK A DECK
       </h2>
 
-      <div class="gg-setup__block">
-        <span class="gg-setup__label font-pixel">DIFFICULTY</span>
-        <div class="gg-setup__choices gg-setup__choices--wrap" role="group" aria-label="Difficulty">
-          <button
-            v-for="option in DIFFICULTIES"
-            :key="option.value"
-            type="button"
-            class="gg-setup__choice font-pixel"
-            :class="{ 'gg-setup__choice--on': difficulty === option.value }"
-            :aria-pressed="difficulty === option.value"
-            @click="difficulty = option.value"
-          >
-            {{ option.label }}
-          </button>
-        </div>
-        <p class="gg-setup__hint">
-          {{ matching }} QUESTION{{ matching === 1 ? '' : 'S' }} MATCH
-        </p>
-      </div>
-
-      <div class="gg-setup__block">
-        <span class="gg-setup__label font-pixel">QUESTIONS PER CARD</span>
-        <div class="gg-setup__stepper">
-          <button
-            type="button"
-            class="gg-setup__step font-pixel"
-            aria-label="Fewer questions per card"
-            :disabled="count <= MIN_QUESTIONS_PER_CARD"
-            @click="nudgeCount(-1)"
-          >
-            -
-          </button>
-          <output class="gg-setup__value font-pixel">{{ count }}</output>
-          <button
-            type="button"
-            class="gg-setup__step font-pixel"
-            aria-label="More questions per card"
-            :disabled="count >= MAX_QUESTIONS_PER_CARD"
-            @click="nudgeCount(1)"
-          >
-            +
-          </button>
-        </div>
-        <p class="gg-setup__hint">
-          THE READER PICKS ONE OF THEM PER TURN
-        </p>
-      </div>
-
-      <div class="gg-setup__block">
-        <span class="gg-setup__label font-pixel">TURNS</span>
-        <div class="gg-setup__stepper">
-          <button
-            type="button"
-            class="gg-setup__step font-pixel"
-            aria-label="Fewer turns"
-            :disabled="turns <= MIN_TURNS"
-            @click="nudgeTurns(-1)"
-          >
-            -
-          </button>
-          <output class="gg-setup__value font-pixel">{{ turns }}</output>
-          <button
-            type="button"
-            class="gg-setup__step font-pixel"
-            aria-label="More turns"
-            :disabled="turns >= maxTurns"
-            @click="nudgeTurns(1)"
-          >
-            +
-          </button>
-        </div>
-        <p class="gg-setup__hint">
-          ONE TURN = ONE CARD · MAX {{ maxTurns }} TURNS ({{ matching }} ÷ {{ count }})
-        </p>
-      </div>
-
-      <p class="gg-setup__hint font-pixel">
-        {{ cardCount }} CARD{{ cardCount === 1 ? '' : 'S' }} · {{ questionCount }} QUESTION{{ questionCount === 1 ? '' : 'S' }}
+      <p class="gg-setup__hint font-pixel" data-active-deck>
+        {{ activeDeck ? `ACTIVE: ${activeDeck.name.toUpperCase()}` : 'ACTIVE: CUSTOM SET-UP' }}
+        · {{ cardCount }} CARD{{ cardCount === 1 ? '' : 'S' }} · {{ questionCount }} QUESTION{{ questionCount === 1 ? '' : 'S' }}
+        · MAX {{ maxTurns }} TURN{{ maxTurns === 1 ? '' : 'S' }}
       </p>
       <p v-if="deckShort" class="gg-setup__warn font-pixel">
         ONLY {{ matching }} MATCH - DECK WILL BE SHORT.
       </p>
 
-      <button
-        type="button"
-        class="gg-setup__settings-toggle font-pixel"
-        :aria-expanded="settingsOpen"
-        aria-controls="gg-cr-settings-panel"
-        @click="settingsOpen = !settingsOpen"
-      >
-        {{ settingsOpen ? 'CLOSE SETTINGS' : 'SETTINGS' }}
-      </button>
-
       <CardReadingSettingsPanel
-        v-if="settingsOpen"
-        id="gg-cr-settings-panel"
+        id="gg-cr-deck-panel"
         :settings="state"
         :available="matching"
         :questions="questions"
         :tags="tags"
-        :presets="presets"
-        :active-preset-id="activePresetId"
+        :decks="decks"
+        :active-deck-id="activeDeckId"
         @change="apply"
         @reorder="reorderSlots"
-        @apply-preset="applyPresetFromList"
-        @save-preset="savePreset"
-        @update-preset="updatePreset"
-        @delete-preset="deletePreset"
         @reset="resetAll"
+        @apply-deck="applyDeckFromList"
+        @play-deck="playDeck"
+        @new-deck="newDeck"
+        @copy-deck="copyDeck"
+        @save-deck="saveDeck"
+        @update-deck="updateDeck"
+        @delete-deck="deleteDeck"
       />
 
       <p class="gg-setup__hint">
@@ -565,10 +480,6 @@ watch(() => props.settings, (next) => {
   gap: 0.5rem;
 }
 
-.gg-setup__choices--wrap {
-  flex-wrap: wrap;
-}
-
 .gg-setup__choice {
   flex: 1 1 auto;
   font-size: 9px;
@@ -584,26 +495,6 @@ watch(() => props.settings, (next) => {
 .gg-setup__choice:hover,
 .gg-setup__choice:focus-visible {
   background: color-mix(in srgb, var(--color-nes-cyan) 25%, transparent);
-  outline: none;
-}
-
-.gg-setup__settings-toggle {
-  align-self: flex-start;
-  min-height: 48px;
-  font-size: 9px;
-  letter-spacing: 0.1em;
-  padding: 0.6rem 0.85rem;
-  color: var(--color-nes-yellow);
-  background: transparent;
-  border: 3px solid var(--color-nes-yellow);
-  cursor: pointer;
-}
-
-.gg-setup__settings-toggle:hover,
-.gg-setup__settings-toggle:focus-visible,
-.gg-setup__settings-toggle[aria-expanded='true'] {
-  color: var(--color-nes-black);
-  background: var(--color-nes-yellow);
   outline: none;
 }
 
@@ -673,38 +564,6 @@ watch(() => props.settings, (next) => {
   outline: none;
 }
 
-.gg-setup__stepper {
-  display: flex;
-  align-items: stretch;
-  gap: 0.5rem;
-}
-
-.gg-setup__step {
-  min-width: 52px;
-  min-height: 48px;
-  font-size: 1rem;
-  color: var(--color-nes-black);
-  background: var(--color-nes-cyan);
-  border: 3px solid var(--color-nes-black);
-  cursor: pointer;
-}
-
-.gg-setup__step:disabled {
-  opacity: 0.35;
-  cursor: default;
-}
-
-.gg-setup__value {
-  flex: 1 1 auto;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 1.1rem;
-  color: var(--color-nes-yellow);
-  background: var(--color-nes-black);
-  border: 3px solid var(--color-nes-cyan);
-}
-
 .gg-setup__hint {
   font-size: 8px;
   line-height: 1.8;
@@ -740,7 +599,7 @@ watch(() => props.settings, (next) => {
 
 @media (min-width: 768px) {
   .gg-setup {
-    max-width: 44rem;
+    max-width: 48rem;
   }
 
   .gg-setup__panel {

@@ -1,14 +1,15 @@
 // @vitest-environment nuxt
 /**
- * Card-reading settings UI — the redesigned panel (Nuxt UI components).
+ * Card-reading deck picker + editor UI (Nuxt UI components).
  *
  * Runs in the Nuxt test environment so the real UButton / UInput / USelect /
  * UModal / UCard / UBadge components resolve (they are auto-imported, aliased
  * to #build/ui/* — impossible to mount in plain happy-dom).
  *
- * Covers Batman's flow: select game type → filterable/sortable preset list →
- * edit → save/update (custom) or copy (hard default) → create new preset,
- * plus the slot editor that moved into the panel.
+ * Covers the redesigned flow: quick-pick game type (buttons) → deck cards
+ * (name, description, tags, settings cog, PLAY) → filter/sort → create new
+ * deck from scratch or copy a hard default → edit → save/update (custom) or
+ * copy (hard default), plus the slot editor that lives behind the cog.
  */
 import { describe, expect, it } from 'vitest'
 import { nextTick } from 'vue'
@@ -18,11 +19,11 @@ import CardReadingSettingsPanel from '../../app/components/card-reading/Settings
 import CardReadingSetup from '../../app/components/card-reading/Setup.vue'
 import { SLOT_PALETTE } from '../../layers/trivia/app/utils/card-reading'
 import {
-  defaultCardReadingPresets,
+  defaultCardReadingDecks,
   defaultCardReadingSettings,
   normaliseCardReadingSettings
 } from '../../layers/trivia/app/utils/card-reading-settings'
-import type { CardReadingPreset } from '../../layers/trivia/app/utils/card-reading-settings'
+import type { CardReadingDeck } from '../../layers/trivia/app/utils/card-reading-settings'
 import type { Question } from '../../app/types/game'
 
 /** Synthetic mixed bank for the tag-filter + forecast tests. */
@@ -55,38 +56,45 @@ function mixedQuestionBank(): Question[] {
 
 const bank = mixedQuestionBank()
 
-function customPreset(id: string, name: string, patch: Partial<ReturnType<typeof defaultCardReadingSettings>> = {}): CardReadingPreset {
+function customDeck(
+  id: string,
+  name: string,
+  patch: Partial<ReturnType<typeof defaultCardReadingSettings>> = {},
+  description = ''
+): CardReadingDeck {
   return {
     id,
     name,
-    builtIn: false,
+    description,
+    gameType: 'friends',
+    isDefault: false,
     settings: normaliseCardReadingSettings({ ...defaultCardReadingSettings(), ...patch }),
     createdAt: 1_700_000_000_000,
     updatedAt: 1_700_000_000_000
   }
 }
 
-/** Mount the settings panel with sane defaults for the preset picker. */
+/** Mount the deck panel with sane defaults for the picker. */
 async function mountPanel(props: Record<string, unknown> = {}) {
   return mountSuspended(CardReadingSettingsPanel, {
     props: {
       settings: defaultCardReadingSettings(),
       available: bank.length,
       questions: bank,
-      presets: defaultCardReadingPresets(),
-      activePresetId: null,
+      decks: defaultCardReadingDecks(),
+      activeDeckId: null,
       ...props
     }
   })
 }
 
-/** Open a preset's editor the way a user does: press its USE/EDIT button. */
-async function openEditor(wrapper: Awaited<ReturnType<typeof mountSuspended>>, presetId: string) {
-  const card = wrapper.find(`[data-preset="${presetId}"]`)
+/** Open a deck's editor the way a user does: press its settings cog. */
+async function openEditor(wrapper: Awaited<ReturnType<typeof mountSuspended>>, deckId: string) {
+  const card = wrapper.find(`[data-deck="${deckId}"]`)
   expect(card.exists()).toBe(true)
-  const btn = card.findAll('button').find(b => ['USE', 'EDIT'].includes(b.text().trim().toUpperCase()))
-  expect(btn).toBeTruthy()
-  await btn!.trigger('click')
+  const cog = card.findAll('button').find(b => (b.attributes('aria-label') ?? '').startsWith('Deck settings for'))
+  expect(cog).toBeTruthy()
+  await cog!.trigger('click')
 }
 
 /* UModal renders its content through a Teleport, so the dialogs live in
@@ -116,288 +124,323 @@ function dialogButtonDisabled(selector: string): boolean {
   return dialogEl<HTMLButtonElement>(selector).disabled
 }
 
-describe('card-reading settings — preset picker (game type → list)', () => {
-  it('lists the default presets with a DEFAULT badge and locked-by-design metadata', async () => {
+describe('card-reading decks — deck picker (game type → deck cards)', () => {
+  it('lists the hard defaults as deck cards with name, description, tags, cog and PLAY', async () => {
     const wrapper = await mountPanel()
 
-    const cards = wrapper.findAll('.gg-cset__preset-card')
+    const cards = wrapper.findAll('.gg-cset__deck-card')
     expect(cards).toHaveLength(3)
     expect(wrapper.text()).toContain('FRIENDS TRIVIA 6')
     expect(wrapper.text()).toContain('FRIENDS TRIVIA 10')
     expect(wrapper.text()).toContain('MIXED TRIVIA 6')
-    expect(wrapper.findAll('.gg-cset__preset-card--default')).toHaveLength(3)
+    // Descriptions + data-set tags ride on the cards.
+    expect(wrapper.text()).toContain('Six cards, six questions each — all Friends.')
+    const friendsCard = wrapper.find('[data-deck="friends-6"]')
+    expect(friendsCard.findAll('.gg-cset__deck-tag').map(node => node.text())).toEqual(['friends'])
+    const mixedCard = wrapper.find('[data-deck="mixed-6"]')
+    expect(mixedCard.findAll('.gg-cset__deck-tag').map(node => node.text())).toEqual(['mixed'])
+    // Defaults are marked DEFAULT and cannot be deleted — only copied.
+    expect(wrapper.findAll('.gg-cset__deck-card--default')).toHaveLength(3)
     expect(wrapper.text()).toContain('DEFAULT')
-    expect(wrapper.text()).toContain('SHIPS WITH THE GAME')
-    // A default preset has no DELETE — it can only be copied.
     expect(wrapper.find('[aria-label="Delete Friends Trivia 6"]').exists()).toBe(false)
     expect(wrapper.find('[aria-label="Copy Friends Trivia 6"]').exists()).toBe(true)
-    // No preset is active yet → the hand-made set-up can be opened.
+    // Every card has a settings cog and a PLAY button.
+    expect(friendsCard.find('[aria-label="Deck settings for Friends Trivia 6"]').exists()).toBe(true)
+    expect(friendsCard.find('[aria-label="Play Friends Trivia 6"]').exists()).toBe(true)
+    // No deck is active yet → the hand-made set-up can be opened.
     expect(wrapper.find('[aria-label="Edit current set-up"]').exists()).toBe(true)
   })
 
-  it('filters the list by name and by preset summary', async () => {
+  it('quick-picks the game type with buttons (no dropdown)', async () => {
+    const wrapper = await mountPanel()
+
+    const options = wrapper.findAll('[data-gametype]')
+    expect(options.map(node => node.attributes('data-gametype'))[0]).toBe('all')
+    expect(options.map(node => node.attributes('data-gametype')).sort()).toEqual(['all', 'bbt', 'friends', 'mixed'])
+    expect(wrapper.text()).toContain('FRIENDS TRIVIA')
+    expect(wrapper.text()).toContain('BIG BANG THEORY TRIVIA')
+    // Pressing Friends keeps Friends decks + the mixed one.
+    await wrapper.find('[data-gametype="friends"]').trigger('click')
+    expect(wrapper.findAll('.gg-cset__deck-card')).toHaveLength(3)
+    // Pressing BBT drops the Friends-only hard defaults.
+    await wrapper.find('[data-gametype="bbt"]').trigger('click')
+    expect(wrapper.findAll('.gg-cset__deck-card').map(node => node.attributes('data-deck'))).toEqual(['mixed-6'])
+    // Pressing Mixed Trivia shows only mixed decks.
+    await wrapper.find('[data-gametype="mixed"]').trigger('click')
+    expect(wrapper.findAll('.gg-cset__deck-card')).toHaveLength(1)
+    // Back to All Games restores the full list.
+    await wrapper.find('[data-gametype="all"]').trigger('click')
+    expect(wrapper.findAll('.gg-cset__deck-card')).toHaveLength(3)
+  })
+
+  it('filters the deck list by name, description and summary', async () => {
     const wrapper = await mountPanel({
-      presets: [...defaultCardReadingPresets(), customPreset('custom-friday-night', 'Friday Night')]
+      decks: [...defaultCardReadingDecks(), customDeck('custom-friday-night', 'Friday Night', { questionsPerCard: 4 }, 'season 1-3, hard questions')]
     })
 
-    const search = wrapper.find('#gg-cset-preset-search')
+    const search = wrapper.find('#gg-cset-deck-search')
     await search.setValue('friday')
-    expect(wrapper.findAll('.gg-cset__preset-card')).toHaveLength(1)
+    expect(wrapper.findAll('.gg-cset__deck-card')).toHaveLength(1)
     expect(wrapper.text()).toContain('FRIDAY NIGHT')
 
-    // Summary text is searchable too ("10 PER CARD" only matches Friends 10).
+    // Description text is searchable too.
+    await search.setValue('season 1-3, hard')
+    expect(wrapper.findAll('.gg-cset__deck-card')).toHaveLength(1)
+    expect(wrapper.text()).toContain('FRIDAY NIGHT')
+
+    // Summary text is searchable too ("10 per card" only matches Friends 10).
     await search.setValue('10 per card')
-    expect(wrapper.findAll('.gg-cset__preset-card')).toHaveLength(1)
+    expect(wrapper.findAll('.gg-cset__deck-card')).toHaveLength(1)
     expect(wrapper.text()).toContain('FRIENDS TRIVIA 10')
 
     await search.setValue('nothing-like-this')
-    expect(wrapper.findAll('.gg-cset__preset-card')).toHaveLength(0)
-    expect(wrapper.find('[data-presets-empty]').exists()).toBe(true)
+    expect(wrapper.findAll('.gg-cset__deck-card')).toHaveLength(0)
+    expect(wrapper.find('[data-decks-empty]').exists()).toBe(true)
   })
 
-  it('sorts the list by name and by recently saved', async () => {
-    const older = customPreset('custom-older', 'Zebra Night', {})
-    const newer = { ...customPreset('custom-newer', 'Alpha Night', {}), updatedAt: 1_800_000_000_000 }
+  it('sorts the deck list by name, recently saved, and defaults first', async () => {
+    const older = customDeck('custom-older', 'Zebra Night')
+    const newer = { ...customDeck('custom-newer', 'Alpha Night'), updatedAt: 1_800_000_000_000 }
     const wrapper = await mountPanel({
-      presets: [...defaultCardReadingPresets(), older, newer]
+      decks: [...defaultCardReadingDecks(), older, newer]
     })
 
-    const sort = wrapper.findAllComponents(USelect)[1]
+    const sort = wrapper.findAllComponents(USelect)[0]
     expect(sort).toBeTruthy()
 
     await sort.vm.$emit('update:modelValue', 'name')
-    let names = wrapper.findAll('.gg-cset__preset-name').map(node => node.text())
+    let names = wrapper.findAll('.gg-cset__deck-name').map(node => node.text())
     expect(names).toEqual(['ALPHA NIGHT', 'FRIENDS TRIVIA 10', 'FRIENDS TRIVIA 6', 'MIXED TRIVIA 6', 'ZEBRA NIGHT'])
 
     await sort.vm.$emit('update:modelValue', 'recent')
-    names = wrapper.findAll('.gg-cset__preset-name').map(node => node.text())
-    // Newest custom preset first; built-ins (no timestamp) drop to the bottom.
+    names = wrapper.findAll('.gg-cset__deck-name').map(node => node.text())
+    // Newest custom deck first; hard defaults (no timestamp) drop to the bottom.
     expect(names[0]).toBe('ALPHA NIGHT')
     expect(names[1]).toBe('ZEBRA NIGHT')
 
     await sort.vm.$emit('update:modelValue', 'default-first')
-    names = wrapper.findAll('.gg-cset__preset-name').map(node => node.text())
+    names = wrapper.findAll('.gg-cset__deck-name').map(node => node.text())
     expect(names.slice(0, 3)).toEqual(['FRIENDS TRIVIA 6', 'FRIENDS TRIVIA 10', 'MIXED TRIVIA 6'])
   })
 
-  it('narrows the list by game type (series) and keeps mixed presets', async () => {
+  it('PLAY on a deck card emits play-deck with that deck id', async () => {
     const wrapper = await mountPanel()
 
-    const gameType = wrapper.findAllComponents(USelect)[0]
-    expect(gameType).toBeTruthy()
-    // The bank only holds Friends questions → "All Games" + Friends Trivia.
-    const items = gameType.props('items') as { id: string, label: string }[]
-    expect(items[0]?.label).toBe('All Games')
-    // The synthetic bank holds Friends + Big Bang Theory questions.
-    expect(items.map(item => item.label).sort()).toEqual(['All Games', 'Big Bang Theory Trivia', 'Friends Trivia'])
+    await wrapper.find('[aria-label="Play Friends Trivia 10"]').trigger('click')
 
-    await gameType.vm.$emit('update:modelValue', 'friends')
-    // Friends-targeted presets + the mixed one (a slot with no series tag deals from every game).
-    expect(wrapper.findAll('.gg-cset__preset-card').length).toBe(3)
+    expect(wrapper.emitted('play-deck')).toEqual([['friends-10']])
   })
-})
 
-describe('card-reading settings — quick pick, locked defaults, copy flow', () => {
-  it('quick-picks a preset (USE) and opens its settings', async () => {
+  it('the settings cog selects the deck and opens its settings', async () => {
     const wrapper = await mountPanel()
 
     await openEditor(wrapper, 'friends-10')
 
-    expect(wrapper.emitted('apply-preset')).toEqual([['friends-10']])
-    // The editor stage opened for the applied preset.
+    expect(wrapper.emitted('apply-deck')).toEqual([['friends-10']])
     expect(wrapper.find('.gg-cset__editor-head').exists()).toBe(true)
     expect(wrapper.find('#gg-cset-per-card').exists()).toBe(true)
   })
+})
 
-  it('locks a default preset: no name field, no SAVE, controls disabled, copy offered', async () => {
+describe('card-reading decks — hard defaults, copy flow, create new', () => {
+  it('locks a hard default: no name/description fields, no SAVE, controls disabled, copy offered', async () => {
+    const deck = defaultCardReadingDecks()[0]!
     const wrapper = await mountPanel({
-      settings: normaliseCardReadingSettings({ ...defaultCardReadingSettings(), questionsPerCard: 6, slotTags: Array.from({ length: 6 }, () => ['friends']) }),
-      activePresetId: 'friends-6'
+      settings: deck.settings,
+      activeDeckId: 'friends-6'
     })
 
     await openEditor(wrapper, 'friends-6')
 
     expect(wrapper.find('[data-locked]').exists()).toBe(true)
     expect(wrapper.text()).toContain('CANNOT BE ALTERED')
-    // No rename field and no SAVE/DELETE while a default preset is active.
-    expect(wrapper.find('#gg-cset-preset-name').exists()).toBe(false)
-    expect(wrapper.find('[aria-label="Save preset"]').exists()).toBe(false)
-    expect(wrapper.find('[aria-label="Delete preset"]').exists()).toBe(false)
+    // No rename/description fields and no SAVE/DELETE while a hard default is active.
+    expect(wrapper.find('#gg-cset-deck-name').exists()).toBe(false)
+    expect(wrapper.find('#gg-cset-deck-description').exists()).toBe(false)
+    expect(wrapper.find('[aria-label="Save deck"]').exists()).toBe(false)
+    expect(wrapper.find('[aria-label="Delete deck"]').exists()).toBe(false)
     // The editor controls are disabled.
     expect(wrapper.find('#gg-cset-per-card').attributes('disabled')).toBeDefined()
     expect(wrapper.find('[aria-label="Slot 1: BLUE"]').attributes('disabled')).toBeDefined()
     // Copy & edit is the way out.
-    expect(wrapper.find('[aria-label="Copy preset and edit"]').exists()).toBe(true)
+    expect(wrapper.find('[aria-label="Copy deck and edit"]').exists()).toBe(true)
   })
 
-  it('copies a default preset: name dialog prefilled, confirm emits apply-preset + save-preset', async () => {
+  it('copies a hard default: name + description dialog prefilled, confirm emits copy-deck', async () => {
     const wrapper = await mountPanel()
 
     await wrapper.find('[aria-label="Copy Friends Trivia 6"]').trigger('click')
 
     expect(dialogEl<HTMLInputElement>('#gg-cset-name-input').value).toBe('Friends Trivia 6 COPY')
+    expect(dialogEl<HTMLInputElement>('#gg-cset-desc-input').value).toBe('Six cards, six questions each — all Friends.')
 
+    await typeInDialog('#gg-cset-desc-input', 'My own Friends deck')
     await clickDialog('.gg-cset__name-save')
 
-    expect(wrapper.emitted('apply-preset')).toEqual([['friends-6']])
-    expect(wrapper.emitted('save-preset')).toEqual([['Friends Trivia 6 COPY']])
+    expect(wrapper.emitted('copy-deck')).toEqual([['friends-6', { name: 'Friends Trivia 6 COPY', description: 'My own Friends deck' }]])
   })
 
-  it('starts a new preset from scratch through the name dialog', async () => {
+  it('starts a new deck from scratch through the name + description dialog', async () => {
     const wrapper = await mountPanel()
 
-    await wrapper.find('[aria-label="New preset"]').trigger('click')
+    await wrapper.find('[aria-label="New deck"]').trigger('click')
     expect(dialogEl<HTMLInputElement>('#gg-cset-name-input').value).toBe('')
 
     // Empty name → confirm disabled.
     expect(dialogButtonDisabled('.gg-cset__name-save')).toBe(true)
 
     await typeInDialog('#gg-cset-name-input', 'Sunday Night')
+    await typeInDialog('#gg-cset-desc-input', 'season 1-3, hard questions')
     expect(dialogButtonDisabled('.gg-cset__name-save')).toBe(false)
     await clickDialog('.gg-cset__name-save')
 
-    expect(wrapper.emitted('save-preset')).toEqual([['Sunday Night']])
+    expect(wrapper.emitted('new-deck')).toEqual([[{ name: 'Sunday Night', description: 'season 1-3, hard questions' }]])
+    // Creating a deck drops straight into the editor so it can be configured.
+    expect(wrapper.find('.gg-cset__editor-head').exists()).toBe(true)
   })
 
-  it('refuses a new preset named after a default preset', async () => {
+  it('refuses a new deck named after a hard default', async () => {
     const wrapper = await mountPanel()
 
-    await wrapper.find('[aria-label="New preset"]').trigger('click')
+    await wrapper.find('[aria-label="New deck"]').trigger('click')
     await typeInDialog('#gg-cset-name-input', 'Friends Trivia 6')
 
     expect(document.querySelector('[data-name-clash]')).toBeTruthy()
     expect(dialogButtonDisabled('.gg-cset__name-save')).toBe(true)
     await clickDialog('.gg-cset__name-save')
-    expect(wrapper.emitted('save-preset')).toBeUndefined()
+    expect(wrapper.emitted('new-deck')).toBeUndefined()
   })
 
-  it('warns when the typed name replaces an existing custom preset', async () => {
+  it('warns when the typed name replaces an existing custom deck', async () => {
     const wrapper = await mountPanel({
-      presets: [...defaultCardReadingPresets(), customPreset('custom-friday-night', 'Friday Night')]
+      decks: [...defaultCardReadingDecks(), customDeck('custom-friday-night', 'Friday Night')]
     })
 
-    await wrapper.find('[aria-label="New preset"]').trigger('click')
+    await wrapper.find('[aria-label="New deck"]').trigger('click')
     await typeInDialog('#gg-cset-name-input', 'Friday Night')
 
     expect(document.querySelector('[data-name-replace]')).toBeTruthy()
   })
 })
 
-describe('card-reading settings — custom preset: edit, save, save as new, delete', () => {
-  const custom = customPreset('custom-friday-night', 'Friday Night')
+describe('card-reading decks — custom deck: edit, save, save as new, delete', () => {
+  const custom = customDeck('custom-friday-night', 'Friday Night', {}, 'season 1-3, hard questions')
 
-  it('shows a custom preset with its name, SAVE gated on changes, and a confirm before overwrite', async () => {
+  it('shows a custom deck with its name + description, SAVE gated on changes, confirm before overwrite', async () => {
     const wrapper = await mountPanel({
       settings: custom.settings,
-      presets: [...defaultCardReadingPresets(), custom],
-      activePresetId: 'custom-friday-night'
+      decks: [...defaultCardReadingDecks(), custom],
+      activeDeckId: 'custom-friday-night'
     })
 
     await openEditor(wrapper, 'custom-friday-night')
 
-    const name = wrapper.find('#gg-cset-preset-name')
+    const name = wrapper.find('#gg-cset-deck-name')
     expect((name.element as HTMLInputElement).value).toBe('Friday Night')
+    const desc = wrapper.find('#gg-cset-deck-description')
+    expect((desc.element as HTMLInputElement).value).toBe('season 1-3, hard questions')
     // Nothing changed yet → SAVE is disabled.
-    expect((wrapper.find('[aria-label="Save preset"]').element as HTMLButtonElement).disabled).toBe(true)
+    expect((wrapper.find('[aria-label="Save deck"]').element as HTMLButtonElement).disabled).toBe(true)
 
     // Hand-edit a control → SAVE arms up. The page echoes the change back as a prop.
     await wrapper.find('#gg-cset-per-card').setValue('8')
     await wrapper.setProps({ settings: normaliseCardReadingSettings({ ...custom.settings, questionsPerCard: 8 }) })
-    const save = wrapper.find('[aria-label="Save preset"]')
+    const save = wrapper.find('[aria-label="Save deck"]')
     expect((save.element as HTMLButtonElement).disabled).toBe(false)
 
-    // SAVE asks first (confirm dialog), then emits update-preset.
+    // SAVE asks first (confirm dialog), then emits update-deck.
     await save.trigger('click')
-    expect(wrapper.emitted('update-preset')).toBeUndefined()
+    expect(wrapper.emitted('update-deck')).toBeUndefined()
     await clickDialog('.gg-cset__confirm-yes')
-    expect(wrapper.emitted('update-preset')).toEqual([['custom-friday-night', 'Friday Night']])
+    expect(wrapper.emitted('update-deck')).toEqual([['custom-friday-night', { name: 'Friday Night', description: 'season 1-3, hard questions' }]])
   })
 
-  it('renames a custom preset and saves the new name with it', async () => {
+  it('renames a custom deck and updates its description in the same save', async () => {
     const wrapper = await mountPanel({
       settings: custom.settings,
-      presets: [...defaultCardReadingPresets(), custom],
-      activePresetId: 'custom-friday-night'
+      decks: [...defaultCardReadingDecks(), custom],
+      activeDeckId: 'custom-friday-night'
     })
 
     await openEditor(wrapper, 'custom-friday-night')
-    await wrapper.find('#gg-cset-preset-name').setValue('Saturday Night')
-    await wrapper.find('[aria-label="Save preset"]').trigger('click')
+    await wrapper.find('#gg-cset-deck-name').setValue('Saturday Night')
+    await wrapper.find('#gg-cset-deck-description').setValue('weekend warm-up')
+    await wrapper.find('[aria-label="Save deck"]').trigger('click')
     await clickDialog('.gg-cset__confirm-yes')
 
-    expect(wrapper.emitted('update-preset')).toEqual([['custom-friday-night', 'Saturday Night']])
+    expect(wrapper.emitted('update-deck')).toEqual([['custom-friday-night', { name: 'Saturday Night', description: 'weekend warm-up' }]])
   })
 
   it('saves a copy under a new name without touching the original', async () => {
     const wrapper = await mountPanel({
       settings: custom.settings,
-      presets: [...defaultCardReadingPresets(), custom],
-      activePresetId: 'custom-friday-night'
+      decks: [...defaultCardReadingDecks(), custom],
+      activeDeckId: 'custom-friday-night'
     })
 
     await openEditor(wrapper, 'custom-friday-night')
-    await wrapper.find('[aria-label="Save as new preset"]').trigger('click')
+    await wrapper.find('[aria-label="Save as new deck"]').trigger('click')
 
     expect(dialogEl<HTMLInputElement>('#gg-cset-name-input').value).toBe('Friday Night COPY')
     await clickDialog('.gg-cset__name-save')
 
-    expect(wrapper.emitted('save-preset')).toEqual([['Friday Night COPY']])
-    expect(wrapper.emitted('update-preset')).toBeUndefined()
+    expect(wrapper.emitted('save-deck')).toEqual([[{ name: 'Friday Night COPY', description: 'season 1-3, hard questions' }]])
+    expect(wrapper.emitted('update-deck')).toBeUndefined()
   })
 
-  it('deletes a custom preset only after the confirm dialog', async () => {
+  it('deletes a custom deck only after the confirm dialog', async () => {
     const wrapper = await mountPanel({
       settings: custom.settings,
-      presets: [...defaultCardReadingPresets(), custom],
-      activePresetId: 'custom-friday-night'
+      decks: [...defaultCardReadingDecks(), custom],
+      activeDeckId: 'custom-friday-night'
     })
 
     await openEditor(wrapper, 'custom-friday-night')
-    await wrapper.find('[aria-label="Delete preset"]').trigger('click')
-    expect(wrapper.emitted('delete-preset')).toBeUndefined()
+    await wrapper.find('[aria-label="Delete deck"]').trigger('click')
+    expect(wrapper.emitted('delete-deck')).toBeUndefined()
 
     await clickDialog('.gg-cset__confirm-yes')
-    expect(wrapper.emitted('delete-preset')).toEqual([['custom-friday-night']])
+    expect(wrapper.emitted('delete-deck')).toEqual([['custom-friday-night']])
   })
 
-  it('cancelling the confirm dialog leaves the preset alone', async () => {
+  it('cancelling the confirm dialog leaves the deck alone', async () => {
     const wrapper = await mountPanel({
       settings: custom.settings,
-      presets: [...defaultCardReadingPresets(), custom],
-      activePresetId: 'custom-friday-night'
+      decks: [...defaultCardReadingDecks(), custom],
+      activeDeckId: 'custom-friday-night'
     })
 
     await openEditor(wrapper, 'custom-friday-night')
-    await wrapper.find('[aria-label="Delete preset"]').trigger('click')
+    await wrapper.find('[aria-label="Delete deck"]').trigger('click')
     await clickDialog('.gg-cset__confirm-cancel')
 
-    expect(wrapper.emitted('delete-preset')).toBeUndefined()
+    expect(wrapper.emitted('delete-deck')).toBeUndefined()
   })
 })
 
-describe('card-reading settings — slot editor (colours, titles, tags, reorder, forecast)', () => {
-  const custom = customPreset('custom-mine', 'Mine')
+describe('card-reading decks — slot editor (colours, titles, tags, reorder, forecast)', () => {
+  const custom = customDeck('custom-mine', 'Mine')
 
   async function mountEditor(settingsPatch: Record<string, unknown> = {}, props: Record<string, unknown> = {}) {
     const merged = {
       settings: normaliseCardReadingSettings(settingsPatch),
-      presets: [...defaultCardReadingPresets(), custom],
-      activePresetId: 'custom-mine' as string | null,
+      decks: [...defaultCardReadingDecks(), custom],
+      activeDeckId: 'custom-mine' as string | null,
       ...props
     }
     const wrapper = await mountPanel(merged)
-    if (merged.activePresetId === null) {
+    if (merged.activeDeckId === null) {
       // Hand-made set-up: the editor opens from the "edit current set-up" button.
       await wrapper.find('[aria-label="Edit current set-up"]').trigger('click')
     }
     else {
-      await openEditor(wrapper, merged.activePresetId)
+      await openEditor(wrapper, merged.activeDeckId)
     }
     return wrapper
   }
 
   it('shows one colour row per question slot with the whole palette', async () => {
-    const wrapper = await mountEditor({ questionsPerCard: 3, turns: 2 }, { activePresetId: null, presets: defaultCardReadingPresets() })
+    const wrapper = await mountEditor({ questionsPerCard: 3, turns: 2 }, { activeDeckId: null, decks: defaultCardReadingDecks() })
 
     expect(wrapper.findAll('.gg-cset__slot')).toHaveLength(3)
     expect(wrapper.findAll('.gg-cset__slot')[0]?.findAll('.gg-cset__swatch')).toHaveLength(SLOT_PALETTE.length)
@@ -454,7 +497,7 @@ describe('card-reading settings — slot editor (colours, titles, tags, reorder,
   })
 
   it('warns when the deck asked for is bigger than the bank', async () => {
-    const wrapper = await mountEditor({ questionsPerCard: 6, turns: 6 }, { questions: [], available: 10, presets: [...defaultCardReadingPresets(), custom] })
+    const wrapper = await mountEditor({ questionsPerCard: 6, turns: 6 }, { questions: [], available: 10, decks: [...defaultCardReadingDecks(), custom] })
 
     expect(wrapper.text()).toContain('DECK WILL BE SHORT')
     expect(wrapper.find('[data-forecast="pack"]').text()).toBe('10 ÷ 6 = 1 POTENTIAL CARDS (MAX 1 TURNS)')
@@ -472,7 +515,7 @@ describe('card-reading settings — slot editor (colours, titles, tags, reorder,
   })
 
   it('assigns tags to a slot (multi-select, AND logic) and clears them again', async () => {
-    const wrapper = await mountEditor({ questionsPerCard: 2 }, { activePresetId: null, presets: defaultCardReadingPresets() })
+    const wrapper = await mountEditor({ questionsPerCard: 2 }, { activeDeckId: null, decks: defaultCardReadingDecks() })
 
     // The tag picker opens on tap (no raw summary/details element).
     await wrapper.find('[aria-label="Slot 1 tag filter"]').trigger('click')
@@ -543,7 +586,7 @@ describe('card-reading settings — slot editor (colours, titles, tags, reorder,
   })
 
   it('keeps a typed space in a slot title while the field has focus, then shows the trimmed title on blur', async () => {
-    const wrapper = await mountEditor({ questionsPerCard: 2 }, { activePresetId: null, presets: defaultCardReadingPresets() })
+    const wrapper = await mountEditor({ questionsPerCard: 2 }, { activeDeckId: null, decks: defaultCardReadingDecks() })
 
     const input = wrapper.find('[aria-label="Slot 1 title"]')
     expect((input.element as HTMLInputElement).value).toBe('')
@@ -561,103 +604,140 @@ describe('card-reading settings — slot editor (colours, titles, tags, reorder,
   })
 })
 
-describe('card-reading — settings panel inside the setup screen', () => {
+describe('card-reading — deck picker inside the setup screen', () => {
   const counts = { all: 727, easy: 182, medium: 240, hard: 305 }
 
-  it('opens the settings panel from the setup screen and shows the preset flow', async () => {
+  it('shows the deck picker inline on the setup screen (game type + deck cards)', async () => {
     const wrapper = await mountSuspended(CardReadingSetup, {
-      props: { counts, settings: defaultCardReadingSettings(), presets: defaultCardReadingPresets() }
+      props: { counts, settings: defaultCardReadingSettings(), decks: defaultCardReadingDecks() }
     })
 
-    expect(wrapper.find('.gg-cset').exists()).toBe(false)
-
-    await wrapper.find('.gg-setup__settings-toggle').trigger('click')
-
-    expect(wrapper.find('.gg-setup__settings-toggle').attributes('aria-expanded')).toBe('true')
     expect(wrapper.find('.gg-cset').exists()).toBe(true)
-    // Stage 1 is the picker: game type + presets.
     expect(wrapper.text()).toContain('GAME TYPE')
-    expect(wrapper.text()).toContain('PRESETS')
+    expect(wrapper.text()).toContain('DECKS')
     expect(wrapper.text()).toContain('FRIENDS TRIVIA 6')
+    expect(wrapper.findAll('[data-gametype]').length).toBeGreaterThan(0)
+    expect(wrapper.find('[data-active-deck]').text()).toContain('CUSTOM SET-UP')
   })
 
-  it('applies a default preset from the picker and emits preset-applied + update:settings', async () => {
+  it('PLAY on a deck emits deck-applied + update:settings + start with that deck settings', async () => {
+    const wrapper = await mountSuspended(CardReadingSetup, {
+      props: {
+        counts: { all: 727, easy: 182, medium: 240, hard: 305 },
+        decks: defaultCardReadingDecks()
+      }
+    })
+
+    await wrapper.find('[aria-label="Play Friends Trivia 10"]').trigger('click')
+
+    expect(wrapper.emitted('deck-applied')).toEqual([['friends-10']])
+    const emitted = wrapper.emitted('update:settings')?.at(-1)?.[0] as { questionsPerCard: number, slotTags: string[][] }
+    expect(emitted.questionsPerCard).toBe(10)
+    expect(emitted.slotTags.slice(0, 10)).toEqual(Array.from({ length: 10 }, () => ['friends']))
+    const payload = wrapper.emitted('start')?.[0]?.[0] as { questionsPerCard: number, turns: number, slotTags: string[][] }
+    expect(payload.questionsPerCard).toBe(10)
+    expect(payload.turns).toBe(10)
+    expect(payload.slotTags.slice(0, 10)).toEqual(Array.from({ length: 10 }, () => ['friends']))
+  })
+
+  it('the settings cog opens a hard default read-only and emits deck-applied', async () => {
     const wrapper = await mountSuspended(CardReadingSetup, {
       props: {
         counts: { all: 6, easy: 2, medium: 2, hard: 2 },
         questions: bank,
-        presets: defaultCardReadingPresets()
+        decks: defaultCardReadingDecks()
       }
     })
 
-    await wrapper.find('.gg-setup__settings-toggle').trigger('click')
     await openEditor(wrapper, 'friends-10')
 
-    expect(wrapper.emitted('preset-applied')).toEqual([['friends-10']])
+    expect(wrapper.emitted('deck-applied')).toEqual([['friends-10']])
     const emitted = wrapper.emitted('update:settings')?.at(-1)?.[0] as { questionsPerCard: number, slotTags: string[][] }
     expect(emitted.questionsPerCard).toBe(10)
     expect(emitted.slotTags.slice(0, 10)).toEqual(Array.from({ length: 10 }, () => ['friends']))
     expect(wrapper.findAll('.gg-cset__slot')).toHaveLength(10)
   })
 
-  it('emits save-preset from the panel (new preset through the name dialog)', async () => {
+  it('NEW DECK resets to the defaults and emits new-deck', async () => {
     const wrapper = await mountSuspended(CardReadingSetup, {
       props: {
-        counts: { all: 6, easy: 2, medium: 2, hard: 2 },
-        questions: bank,
-        presets: [...defaultCardReadingPresets(), customPreset('custom-mine', 'Mine')],
-        activePresetId: 'custom-mine'
+        counts,
+        settings: normaliseCardReadingSettings({ questionsPerCard: 3, turns: 2, difficulty: 'hard' }),
+        decks: defaultCardReadingDecks()
       }
     })
 
-    await wrapper.find('.gg-setup__settings-toggle').trigger('click')
-    await openEditor(wrapper, 'custom-mine')
-    await wrapper.find('[aria-label="Save as new preset"]').trigger('click')
-    await typeInDialog('#gg-cset-name-input', 'Mine')
+    await wrapper.find('[aria-label="New deck"]').trigger('click')
+    await typeInDialog('#gg-cset-name-input', 'Sunday Night')
     await clickDialog('.gg-cset__name-save')
 
-    expect(wrapper.emitted('save-preset')).toEqual([['Mine']])
+    expect(wrapper.emitted('new-deck')).toEqual([[{ name: 'Sunday Night', description: '' }]])
+    expect(wrapper.emitted('reset-settings')).toHaveLength(1)
+    const emitted = wrapper.emitted('update:settings')?.at(-1)?.[0] as { questionsPerCard: number, turns: number, difficulty: string }
+    expect(emitted.questionsPerCard).toBe(6)
+    expect(emitted.turns).toBe(6)
+    expect(emitted.difficulty).toBe('all')
   })
 
-  it('emits update-preset + delete-preset from the panel for a custom preset', async () => {
+  it('COPY on a hard default applies it and emits copy-deck', async () => {
     const wrapper = await mountSuspended(CardReadingSetup, {
       props: {
         counts: { all: 6, easy: 2, medium: 2, hard: 2 },
         questions: bank,
-        presets: [...defaultCardReadingPresets(), customPreset('custom-mine', 'Mine')],
-        activePresetId: 'custom-mine'
+        decks: defaultCardReadingDecks()
       }
     })
 
-    await wrapper.find('.gg-setup__settings-toggle').trigger('click')
-    await openEditor(wrapper, 'custom-mine')
+    await wrapper.find('[aria-label="Copy Friends Trivia 10"]').trigger('click')
+    await typeInDialog('#gg-cset-name-input', 'My Friends Ten')
+    await clickDialog('.gg-cset__name-save')
 
-    await wrapper.find('#gg-cset-turns').setValue('2')
-    await wrapper.find('[aria-label="Save preset"]').trigger('click')
-    await clickDialog('.gg-cset__confirm-yes')
-    expect(wrapper.emitted('update-preset')).toEqual([['custom-mine', 'Mine']])
-
-    await wrapper.find('[aria-label="Delete preset"]').trigger('click')
-    await clickDialog('.gg-cset__confirm-yes')
-    expect(wrapper.emitted('delete-preset')).toEqual([['custom-mine']])
+    expect(wrapper.emitted('deck-applied')).toEqual([['friends-10']])
+    expect(wrapper.emitted('copy-deck')).toEqual([['friends-10', { name: 'My Friends Ten', description: 'Ten cards, ten questions each — the long Friends night.' }]])
+    const emitted = wrapper.emitted('update:settings')?.at(-1)?.[0] as { questionsPerCard: number }
+    expect(emitted.questionsPerCard).toBe(10)
   })
 
-  it('numbers edits in the settings panel re-forecast the pack', async () => {
+  it('emits save-deck, update-deck and delete-deck from the panel', async () => {
+    const mine = customDeck('custom-mine', 'Mine', {}, 'my deck')
     const wrapper = await mountSuspended(CardReadingSetup, {
-      props: { counts, settings: defaultCardReadingSettings(), presets: defaultCardReadingPresets() }
+      props: {
+        counts: { all: 6, easy: 2, medium: 2, hard: 2 },
+        questions: bank,
+        settings: mine.settings,
+        decks: [...defaultCardReadingDecks(), mine],
+        activeDeckId: 'custom-mine'
+      }
     })
-    await wrapper.find('.gg-setup__settings-toggle').trigger('click')
+
+    await openEditor(wrapper, 'custom-mine')
+
+    // Save as new.
+    await wrapper.find('[aria-label="Save as new deck"]').trigger('click')
+    await typeInDialog('#gg-cset-name-input', 'Mine Copy')
+    await clickDialog('.gg-cset__name-save')
+    expect(wrapper.emitted('save-deck')).toEqual([[{ name: 'Mine Copy', description: 'my deck' }]])
+
+    // Save over in place.
+    await wrapper.find('#gg-cset-turns').setValue('2')
+    await wrapper.find('[aria-label="Save deck"]').trigger('click')
+    await clickDialog('.gg-cset__confirm-yes')
+    expect(wrapper.emitted('update-deck')).toEqual([['custom-mine', { name: 'Mine', description: 'my deck' }]])
+
+    // Delete.
+    await wrapper.find('[aria-label="Delete deck"]').trigger('click')
+    await clickDialog('.gg-cset__confirm-yes')
+    expect(wrapper.emitted('delete-deck')).toEqual([['custom-mine']])
+  })
+
+  it('numbers edits in the deck editor re-forecast the pack', async () => {
+    const wrapper = await mountSuspended(CardReadingSetup, {
+      props: { counts, settings: defaultCardReadingSettings(), decks: defaultCardReadingDecks(), activeDeckId: 'friends-6' }
+    })
     await openEditor(wrapper, 'friends-6')
 
     expect(wrapper.find('[data-forecast="usage"]').text()).toBe('USING 6 × 6 = 36 QUESTIONS OUT OF 727 AVAILABLE')
     expect(wrapper.find('[data-forecast="pack"]').text()).toBe('727 ÷ 6 = 121 POTENTIAL CARDS (MAX 121 TURNS)')
-
-    await wrapper.find('#gg-cset-per-card').setValue('10')
-    await wrapper.find('#gg-cset-turns').setValue('12')
-
-    expect(wrapper.text()).toContain('12 CARDS · 120 QUESTIONS')
-    expect(wrapper.find('[data-forecast="usage"]').text()).toBe('USING 10 × 12 = 120 QUESTIONS OUT OF 727 AVAILABLE')
-    expect(wrapper.find('[data-forecast="pack"]').text()).toBe('727 ÷ 10 = 72 POTENTIAL CARDS (MAX 72 TURNS)')
   })
 
   it('clamps turns down to what the pack can build', async () => {
@@ -665,11 +745,10 @@ describe('card-reading — settings panel inside the setup screen', () => {
       props: {
         counts: { all: 10, easy: 2, medium: 4, hard: 4 },
         settings: defaultCardReadingSettings(),
-        presets: defaultCardReadingPresets(),
-        activePresetId: null
+        decks: defaultCardReadingDecks(),
+        activeDeckId: null
       }
     })
-    await wrapper.find('.gg-setup__settings-toggle').trigger('click')
     await wrapper.find('[aria-label="Edit current set-up"]').trigger('click')
 
     await wrapper.find('#gg-cset-turns').setValue('20')
@@ -683,12 +762,11 @@ describe('card-reading — settings panel inside the setup screen', () => {
       props: {
         counts,
         settings: normaliseCardReadingSettings({ questionsPerCard: 3, turns: 2, difficulty: 'hard' }),
-        presets: defaultCardReadingPresets()
+        decks: defaultCardReadingDecks()
       }
     })
 
-    expect(wrapper.text()).toContain('2 CARDS · 6 QUESTIONS')
-    await wrapper.find('.gg-setup__settings-toggle').trigger('click')
+    expect(wrapper.find('[data-active-deck]').text()).toContain('2 CARDS · 6 QUESTIONS')
     await wrapper.find('[aria-label="Edit current set-up"]').trigger('click')
     await wrapper.find('[aria-label="Reset to defaults"]').trigger('click')
 
@@ -697,59 +775,56 @@ describe('card-reading — settings panel inside the setup screen', () => {
     expect(emitted.questionsPerCard).toBe(6)
     expect(emitted.turns).toBe(6)
     expect(emitted.difficulty).toBe('all')
-    expect(wrapper.text()).toContain('6 CARDS · 36 QUESTIONS')
+    expect(wrapper.find('[data-active-deck]').text()).toContain('6 CARDS · 36 QUESTIONS')
   })
 
-  it('keeps a custom preset selected while it is edited, so SAVE writes back over it', async () => {
-    const mine = customPreset('custom-mine', 'Mine')
+  it('keeps a custom deck selected while it is edited, so SAVE writes back over it', async () => {
+    const mine = customDeck('custom-mine', 'Mine')
     const wrapper = await mountSuspended(CardReadingSetup, {
       props: {
         counts: { all: 6, easy: 2, medium: 2, hard: 2 },
         questions: bank,
         settings: mine.settings,
-        presets: [...defaultCardReadingPresets(), mine],
-        activePresetId: 'custom-mine'
+        decks: [...defaultCardReadingDecks(), mine],
+        activeDeckId: 'custom-mine'
       }
     })
-    await wrapper.find('.gg-setup__settings-toggle').trigger('click')
     await openEditor(wrapper, 'custom-mine')
 
     await wrapper.find('#gg-cset-turns').setValue('2')
 
-    // Still on the custom preset — the editor keeps its SAVE button.
-    const applied = wrapper.emitted('preset-applied') ?? []
+    // Still on the custom deck — the editor keeps its SAVE button.
+    const applied = wrapper.emitted('deck-applied') ?? []
     expect(applied.length).toBeGreaterThan(0)
     expect(applied.at(-1)).toEqual(['custom-mine'])
-    expect(wrapper.find('[aria-label="Save preset"]').exists()).toBe(true)
+    expect(wrapper.find('[aria-label="Save deck"]').exists()).toBe(true)
   })
 
-  it('detaches from a default preset when the deck is hand-edited outside the panel', async () => {
+  it('detaches from a hard default when the table settings change outside the editor', async () => {
     const wrapper = await mountSuspended(CardReadingSetup, {
       props: {
         counts: { all: 6, easy: 2, medium: 2, hard: 2 },
         questions: bank,
-        settings: defaultCardReadingPresets()[0]!.settings,
-        presets: defaultCardReadingPresets(),
-        activePresetId: 'friends-6'
+        settings: defaultCardReadingDecks()[0]!.settings,
+        decks: defaultCardReadingDecks(),
+        activeDeckId: 'friends-6'
       }
     })
 
-    await wrapper.find('[aria-label="Fewer turns"]').trigger('click')
-
-    // A default preset can never be altered → the table is off it now.
-    expect(wrapper.emitted('preset-applied')?.at(-1)).toEqual([null])
+    // A hard default can never be altered → changing the table detaches from it.
+    await wrapper.find('[aria-label="Number of players"] button').trigger('click')
+    expect(wrapper.emitted('deck-applied')?.at(-1)).toEqual([null])
   })
 
-  it('moves a slot with its colour and tag filter when reordered, and stays off any preset', async () => {
+  it('moves a slot with its colour and tag filter when reordered, and stays off any deck', async () => {
     const settings = normaliseCardReadingSettings({
       questionsPerCard: 2,
       colours: ['#111111', '#222222'],
       slotTags: [['friends'], ['bbt']]
     })
     const wrapper = await mountSuspended(CardReadingSetup, {
-      props: { counts: { all: 6, easy: 2, medium: 2, hard: 2 }, settings, questions: bank, presets: defaultCardReadingPresets() }
+      props: { counts: { all: 6, easy: 2, medium: 2, hard: 2 }, settings, questions: bank, decks: defaultCardReadingDecks() }
     })
-    await wrapper.find('.gg-setup__settings-toggle').trigger('click')
     await wrapper.find('[aria-label="Edit current set-up"]').trigger('click')
 
     await wrapper.find('[aria-label="Move slot 1 later"]').trigger('click')
@@ -757,6 +832,6 @@ describe('card-reading — settings panel inside the setup screen', () => {
     const emitted = wrapper.emitted('update:settings')?.at(-1)?.[0] as { colours: string[], slotTags: string[][] }
     expect(emitted.colours.slice(0, 2)).toEqual(['#222222', '#111111'])
     expect(emitted.slotTags.slice(0, 2)).toEqual([['bbt'], ['friends']])
-    expect(wrapper.emitted('preset-applied')?.at(-1)).toEqual([null])
+    expect(wrapper.emitted('deck-applied')?.at(-1)).toEqual([null])
   })
 })

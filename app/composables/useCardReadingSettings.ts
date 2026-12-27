@@ -1,30 +1,40 @@
 import {
-  allCardReadingPresets,
-  applyPresetToSettings,
+  allCardReadingDecks,
+  applyDeckToSettings,
+  deckIdForName,
   defaultCardReadingSettings,
-  deleteCustomPreset,
-  findPreset,
-  normaliseCardReadingSettings,
-  presetIdForName,
-  readCardReadingSettings,
-  readCustomPresets,
+  deleteCustomDeck,
+  findDeck,
+  gameTypeFromSettings,
   moveSlot,
-  rekeyPresetId,
-  saveCustomPreset,
+  normaliseCardReadingSettings,
+  normaliseDeckName,
+  readCardReadingSettings,
+  readCustomDecks,
+  rekeyDeckId,
+  saveCustomDeck,
   setSlotTags,
   setSlotTitle as setSlotTitleIn,
-  updateCustomPreset,
+  updateCustomDeck,
   writeCardReadingSettings
 } from '~~/layers/trivia/app/utils/card-reading-settings'
 import type {
-  CardReadingPreset,
+  CardReadingDeck,
   CardReadingSettings,
+  DeckDraft,
   PlayerMode,
-  StoredCardReadingPreset
+  StoredCardReadingDeck
 } from '~~/layers/trivia/app/utils/card-reading-settings'
 import type { QuestionDifficulty } from '~/types/game'
 
-export type { CardReadingPreset, CardReadingSettings, PlayerMode, StoredCardReadingPreset }
+export type { CardReadingDeck, CardReadingSettings, PlayerMode, StoredCardReadingDeck }
+
+/** What the setup screen hands in when saving a custom deck. */
+export interface DeckInput {
+  name: string
+  description?: string
+  gameType?: string
+}
 
 /**
  * Card-reading game-type settings, shared by every card-reading game and
@@ -35,23 +45,26 @@ export type { CardReadingPreset, CardReadingSettings, PlayerMode, StoredCardRead
  * client-side on mount (never during SSR) so the server-rendered setup screen
  * always paints the defaults and hydration stays clean.
  *
- * Presets: built-ins ("Friends Trivia 6", "Friends Trivia 10", "Mixed Trivia
- * 6") always show; the player's saved presets live in localStorage under
- * `guy-games:card-reading:presets`.
+ * Decks: hard defaults ("Friends Trivia 6", "Friends Trivia 10", "Mixed Trivia
+ * 6") always show and can only be copied; the player's own decks live in
+ * localStorage under `guy-games:card-reading:decks` (legacy `presets` blobs
+ * are migrated on read).
  */
 export function useCardReadingSettings() {
   const settings = useState<CardReadingSettings>('gg-card-reading-settings', () => defaultCardReadingSettings())
   const hydrated = useState<boolean>('gg-card-reading-settings-hydrated', () => false)
-  const customPresets = useState<StoredCardReadingPreset[]>('gg-card-reading-presets', () => [])
+  const customDecks = useState<StoredCardReadingDeck[]>('gg-card-reading-decks', () => [])
+  /** Id of the deck the table is currently on (null = hand-made set-up). */
+  const activeDeckId = useState<string | null>('gg-card-reading-active-deck', () => null)
 
-  /** Built-in presets first, then the player's saved ones. */
-  const presets = computed<CardReadingPreset[]>(() => allCardReadingPresets(customPresets.value))
+  /** Hard defaults first, then the player's own saved decks. */
+  const decks = computed<CardReadingDeck[]>(() => allCardReadingDecks(customDecks.value))
 
-  /** Read the stored settings + saved presets once, after hydration. No-op on the server. */
+  /** Read the stored settings + saved decks once, after hydration. No-op on the server. */
   function loadSettings() {
     if (!import.meta.client || hydrated.value) return
     settings.value = readCardReadingSettings(window.localStorage)
-    customPresets.value = readCustomPresets(window.localStorage)
+    customDecks.value = readCustomDecks(window.localStorage)
     hydrated.value = true
   }
 
@@ -86,50 +99,73 @@ export function useCardReadingSettings() {
     if (import.meta.client) writeCardReadingSettings(window.localStorage, settings.value)
   }
 
-  /** Save the current settings as a named preset into localStorage. */
-  function savePreset(name: string): string | null {
-    if (!import.meta.client) return null
-    const clean = name.trim()
-    if (!clean) return null
-    customPresets.value = saveCustomPreset(window.localStorage, clean, settings.value)
-    return presetIdForName(clean)
+  /** Select the deck the table is on (null = hand-made set-up). */
+  function selectDeck(id: string | null) {
+    activeDeckId.value = id
   }
 
-  /** Remove one of the player's own presets. Built-ins are never stored. */
-  function deletePreset(id: string) {
+  /** Save the current settings as a named custom deck and select it. */
+  function saveDeck(input: DeckInput): string | null {
+    if (!import.meta.client) return null
+    const clean = normaliseDeckName(input.name)
+    if (!clean) return null
+    const draft: DeckDraft = {
+      name: clean,
+      description: input.description ?? '',
+      gameType: input.gameType ?? gameTypeFromSettings(settings.value),
+      settings: settings.value
+    }
+    customDecks.value = saveCustomDeck(window.localStorage, draft)
+    const id = customDecks.value.find(deck => deck.id === deckIdForName(clean))?.id ?? null
+    if (id) activeDeckId.value = id
+    return id
+  }
+
+  /** Remove one of the player's own decks. Hard defaults are never stored. */
+  function deleteDeck(id: string) {
     if (!import.meta.client) return
-    customPresets.value = deleteCustomPreset(window.localStorage, id)
+    customDecks.value = deleteCustomDeck(window.localStorage, id)
+    if (activeDeckId.value === id) activeDeckId.value = null
   }
 
   /**
-   * Save over one of the player's own presets IN PLACE (the "SAVE" action):
-   * same id, new name and the current settings. Built-ins are never stored,
-   * so an unknown id is a no-op — a default preset can only be copied.
+   * Save over one of the player's own decks IN PLACE (the "SAVE" action):
+   * new name/description/game type and the current settings. Hard defaults
+   * are never stored, so an unknown id is a no-op — a default deck can only
+   * be copied. Returns the id the deck ends up on (a rename re-keys it).
    */
-  function updatePreset(id: string, name?: string): string | null {
+  function updateDeck(id: string, input: Partial<DeckInput>): string | null {
     if (!import.meta.client) return null
-    const existing = customPresets.value.find(preset => preset.id === id)
+    const existing = customDecks.value.find(deck => deck.id === id)
     if (!existing) return null
-    const wantedName = name ?? existing.name
-    // A rename re-keys the id to the new name's slug — report the id it ends up on.
-    const nextId = rekeyPresetId(customPresets.value, existing.id, wantedName)
-    customPresets.value = updateCustomPreset(window.localStorage, existing.id, wantedName, settings.value)
+    const wantedName = input.name ? (normaliseDeckName(input.name) || existing.name) : existing.name
+    const nextId = rekeyDeckId(customDecks.value, existing.id, wantedName)
+    const draft: DeckDraft = {
+      name: wantedName,
+      description: input.description === undefined ? existing.description : input.description,
+      gameType: input.gameType === undefined ? gameTypeFromSettings(settings.value) : input.gameType,
+      settings: settings.value
+    }
+    customDecks.value = updateCustomDeck(window.localStorage, existing.id, draft)
+    if (activeDeckId.value === id) activeDeckId.value = nextId
     return nextId
   }
 
-  /** Apply a preset by id (built-in or saved) and persist the result. */
-  function applyPresetById(id: string): CardReadingPreset | undefined {
-    const preset = findPreset(presets.value, id)
-    if (!preset) return undefined
-    settings.value = applyPresetToSettings(settings.value, preset)
+  /** Apply a deck by id (hard default or saved), select it and persist the result. */
+  function applyDeckById(id: string): CardReadingDeck | undefined {
+    const deck = findDeck(decks.value, id)
+    if (!deck) return undefined
+    settings.value = applyDeckToSettings(settings.value, deck)
     if (import.meta.client) writeCardReadingSettings(window.localStorage, settings.value)
-    return preset
+    activeDeckId.value = deck.id
+    return deck
   }
 
-  /** Back to the shipped defaults and persist them. */
+  /** Back to the shipped defaults and persist them; detaches from any deck. */
   function resetSettings() {
     settings.value = defaultCardReadingSettings()
     if (import.meta.client) writeCardReadingSettings(window.localStorage, settings.value)
+    activeDeckId.value = null
   }
 
   const setDifficulty = (difficulty: QuestionDifficulty | 'all') => updateSettings({ difficulty })
@@ -137,18 +173,20 @@ export function useCardReadingSettings() {
 
   return {
     settings,
-    presets,
-    customPresets,
+    decks,
+    customDecks,
+    activeDeckId,
     loadSettings,
     updateSettings,
     setSlotColour,
     setSlotTagFilter,
     setSlotTitle,
     reorderSlots,
-    savePreset,
-    deletePreset,
-    updatePreset,
-    applyPresetById,
+    selectDeck,
+    saveDeck,
+    deleteDeck,
+    updateDeck,
+    applyDeckById,
     setDifficulty,
     setPlayerMode,
     resetSettings
