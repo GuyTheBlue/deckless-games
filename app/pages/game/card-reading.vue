@@ -190,6 +190,16 @@ function onNewGame() {
   showSetup.value = true
 }
 
+// EXIT — cancel the game in flight and go back to the landing page. The deck
+// itself is untouched: it is saved in localStorage and nothing here deletes it.
+function onExit() {
+  clear()
+  freePlay.clear()
+  playing.value = null
+  showSetup.value = true
+  navigateTo('/')
+}
+
 function onGoTo(index: number) {
   goTo(index)
 }
@@ -234,6 +244,7 @@ useSeoMeta({
     <FreePlayBoard
       v-else-if="phase === 'play' && playing === 'free-play'"
       @new-game="onNewGame"
+      @exit="onExit"
     />
 
     <div v-else-if="phase === 'play' && playing === 'one-for-one' && session && card" class="gg-cr__table">
@@ -279,6 +290,16 @@ useSeoMeta({
           @click="finish"
         >
           SEE FINAL SCORE
+        </button>
+
+        <button
+          type="button"
+          class="gg-cr__btn gg-cr__btn--ghost font-pixel"
+          data-exit-game
+          aria-label="Exit game"
+          @click="onExit"
+        >
+          EXIT
         </button>
 
         <button type="button" class="gg-cr__btn gg-cr__btn--ghost font-pixel" @click="onNewGame">
