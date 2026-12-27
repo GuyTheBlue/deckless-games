@@ -70,6 +70,7 @@ const emit = defineEmits<{
   'reset-settings': []
   'preset-applied': [id: string | null]
   'save-preset': [name: string]
+  'update-preset': [id: string, name: string]
   'delete-preset': [id: string]
 }>()
 
@@ -150,6 +151,20 @@ function syncSeats() {
   }
 }
 
+/** The preset the table is currently on (undefined = hand-made set-up). */
+const activePreset = computed(() => props.presets.find(preset => preset.id === props.activePresetId))
+/** A custom preset stays SELECTED while it is edited, so SAVE can write over it. */
+const editingCustomPreset = computed(() => activePreset.value !== undefined && !activePreset.value.builtIn)
+
+/**
+ * A hand-edit keeps a custom preset selected (its SAVE button writes the change
+ * back) but detaches from a default preset: a default can never be altered, so
+ * editing away from it means the table is on a hand-made set-up.
+ */
+function settlePreset() {
+  emit('preset-applied', editingCustomPreset.value ? activePreset.value!.id : null)
+}
+
 /** Apply a settings patch locally and hand the whole set up to be persisted. */
 function apply(patch: Partial<CardReadingSettings>) {
   const next = withPackMaxTurns(normaliseCardReadingSettings({ ...state, ...patch }))
@@ -160,8 +175,7 @@ function apply(patch: Partial<CardReadingSettings>) {
     slotTags: next.slotTags.map(tags => [...tags]),
     slotTitles: [...next.slotTitles]
   })
-  // Hand-editing the settings takes the table off any saved preset.
-  emit('preset-applied', null)
+  settlePreset()
 }
 
 /** Apply a preset (built-in or saved) to the setup state. */
@@ -189,12 +203,17 @@ function reorderSlots(from: number, to: number) {
     slotTags: next.slotTags.map(tags => [...tags]),
     slotTitles: [...next.slotTitles]
   })
-  emit('preset-applied', null)
+  settlePreset()
 }
 
 /** Save the current settings under a name (the page writes localStorage). */
 function savePreset(name: string) {
   emit('save-preset', name)
+}
+
+/** Save over one of the player's own presets in place (rename + settings). */
+function updatePreset(id: string, name: string) {
+  emit('update-preset', id, name)
 }
 
 /** Remove one of the player's own presets. */
@@ -483,6 +502,7 @@ watch(() => props.settings, (next) => {
         @reorder="reorderSlots"
         @apply-preset="applyPresetFromList"
         @save-preset="savePreset"
+        @update-preset="updatePreset"
         @delete-preset="deletePreset"
         @reset="resetAll"
       />
