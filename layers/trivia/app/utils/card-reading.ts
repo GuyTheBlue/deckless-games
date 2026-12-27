@@ -136,6 +136,34 @@ export function slotTagsAt(slotTags: readonly (readonly string[])[] | undefined,
   return normaliseTags(slotTags?.[slotIndex])
 }
 
+/** Longest slot title the UI accepts — a label, not a paragraph. */
+export const MAX_SLOT_TITLE = 30
+
+/** Clean one slot title: trimmed, collapsed whitespace, capped; non-strings become ''. */
+export function normaliseSlotTitle(value: unknown): string {
+  if (typeof value !== 'string') return ''
+  return value.trim().replace(/\s+/g, ' ').slice(0, MAX_SLOT_TITLE)
+}
+
+/**
+ * Clean a per-slot title list: each entry trimmed and capped, missing slots
+ * become '' (no label), so the result is always `slots` strings. A title is
+ * just a LABEL — it never filters questions.
+ */
+export function normaliseSlotTitles(
+  input: readonly unknown[] | null | undefined,
+  slots: number = MAX_QUESTIONS_PER_CARD
+): string[] {
+  const count = Math.max(1, Math.trunc(Number.isFinite(slots) ? slots : MAX_QUESTIONS_PER_CARD))
+  const source = Array.isArray(input) ? input : []
+  return Array.from({ length: count }, (_, index) => normaliseSlotTitle(source[index]))
+}
+
+/** The title for one question slot (0-based) off a slot-title list ('' = none). */
+export function slotTitleAt(slotTitles: readonly string[] | undefined, slotIndex: number): string {
+  return normaliseSlotTitle(slotTitles?.[slotIndex])
+}
+
 /** The colour for one question slot (0-based) off a colour list. */
 export function slotColourAt(colours: readonly string[] | undefined, slotIndex: number): string {
   const value = colours?.[slotIndex]
@@ -158,6 +186,12 @@ export interface CardReadingOptions {
    * Colours and tags travel together as the slot definition.
    */
   slotTags?: string[][]
+  /**
+   * Optional label per question slot, index 0 = slot 1 (Q1) — e.g. "Season
+   * 1-2". A label only: it never filters the deal, it just rides with the
+   * slot (and moves with it on reorder).
+   */
+  slotTitles?: string[]
   players?: { name: string }[]
   /** Index of the player who reads first. */
   readerIndex?: number
@@ -305,6 +339,9 @@ export function createCardReadingSession(
     colours: normaliseSlotColours(options.colours, perCard),
     // Tag filter per question slot — the slot identity frozen with the deal.
     slotTags,
+    // Optional label per question slot — frozen with the deal so the card in
+    // play reads the same label the setup screen showed. A label only.
+    slotTitles: normaliseSlotTitles(options.slotTitles, perCard),
     currentIndex: 0,
     score: 0,
     status: cards.length > 0 ? 'playing' : 'finished',

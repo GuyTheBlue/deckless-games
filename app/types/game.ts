@@ -95,6 +95,12 @@ export interface GameSession {
    * (empty list = no filter). Card-reading only; trivia mode leaves it out.
    */
   slotTags?: string[][]
+  /**
+   * Optional label per question slot, index 0 = slot 1 (Q1) — e.g. "Season
+   * 1-2". Frozen into the session at deal time. A label only: it never
+   * filters the deal. Empty string = no title. Card-reading only.
+   */
+  slotTitles?: string[]
 }
 
 /** Optional question filter accepted by the trivia engine. */

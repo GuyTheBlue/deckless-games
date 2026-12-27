@@ -10,6 +10,8 @@ import type { Card, CardMark, CardQuestion } from '~/types/game'
 // Each question slot (Q1..QX) paints in the colour assigned to it in the game
 // settings — slot 1 = red = Q1, slot 2 = blue = Q2 — so the colour on the dot
 // matches the number on the card. No colours passed = the question's own colour.
+// A slot can also carry an optional title (a label like "Season 1-2"); it is
+// shown small and muted above the question when that slot's question is picked.
 const props = defineProps<{
   card: Card
   /** 0-based position of this card (= turn) in the deck. */
@@ -23,6 +25,8 @@ const props = defineProps<{
   answererName: string | null
   /** Colour per question slot, index 0 = slot 1 (Q1). */
   colours?: string[]
+  /** Optional label per question slot, index 0 = slot 1 (Q1). '' / missing = no label. */
+  titles?: string[]
 }>()
 
 const emit = defineEmits<{
@@ -44,6 +48,15 @@ const cardColor = computed(() => (
   || question.value?.color
   || 'var(--color-nes-cyan)'
 ))
+/**
+ * The optional label for the slot the picked question sits in (e.g. "Season
+ * 1-2"). A label only — it never filters anything, it just tells the table
+ * what kind of question they are looking at.
+ */
+const pickedTitle = computed(() => {
+  if (pickedIndex.value === null) return ''
+  return (props.titles?.[pickedIndex.value] ?? '').trim()
+})
 
 function toggle(value: Exclude<CardMark, null>) {
   emit('mark', props.mark === value ? null : value)
@@ -96,6 +109,10 @@ function questionColor(entry: CardQuestion, index: number): string {
       </ul>
 
       <template v-if="question">
+        <p v-if="pickedTitle" class="gg-rcard__qtitle font-pixel">
+          {{ pickedTitle }}
+        </p>
+
         <p class="gg-rcard__question">
           {{ question.question }}
         </p>
@@ -263,6 +280,15 @@ function questionColor(entry: CardQuestion, index: number): string {
   line-height: 1.75;
   color: var(--color-nes-white);
   text-shadow: 2px 2px 0 var(--color-nes-black);
+}
+
+/* Optional slot label above the question — small and muted. */
+.gg-rcard__qtitle {
+  font-size: 8px;
+  line-height: 1.6;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: color-mix(in srgb, var(--color-nes-white) 60%, transparent);
 }
 
 .gg-rcard__empty {

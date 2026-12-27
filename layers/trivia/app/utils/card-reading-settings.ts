@@ -2,14 +2,16 @@
  * Card-reading game settings — pure, dependency-free, storage-agnostic.
  *
  * These are GAME-TYPE-LEVEL settings: one shared set for every card-reading
- * game (questions per card, turns, difficulty, player count, and the colour
- * plus TAG FILTER assigned to each question slot). They live in localStorage
- * under CARD_READING_SETTINGS_KEY and survive a reload.
+ * game (questions per card, turns, difficulty, player count, and the colour,
+ * TAG FILTER and optional TITLE assigned to each question slot). They live in
+ * localStorage under CARD_READING_SETTINGS_KEY and survive a reload.
  *
- * A slot is a colour AND a tag filter travelling together (index 0 = slot 1 =
- * Q1). Each slot deals only questions carrying ALL its tags (AND logic); a
- * slot with no tags deals from every question. Reordering slots (drag-and-drop
- * on the setup screen) moves colour and tags as one unit — see `moveSlot`.
+ * A slot is a colour, a tag filter and an optional title travelling together
+ * (index 0 = slot 1 = Q1). Each slot deals only questions carrying ALL its
+ * tags (AND logic); a slot with no tags deals from every question. The title
+ * is just a LABEL (e.g. "Season 1-2") — it never filters. Reordering slots
+ * (drag-and-drop on the setup screen) moves colour, tags and title as one
+ * unit — see `moveSlot`.
  *
  * SETTINGS PRESETS: a named preset is a saved copy of these settings
  * ("Friends Trivia 6", "Friends Trivia 10", "Mixed Trivia 6" ship built in;
@@ -41,8 +43,11 @@ import {
   maxTurnsFor,
   normaliseSlotColours,
   normaliseSlotTags,
+  normaliseSlotTitles,
+  normaliseSlotTitle,
   slotColourAt,
-  slotTagsAt
+  slotTagsAt,
+  slotTitleAt
 } from './card-reading'
 import { filterQuestionsByTags, questionsMatchingAnySlot } from './question-tags'
 
@@ -80,6 +85,13 @@ export interface CardReadingSettings {
    * MAX_QUESTIONS_PER_CARD long.
    */
   slotTags: string[][]
+  /**
+   * Optional title (label) per question slot, index 0 = slot 1 (Q1) — e.g.
+   * "Season 1-2", "Hard Questions". '' = no label. Always
+   * MAX_QUESTIONS_PER_CARD long. A label ONLY: it never filters the deal; it
+   * rides with the slot (colour + tags + title move together on reorder).
+   */
+  slotTitles: string[]
 }
 
 const DIFFICULTIES: readonly (QuestionDifficulty | 'all')[] = ['all', 'easy', 'medium', 'hard']
@@ -110,7 +122,8 @@ export function defaultCardReadingSettings(): CardReadingSettings {
     playerMode: 'solo',
     playerCount: 1,
     colours: defaultSlotColours(MAX_QUESTIONS_PER_CARD),
-    slotTags: normaliseSlotTags([], MAX_QUESTIONS_PER_CARD)
+    slotTags: normaliseSlotTags([], MAX_QUESTIONS_PER_CARD),
+    slotTitles: normaliseSlotTitles([], MAX_QUESTIONS_PER_CARD)
   }
 }
 
@@ -140,7 +153,8 @@ export function normaliseCardReadingSettings(input: unknown): CardReadingSetting
     playerMode,
     playerCount,
     colours: normaliseSlotColours(source.colours, MAX_QUESTIONS_PER_CARD),
-    slotTags: normaliseSlotTags(source.slotTags, MAX_QUESTIONS_PER_CARD)
+    slotTags: normaliseSlotTags(source.slotTags, MAX_QUESTIONS_PER_CARD),
+    slotTitles: normaliseSlotTitles(source.slotTitles, MAX_QUESTIONS_PER_CARD)
   }
 }
 
@@ -191,6 +205,23 @@ export function activeSlotTags(settings: CardReadingSettings): string[][] {
   return normaliseSlotTags(settings.slotTags, settings.questionsPerCard)
 }
 
+/** The titles (labels) for the slots actually on a card of `settings.questionsPerCard` questions. */
+export function activeSlotTitles(settings: CardReadingSettings): string[] {
+  return normaliseSlotTitles(settings.slotTitles, settings.questionsPerCard)
+}
+
+/** Replace one slot's title (0-based) and return the new settings; '' clears it. */
+export function setSlotTitle(
+  settings: CardReadingSettings,
+  slotIndex: number,
+  title: unknown
+): CardReadingSettings {
+  const index = clampInt(slotIndex, 0, MAX_QUESTIONS_PER_CARD - 1, 0)
+  const slotTitles = normaliseSlotTitles(settings.slotTitles, MAX_QUESTIONS_PER_CARD)
+  slotTitles[index] = normaliseSlotTitle(title)
+  return normaliseCardReadingSettings({ ...settings, slotTitles })
+}
+
 /** Replace one slot's tag filter (0-based) and return the new settings. */
 export function setSlotTags(
   settings: CardReadingSettings,
@@ -205,9 +236,9 @@ export function setSlotTags(
 
 /**
  * Drag-and-drop reorder of the question slots: the slot at `from` moves to
- * `to`, carrying its colour AND its tag filter with it (a slot is one unit,
- * not a position). Out-of-range indexes are clamped; moving onto itself is a
- * no-op.
+ * `to`, carrying its colour, its tag filter AND its title with it (a slot is
+ * one unit, not a position). Out-of-range indexes are clamped; moving onto
+ * itself is a no-op.
  */
 export function moveSlot(
   settings: CardReadingSettings,
@@ -221,12 +252,15 @@ export function moveSlot(
 
   const colours = normaliseSlotColours(settings.colours, MAX_QUESTIONS_PER_CARD)
   const slotTags = normaliseSlotTags(settings.slotTags, MAX_QUESTIONS_PER_CARD)
+  const slotTitles = normaliseSlotTitles(settings.slotTitles, MAX_QUESTIONS_PER_CARD)
   const [colour] = colours.splice(source, 1)
   const [tags] = slotTags.splice(source, 1)
+  const [title] = slotTitles.splice(source, 1)
   colours.splice(target, 0, colour ?? defaultSlotColours(1)[0] as string)
   slotTags.splice(target, 0, tags ?? [])
+  slotTitles.splice(target, 0, title ?? '')
 
-  return normaliseCardReadingSettings({ ...settings, colours, slotTags })
+  return normaliseCardReadingSettings({ ...settings, colours, slotTags, slotTitles })
 }
 
 export interface PackForecast {
@@ -552,13 +586,14 @@ export function applyPresetToSettings(
   })
 }
 
-/** The slot definition (colour + tag filter) for one slot, both from the same list. */
+/** The slot definition (colour + tag filter + title label) for one slot, all from the same index. */
 export function slotAssignmentAt(
   settings: CardReadingSettings,
   slotIndex: number
-): { colour: string, tags: string[] } {
+): { colour: string, tags: string[], title: string } {
   return {
     colour: slotColourAt(settings.colours, slotIndex),
-    tags: slotTagsAt(settings.slotTags, slotIndex)
+    tags: slotTagsAt(settings.slotTags, slotIndex),
+    title: slotTitleAt(settings.slotTitles, slotIndex)
   }
 }

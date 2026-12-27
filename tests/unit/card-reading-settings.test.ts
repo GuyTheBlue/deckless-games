@@ -5,6 +5,7 @@ import {
   MAX_CUSTOM_PRESETS,
   activeSlotColours,
   activeSlotTags,
+  activeSlotTitles,
   allCardReadingPresets,
   applyPresetToSettings,
   defaultCardReadingPresets,
@@ -25,12 +26,13 @@ import {
   saveCustomPreset,
   serialiseCardReadingSettings,
   setSlotTags,
+  setSlotTitle,
   slotAvailabilityText,
   slotAssignmentAt,
   writeCardReadingSettings,
   writeCustomPresets
 } from '../../layers/trivia/app/utils/card-reading-settings'
-import { SLOT_PALETTE } from '../../layers/trivia/app/utils/card-reading'
+import { MAX_SLOT_TITLE, SLOT_PALETTE } from '../../layers/trivia/app/utils/card-reading'
 import type { Question, QuestionDifficulty, QuestionType } from '../../app/types/game'
 
 /** In-memory Storage stand-in — the same shape window.localStorage gives. */
@@ -317,19 +319,21 @@ describe('slot tag filters on the settings', () => {
 })
 
 describe('moveSlot — draggable question order', () => {
-  it('moves a slot and takes its colour AND tag filter with it', () => {
+  it('moves a slot and takes its colour AND tag filter (and title) with it', () => {
     const settings = normaliseCardReadingSettings({
       questionsPerCard: 3,
       colours: ['#111111', '#222222', '#333333'],
-      slotTags: [['friends', 'season 1'], ['bbt'], ['friends', 'hard']]
+      slotTags: [['friends', 'season 1'], ['bbt'], ['friends', 'hard']],
+      slotTitles: ['Season 1-2', '', 'Hard']
     })
 
     const moved = moveSlot(settings, 0, 2)
 
-    // Slot 1 (colour + tags) lands in position 3; slots 2 and 3 shift up.
+    // Slot 1 (colour + tags + title) lands in position 3; slots 2 and 3 shift up.
     expect(moved.colours.slice(0, 3)).toEqual(['#222222', '#333333', '#111111'])
     expect(moved.slotTags.slice(0, 3)).toEqual([['bbt'], ['friends', 'hard'], ['friends', 'season 1']])
-    expect(slotAssignmentAt(moved, 2)).toEqual({ colour: '#111111', tags: ['friends', 'season 1'] })
+    expect(moved.slotTitles.slice(0, 3)).toEqual(['', 'Hard', 'Season 1-2'])
+    expect(slotAssignmentAt(moved, 2)).toEqual({ colour: '#111111', tags: ['friends', 'season 1'], title: 'Season 1-2' })
   })
 
   it('moves backwards too and clamps out-of-range indexes', () => {
@@ -521,5 +525,92 @@ describe('settings presets', () => {
     expect(normalisePresetName('')).toBe('')
     expect(presetIdForName('Friends Night')).toBe('custom-friends-night')
     expect(presetIdForName('!!!')).toBe('custom-preset')
+  })
+})
+
+describe('slot titles — an optional label per question slot', () => {
+  it('ships every slot with no title', () => {
+    const defaults = defaultCardReadingSettings()
+
+    expect(defaults.slotTitles).toHaveLength(50)
+    expect(defaults.slotTitles.every(title => title === '')).toBe(true)
+  })
+
+  it('normalises slot titles: trimmed, collapsed, capped, padded to the full slot list', () => {
+    const settings = normaliseCardReadingSettings({
+      slotTitles: ['  Season   1-2  ', 42, null, 'x'.repeat(MAX_SLOT_TITLE + 10), 'Mixed']
+    })
+
+    expect(settings.slotTitles).toHaveLength(50)
+    expect(settings.slotTitles[0]).toBe('Season 1-2')
+    // Non-strings are not labels.
+    expect(settings.slotTitles[1]).toBe('')
+    expect(settings.slotTitles[2]).toBe('')
+    // Over-long titles are capped at MAX_SLOT_TITLE.
+    expect(settings.slotTitles[3]).toHaveLength(MAX_SLOT_TITLE)
+    expect(settings.slotTitles[4]).toBe('Mixed')
+    expect(settings.slotTitles[5]).toBe('')
+  })
+
+  it('activeSlotTitles trims the title list to the slots on the card', () => {
+    const settings = normaliseCardReadingSettings({
+      questionsPerCard: 2,
+      slotTitles: ['Season 1-2', 'Hard Questions', 'Not on the card']
+    })
+
+    expect(activeSlotTitles(settings)).toEqual(['Season 1-2', 'Hard Questions'])
+  })
+
+  it('setSlotTitle replaces one slot and leaves the others alone; blank clears it', () => {
+    const base = normaliseCardReadingSettings({ questionsPerCard: 2, slotTitles: ['Season 1', 'Season 2'] })
+    const next = setSlotTitle(base, 1, '  Mixed   bag ')
+
+    expect(next.slotTitles[0]).toBe('Season 1')
+    expect(next.slotTitles[1]).toBe('Mixed bag')
+    expect(next.slotTitles[2]).toBe('')
+
+    expect(setSlotTitle(next, 0, '   ').slotTitles[0]).toBe('')
+  })
+
+  it('keeps slot titles through a storage round trip', () => {
+    const storage = memoryStorage()
+    const settings = normaliseCardReadingSettings({ slotTitles: ['Season 1-2', '', 'Hard Questions'] })
+
+    writeCardReadingSettings(storage, settings)
+
+    expect(readCardReadingSettings(storage).slotTitles.slice(0, 3)).toEqual(['Season 1-2', '', 'Hard Questions'])
+  })
+
+  it('a title is part of a saved preset and comes back when the preset is applied', () => {
+    const storage = memoryStorage()
+    const settings = normaliseCardReadingSettings({
+      questionsPerCard: 2,
+      turns: 2,
+      slotTitles: ['Season 1-2', 'Mixed']
+    })
+
+    saveCustomPreset(storage, 'Season Mix', settings)
+    const preset = findPreset(allCardReadingPresets(readCustomPresets(storage)), 'custom-season-mix')
+
+    expect(preset?.settings.slotTitles.slice(0, 2)).toEqual(['Season 1-2', 'Mixed'])
+    const applied = applyPresetToSettings(defaultCardReadingSettings(), preset!)
+    expect(applied.slotTitles.slice(0, 2)).toEqual(['Season 1-2', 'Mixed'])
+  })
+
+  it('a title never filters the pack: the forecast ignores it', () => {
+    const withoutTitles = normaliseCardReadingSettings({
+      questionsPerCard: 2,
+      turns: 2,
+      slotTags: [['friends'], ['friends']]
+    })
+    const withTitles = normaliseCardReadingSettings({
+      questionsPerCard: 2,
+      turns: 2,
+      slotTags: [['friends'], ['friends']],
+      slotTitles: ['Season 1-2', 'Nothing matches this']
+    })
+
+    expect(forecastPackForSlots(MIXED_BANK, withTitles))
+      .toEqual(forecastPackForSlots(MIXED_BANK, withoutTitles))
   })
 })
