@@ -47,7 +47,7 @@ export function availableGames(features: Record<string, boolean> = {}): GameSumm
   return GAMES.filter(game => features[game.feature] !== false)
 }
 
-/** Every playable game route (menu + off-menu), for route lookups and CONTINUE. */
+/** Every playable game route (menu + off-menu), for route lookups. */
 export function playableGames(features: Record<string, boolean> = {}): GameSummary[] {
   return [...GAMES, ...OFF_MENU_GAMES].filter(game => features[game.feature] !== false)
 }
