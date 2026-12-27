@@ -531,17 +531,47 @@ describe('settings decks', () => {
     expect(normaliseDeckMode('nonsense')).toBe('card-reading')
   })
 
-  it('applies a deck: every setting comes from the deck, the players included', () => {
-    const current = normaliseCardReadingSettings({ playerMode: 'group', playerCount: 4, questionsPerCard: 2 })
+  it('applies a hard default deck: its question configuration comes over, the table keeps its seats', () => {
+    const current = normaliseCardReadingSettings({
+      playerMode: 'group',
+      playerCount: 4,
+      playerNames: ['Alice', 'Bob', 'Cara', 'Dan'],
+      playerColours: ['#111111', '#222222', '#333333', '#444444'],
+      questionsPerCard: 2
+    })
     const deck = findDeck(defaultCardReadingDecks(), 'friends-10')
     const applied = applyDeckToSettings(current, deck!)
 
     expect(applied.questionsPerCard).toBe(10)
     expect(applied.turns).toBe(10)
     expect(applied.slotTags.slice(0, 10)).toEqual(Array.from({ length: 10 }, () => ['friends']))
-    // A deck is a whole configuration now: the table takes its seats too.
-    expect(applied.playerMode).toBe('solo')
-    expect(applied.playerCount).toBe(1)
+    // A hard default ships a question configuration only — applying it (PLAY,
+    // or reopening the players overlay) must not wipe who is at the table.
+    expect(applied.playerMode).toBe('group')
+    expect(applied.playerCount).toBe(4)
+    expect(applied.playerNames.slice(0, 4)).toEqual(['Alice', 'Bob', 'Cara', 'Dan'])
+    expect(applied.playerColours.slice(0, 4)).toEqual(['#111111', '#222222', '#333333', '#444444'])
+  })
+
+  it('applies a custom deck: it carries its own seats with it', () => {
+    const storage = memoryStorage()
+    saveCustomDeck(storage, {
+      name: 'Crew Night',
+      settings: normaliseCardReadingSettings({
+        playerMode: 'group',
+        playerCount: 2,
+        playerNames: ['Zoe', 'Tim'],
+        playerColours: ['#010203', '#040506']
+      })
+    })
+    const deck = findDeck(allCardReadingDecks(readCustomDecks(storage)), 'custom-crew-night')
+
+    const applied = applyDeckToSettings(defaultCardReadingSettings(), deck!)
+
+    expect(applied.playerMode).toBe('group')
+    expect(applied.playerCount).toBe(2)
+    expect(applied.playerNames.slice(0, 2)).toEqual(['Zoe', 'Tim'])
+    expect(applied.playerColours.slice(0, 2)).toEqual(['#010203', '#040506'])
   })
 
   it('survives a storage that throws when saving or reading decks', () => {

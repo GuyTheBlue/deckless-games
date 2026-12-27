@@ -232,6 +232,7 @@ function cancel() {
                 type="color"
                 :value="colourAt(index)"
                 :aria-label="`Custom colour for player ${index + 1}`"
+                @input="onColourInput(index, $event)"
                 @change="onColourInput(index, $event)"
               >
             </div>

@@ -891,19 +891,35 @@ export function deleteCustomDeck(storage: Storage, id: string): StoredCardReadin
 }
 
 /**
- * Apply a deck to the table: everything the deck holds — questions per card,
- * turns, difficulty, slot colours, slot tag filters, slot titles AND the
- * players (count, names, colours) — becomes the table's settings. A deck is
- * the whole configuration; there is nothing it leaves behind.
+ * Apply a deck to the table: the deck's questions per card, turns, difficulty,
+ * slot colours, slot tag filters, slot titles — and, for a CUSTOM deck, the
+ * players it was saved with (count, names, colours) — become the table's
+ * settings.
+ *
+ * A HARD DEFAULT deck only supplies the game's question configuration. The
+ * seats belong to whoever is sitting at the table (the players overlay / the
+ * WHO'S PLAYING panel, persisted on the device): a default deck's shipped
+ * player snapshot (one solo "You" seat) never overwrites them. Without this,
+ * saving a player's colour and then pressing PLAY on a default deck reset the
+ * table back to one unnamed player — the colour edit looked like it had done
+ * nothing.
  */
 export function applyDeckToSettings(
   current: CardReadingSettings,
-  deck: Pick<CardReadingDeck, 'settings'>
+  deck: Pick<CardReadingDeck, 'settings'> & { isDefault?: boolean }
 ): CardReadingSettings {
-  // `current` stays in the signature (callers pass the table's settings in) but
-  // the deck is a complete configuration now: players included.
-  void normaliseCardReadingSettings(current)
-  return normaliseCardReadingSettings(deck.settings)
+  const table = normaliseCardReadingSettings(current)
+  const next = normaliseCardReadingSettings(deck.settings)
+  // Custom decks are whole configurations (players included); a hard default
+  // leaves the table's seats alone.
+  if (!deck.isDefault) return next
+  return {
+    ...next,
+    playerMode: table.playerMode,
+    playerCount: table.playerCount,
+    playerNames: [...table.playerNames],
+    playerColours: [...table.playerColours]
+  }
 }
 
 /** The seat count a deck plays with — what the deck card's player chip shows. */
