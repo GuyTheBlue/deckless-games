@@ -42,15 +42,17 @@ describe('card-reading game', () => {
     expect(html).toContain('2+ PLAYERS')
     expect(html).toContain('REVEAL')
     expect(html).toContain('DEAL THE CARDS')
-    // The setup screen reads the real bank: 1404 questions (632 + 772 added by
-    // Oracle re-tagging card t_62483a84), 6 per card × 6 turns default.
-    expect(html).toContain('1404 QUESTIONS MATCH')
-    expect(html).toContain('QUESTIONS PER CARD')
-    expect(html).toContain('TURNS')
-    expect(html).toContain('ONE TURN = ONE CARD')
+    // Deck selection flow: quick-pick game type → deck cards (name,
+    // description, tags, settings cog, PLAY). The real bank is 1404 questions;
+    // 6 per card × 6 turns default.
+    expect(html).toContain('PICK A DECK')
+    expect(html).toContain('GAME TYPE')
+    expect(html).toContain('DECKS')
+    expect(html).toContain('FRIENDS TRIVIA 6')
+    expect(html).toContain('HARD DEFAULT')
+    expect(html).toContain('Deck settings for Friends Trivia 6')
+    expect(html).toContain('Play Friends Trivia 6')
     expect(html).toContain('6 CARDS · 36 QUESTIONS')
-    // The settings panel toggle is on the setup screen.
-    expect(html).toContain('SETTINGS')
   })
 
   it('is linked from the landing menu', async (ctx) => {

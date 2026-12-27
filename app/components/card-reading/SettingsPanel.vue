@@ -2,49 +2,54 @@
 import { MAX_QUESTIONS_PER_CARD, MAX_SLOT_TITLE, SLOT_PALETTE, defaultSlotColour, isHexColour, normaliseSlotTitle } from '~~/layers/trivia/app/utils/card-reading'
 import {
   ANY_GAME_TYPE,
-  MAX_PRESET_NAME,
+  DECK_SORTS,
+  MAX_DECK_DESCRIPTION,
+  MAX_DECK_NAME,
   MIN_QUESTIONS_PER_CARD,
   MIN_TURNS,
-  PRESET_SORTS,
-  builtInPresetNameTaken,
-  customPresetNameTaken,
-  filterPresets,
+  customDeckNameTaken,
+  defaultDeckNameTaken,
+  deckSummary,
+  deckTags,
+  filterDecks,
   forecastPack,
   forecastPackForSlots,
   forecastPackText,
   forecastUsageText,
   gameTypesForSeries,
-  normalisePresetName,
-  presetSummary
+  normaliseDeckDescription,
+  normaliseDeckName
 } from '~~/layers/trivia/app/utils/card-reading-settings'
 import type {
-  CardReadingPreset,
+  CardReadingDeck,
   CardReadingSettings,
+  DeckForm,
+  DeckSort,
   PackForecast,
-  PresetSort,
   SlotPackForecast
 } from '~~/layers/trivia/app/utils/card-reading-settings'
 import { TAG_CATEGORY_LABELS, normaliseTags, tagCatalog, tagCategory } from '~~/layers/trivia/app/utils/question-tags'
 import type { TagCategory } from '~~/layers/trivia/app/utils/question-tags'
 import type { Question } from '~/types/game'
 
-// Game settings panel for the card-reading game type, built out of Nuxt UI
-// components (USelect / UButton / UInput / UCard / UBadge / UModal).
+// Deck picker + deck editor for the card-reading game type, built out of Nuxt
+// UI components (UButton / UInput / USelect / UCard / UBadge / UModal).
 //
 // The flow is a two-stage screen:
-//   1. PRESETS — pick the game type, then a filterable + sortable preset list
-//      (defaults first, or by name / recently saved). Quick-pick a preset to
-//      play with it, COPY a locked default, DELETE a custom one, or start a
-//      NEW preset from scratch.
-//   2. EDITOR — the selected preset's settings (questions per card, turns,
-//      difficulty, colour + tag filter + title per question slot, pack
-//      forecast). A DEFAULT preset is read-only: it can only be copied.
-//      A CUSTOM preset can be saved over in place (with a confirm dialog) or
-//      saved as a new copy.
+//   1. DECKS — quick-pick the game type (buttons, not a dropdown), then a
+//      filterable + sortable grid of deck cards. Each card shows the deck's
+//      name, description, data-set tags and a settings cog (opens the deck's
+//      settings). PLAY starts the game with that deck. Hard defaults can be
+//      copied, custom decks can be deleted. NEW DECK starts one from scratch.
+//   2. EDITOR — the deck's settings (name, description, questions per card,
+//      turns, difficulty, colour + tag filter + title per question slot, pack
+//      forecast). A HARD DEFAULT is read-only: it can only be copied. A CUSTOM
+//      deck can be saved over in place (with a confirm dialog) or saved as a
+//      new copy.
 //
 // Presentational only: the setup screen owns the state and listens for the
-// emitted events (change / reorder / reset / apply-preset / save-preset /
-// update-preset / delete-preset).
+// emitted events (change / reorder / reset / apply-deck / play-deck /
+// new-deck / copy-deck / save-deck / update-deck / delete-deck).
 const props = withDefaults(defineProps<{
   settings: CardReadingSettings
   /** Questions in the bank matching the active difficulty filter. */
@@ -53,27 +58,33 @@ const props = withDefaults(defineProps<{
   questions?: Question[]
   /** Tag catalogue offered in the slot tag picker (defaults to the bank's). */
   tags?: string[]
-  /** Presets offered in the list (built-in + saved). */
-  presets?: CardReadingPreset[]
-  /** Id of the preset currently applied ('' or null = custom). */
-  activePresetId?: string | null
+  /** Decks offered in the picker (hard defaults + saved). */
+  decks?: CardReadingDeck[]
+  /** Id of the deck currently selected ('' or null = hand-made set-up). */
+  activeDeckId?: string | null
 }>(), {
   questions: () => [],
   tags: () => [],
-  presets: () => [],
-  activePresetId: null
+  decks: () => [],
+  activeDeckId: null
 })
 
 const emit = defineEmits<{
   change: [patch: Partial<CardReadingSettings>]
   reorder: [from: number, to: number]
   reset: []
-  'apply-preset': [id: string]
-  /** Save the current settings under a NEW name (never overwrites a default). */
-  'save-preset': [name: string]
-  /** Save over one of the player's own presets in place. */
-  'update-preset': [id: string, name: string]
-  'delete-preset': [id: string]
+  'apply-deck': [id: string]
+  /** PLAY on a deck card: deal with this deck's settings. */
+  'play-deck': [id: string]
+  /** NEW DECK from scratch: save the game's default settings under this name. */
+  'new-deck': [form: DeckForm]
+  /** COPY on a hard default: apply the default, save a copy under this name. */
+  'copy-deck': [sourceId: string, form: DeckForm]
+  /** SAVE AS NEW from the editor: save the current settings under this name. */
+  'save-deck': [form: DeckForm]
+  /** SAVE over one of the player's own decks in place. */
+  'update-deck': [id: string, form: DeckForm]
+  'delete-deck': [id: string]
 }>()
 
 /* -------------------------------------------------------------------------- */
@@ -114,6 +125,7 @@ const BADGE_BASE = 'font-pixel rounded-none text-[8px] px-1.5 py-0.5 tracking-[0
 const BADGE_DEFAULT_UI = { base: `${BADGE_BASE} border-[var(--color-nes-cyan)] bg-[var(--color-nes-cyan)] text-[var(--color-nes-black)]` }
 const BADGE_CUSTOM_UI = { base: `${BADGE_BASE} border-[var(--color-nes-white)] bg-transparent text-[var(--color-nes-white)]` }
 const BADGE_ACTIVE_UI = { base: `${BADGE_BASE} border-[var(--color-nes-yellow)] bg-[var(--color-nes-yellow)] text-[var(--color-nes-black)]` }
+const BADGE_TAG_UI = { base: `${BADGE_BASE} border-[var(--color-nes-cyan)]/50 bg-transparent text-[var(--color-nes-cyan)]` }
 
 /** Palette swatch: fixed 30px square, the colour itself rides on style. */
 const SWATCH_BASE = 'rounded-none p-0 w-[30px] h-[30px] min-w-[30px] min-h-[30px] border-2 border-[var(--color-nes-black)] bg-transparent hover:bg-transparent active:bg-transparent'
@@ -135,12 +147,12 @@ const MODAL_UI = {
 /* Stage + picker state                                                        */
 /* -------------------------------------------------------------------------- */
 
-/** Preset picker, or the editor for the selected preset. */
-const stage = ref<'presets' | 'editor'>('presets')
-/** Game type (series) the preset list is narrowed to. */
+/** Deck picker, or the editor for the selected deck. */
+const stage = ref<'decks' | 'editor'>('decks')
+/** Game type (series) the deck list is narrowed to. */
 const gameType = ref<string>(ANY_GAME_TYPE)
 const search = ref('')
-const sort = ref<PresetSort>('default-first')
+const sort = ref<DeckSort>('default-first')
 
 const DIFFICULTIES: { value: CardReadingSettings['difficulty'], label: string }[] = [
   { value: 'all', label: 'ALL' },
@@ -149,86 +161,92 @@ const DIFFICULTIES: { value: CardReadingSettings['difficulty'], label: string }[
   { value: 'hard', label: 'HARD' }
 ]
 
-/** Game types for the picker: "All Games" + one per series in the loaded bank. */
+/** Game types for the quick picker: "All Games" + one per series in the bank + "Mixed Trivia". */
 const gameTypes = computed(() => {
   const series = props.questions.length > 0 ? tagCatalog(props.questions).byCategory.series : []
   return gameTypesForSeries(series)
 })
 
-/** The preset list after game-type filter, search and sort. */
-const visiblePresets = computed(() => filterPresets(props.presets, {
-  series: gameType.value,
+/** The deck list after game-type filter, search and sort. */
+const visibleDecks = computed(() => filterDecks(props.decks, {
+  gameType: gameType.value,
   search: search.value,
   sort: sort.value
 }))
 
-const activePreset = computed(() => props.presets.find(preset => preset.id === props.activePresetId) ?? null)
-/** A default preset is locked: it can be played as-is or copied, never altered. */
-const locked = computed(() => activePreset.value?.builtIn === true)
+const activeDeck = computed(() => props.decks.find(deck => deck.id === props.activeDeckId) ?? null)
+/** A hard default is locked: it can be played as-is or copied, never altered. */
+const locked = computed(() => activeDeck.value?.isDefault === true)
 
 const MONTHS = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC']
 
-/** "SHIPS WITH THE GAME" / "SAVED 27 DEC 2026" / "NOT SAVED YET". */
-function presetMeta(preset: CardReadingPreset): string {
-  if (preset.builtIn) return 'SHIPS WITH THE GAME'
-  const stamp = preset.updatedAt ?? 0
+/** "HARD DEFAULT · SHIPS WITH THE GAME" / "SAVED 27 DEC 2026" / "NOT SAVED YET". */
+function deckMeta(deck: CardReadingDeck): string {
+  if (deck.isDefault) return 'HARD DEFAULT · SHIPS WITH THE GAME'
+  const stamp = deck.updatedAt ?? 0
   if (!stamp) return 'NOT SAVED YET'
   const date = new Date(stamp)
   return `SAVED ${date.getDate()} ${MONTHS[date.getMonth()]} ${date.getFullYear()}`
 }
 
-/** The custom preset's draft name in the editor (rename lives here). */
+/** The custom deck's draft name/description in the editor (rename lives here). */
 const draftName = ref('')
-watch(activePreset, (preset) => {
-  draftName.value = preset ? preset.name : ''
+const draftDescription = ref('')
+watch(activeDeck, (deck) => {
+  draftName.value = deck ? deck.name : ''
+  draftDescription.value = deck ? deck.description : ''
 }, { immediate: true })
 
-/** Has anything changed since the active custom preset was applied? */
+/** Has anything changed since the active custom deck was applied? */
 const dirty = computed(() => {
-  const preset = activePreset.value
-  if (!preset) return true
-  if (normalisePresetName(draftName.value) !== preset.name) return true
-  return JSON.stringify(props.settings) !== JSON.stringify(preset.settings)
+  const deck = activeDeck.value
+  if (!deck) return true
+  if (normaliseDeckName(draftName.value) !== deck.name) return true
+  if (normaliseDeckDescription(draftDescription.value) !== (deck.description ?? '')) return true
+  return JSON.stringify(props.settings) !== JSON.stringify(deck.settings)
 })
 
 /* -------------------------------------------------------------------------- */
-/* Dialogs: name entry (new / copy / save as new) + confirm (overwrite/delete) */
+/* Dialogs: name + description entry (new / copy / save as new) + confirm      */
 /* -------------------------------------------------------------------------- */
 
 /** Where a name dialog was opened from — decides what SAVE does. */
 type NameDialogMode = 'new' | 'copy' | 'save-as-new'
 
-const nameDialog = ref<{ open: boolean, mode: NameDialogMode, name: string, sourceId: string | null }>({
+const nameDialog = ref<{ open: boolean, mode: NameDialogMode, name: string, description: string, sourceId: string | null }>({
   open: false,
   mode: 'new',
   name: '',
+  description: '',
   sourceId: null
 })
 
-const nameClean = computed(() => normalisePresetName(nameDialog.value.name))
-/** A new/copy preset must not shadow a default preset's name. */
+const nameClean = computed(() => normaliseDeckName(nameDialog.value.name))
+const descriptionClean = computed(() => normaliseDeckDescription(nameDialog.value.description))
+/** A new/copy deck must not shadow a hard default's name. */
 const nameShadowsDefault = computed(() =>
-  nameDialog.value.mode !== 'save-as-new' && builtInPresetNameTaken(props.presets, nameClean.value))
-/** Saving this name replaces an existing custom preset (custom ids come from the name). */
-const nameReplacesCustom = computed(() => customPresetNameTaken(props.presets, nameClean.value))
+  nameDialog.value.mode !== 'save-as-new' && defaultDeckNameTaken(props.decks, nameClean.value))
+/** Saving this name replaces an existing custom deck (custom ids come from the name). */
+const nameReplacesCustom = computed(() => customDeckNameTaken(props.decks, nameClean.value))
 const nameValid = computed(() => nameClean.value.length > 0 && !nameShadowsDefault.value)
 
-function openNameDialog(mode: NameDialogMode, sourceId: string | null = null, name = '') {
-  nameDialog.value = { open: true, mode, name, sourceId }
+function openNameDialog(mode: NameDialogMode, sourceId: string | null = null, name = '', description = '') {
+  nameDialog.value = { open: true, mode, name, description, sourceId }
 }
 
 function closeNameDialog() {
   nameDialog.value = { ...nameDialog.value, open: false }
 }
 
-/** Apply the name dialog: "save as new" (and "copy", which applies its source first). */
+/** Apply the name dialog: new deck (from scratch), copy of a default, or save as new. */
 function confirmNameDialog() {
   if (!nameValid.value) return
   const { mode, sourceId } = nameDialog.value
-  const name = nameClean.value
+  const form: DeckForm = { name: nameClean.value, description: descriptionClean.value }
   closeNameDialog()
-  if (mode === 'copy' && sourceId) emit('apply-preset', sourceId)
-  emit('save-preset', name)
+  if (mode === 'copy' && sourceId) emit('copy-deck', sourceId, form)
+  else if (mode === 'new') emit('new-deck', form)
+  else emit('save-deck', form)
   stage.value = 'editor'
 }
 
@@ -243,48 +261,59 @@ function closeConfirm() {
   confirmDialog.value = { ...confirmDialog.value, open: false }
 }
 
-/** SAVE on a custom preset — confirm before writing over it. */
+/** SAVE on a custom deck — confirm before writing over it. */
 function askOverwrite() {
-  const preset = activePreset.value
-  if (!preset || preset.builtIn) return
-  confirmDialog.value = { open: true, kind: 'overwrite', id: preset.id, name: preset.name }
+  const deck = activeDeck.value
+  if (!deck || deck.isDefault) return
+  confirmDialog.value = { open: true, kind: 'overwrite', id: deck.id, name: deck.name }
 }
 
-function askDelete(preset: CardReadingPreset) {
-  if (preset.builtIn) return
-  confirmDialog.value = { open: true, kind: 'delete', id: preset.id, name: preset.name }
+function askDelete(deck: CardReadingDeck) {
+  if (deck.isDefault) return
+  confirmDialog.value = { open: true, kind: 'delete', id: deck.id, name: deck.name }
 }
 
 function confirmYes() {
-  const { kind, id, name } = confirmDialog.value
+  const { kind, id } = confirmDialog.value
   closeConfirm()
-  if (kind === 'overwrite') emit('update-preset', id, normalisePresetName(draftName.value) || name)
+  if (kind === 'overwrite') {
+    emit('update-deck', id, {
+      name: normaliseDeckName(draftName.value) || activeDeck.value?.name || '',
+      description: normaliseDeckDescription(draftDescription.value)
+    })
+  }
   else if (kind === 'delete') {
-    emit('delete-preset', id)
-    if (props.activePresetId === id) stage.value = 'presets'
+    emit('delete-deck', id)
+    if (props.activeDeckId === id) stage.value = 'decks'
   }
 }
 
-/** Quick pick: apply the preset and open its settings. */
-function usePreset(preset: CardReadingPreset) {
-  emit('apply-preset', preset.id)
+/** PLAY: deal the cards with this deck straight away. */
+function playDeck(deck: CardReadingDeck) {
+  emit('play-deck', deck.id)
+}
+
+/** Settings cog: select the deck and open its settings. */
+function openDeckEditor(deck: CardReadingDeck) {
+  emit('apply-deck', deck.id)
   stage.value = 'editor'
 }
 
-/** Copy a default (applied first so the copy starts from its settings). */
-function copyPreset(preset: CardReadingPreset) {
-  openNameDialog('copy', preset.id, `${preset.name} COPY`)
+/** Copy a hard default (applied first so the copy starts from its settings). */
+function copyDeck(deck: CardReadingDeck) {
+  openNameDialog('copy', deck.id, `${deck.name} COPY`, deck.description)
 }
 
 function copyActive() {
-  if (!activePreset.value) return
-  copyPreset(activePreset.value)
+  if (!activeDeck.value) return
+  copyDeck(activeDeck.value)
 }
 
-/** SAVE AS NEW from inside the editor (custom preset, or a hand-made one). */
+/** SAVE AS NEW from inside the editor (custom deck, or a hand-made set-up). */
 function saveAsNew() {
-  const base = activePreset.value?.name ?? 'MY PRESET'
-  openNameDialog('save-as-new', null, `${base} COPY`)
+  const base = activeDeck.value?.name ?? 'MY DECK'
+  const description = activeDeck.value?.description ?? ''
+  openNameDialog('save-as-new', null, `${base} COPY`, description)
 }
 
 /* -------------------------------------------------------------------------- */
@@ -300,7 +329,7 @@ const slotTitles = computed(() => props.settings.slotTitles.slice(0, props.setti
 const titleDrafts = ref<Record<number, { raw: string, clean: string } | undefined>>({})
 
 // A draft only describes the title it was typed against. When the slot's
-// stored title changes underneath — a reorder, a preset load, a reset — the
+// stored title changes underneath — a reorder, a deck load, a reset — the
 // draft is stale and must go, or the field would keep showing the old label.
 watch(slotTitles, (next) => {
   let stale = false
@@ -484,57 +513,61 @@ function moveSlot(from: number, to: number) {
 </script>
 
 <template>
-  <section class="gg-cset" aria-label="Card-reading game settings">
-    <!-- STAGE 1 — game type + preset list -->
-    <template v-if="stage === 'presets'">
+  <section class="gg-cset" aria-label="Card-reading decks">
+    <!-- STAGE 1 — game type quick pick + deck cards -->
+    <template v-if="stage === 'decks'">
       <div class="gg-cset__block gg-cset__gametype">
         <span class="gg-cset__label font-pixel">1 · GAME TYPE</span>
-        <USelect
-          id="gg-cset-gametype"
-          v-model="gameType"
-          :items="gameTypes"
-          value-key="id"
-          :ui="SELECT_UI"
-          aria-label="Game type"
-        />
+        <div class="gg-cset__choices" role="group" aria-label="Game type">
+          <UButton
+            v-for="option in gameTypes"
+            :key="option.id"
+            class="gg-cset__gametype-option font-pixel"
+            :data-gametype="option.id"
+            :ui="{ base: gameType === option.id ? BTN_PRIMARY : BTN_OUTLINE }"
+            :label="option.label.toUpperCase()"
+            :aria-pressed="gameType === option.id"
+            @click="gameType = option.id"
+          />
+        </div>
         <p class="gg-cset__hint">
-          PICK A GAME TYPE TO SEE ITS PRESETS. A MIXED PRESET DEALS FROM EVERY GAME.
+          PICK A GAME TYPE, THEN A DECK. MIXED DECKS DEAL FROM EVERY GAME.
         </p>
       </div>
 
-      <div class="gg-cset__block gg-cset__presets">
-        <div class="gg-cset__presets-head">
-          <span class="gg-cset__label font-pixel">2 · PRESETS</span>
+      <div class="gg-cset__block gg-cset__decks">
+        <div class="gg-cset__decks-head">
+          <span class="gg-cset__label font-pixel">2 · DECKS</span>
           <UButton
-            class="gg-cset__preset-new font-pixel"
+            class="gg-cset__deck-new font-pixel"
             :ui="{ base: BTN_PRIMARY }"
-            label="NEW PRESET"
-            aria-label="New preset"
+            label="NEW DECK"
+            aria-label="New deck"
             @click="openNameDialog('new')"
           />
         </div>
 
         <div class="gg-cset__tools">
           <UInput
-            id="gg-cset-preset-search"
+            id="gg-cset-deck-search"
             v-model="search"
-            placeholder="SEARCH PRESETS"
+            placeholder="SEARCH DECKS"
             :ui="INPUT_UI"
-            aria-label="Search presets"
+            aria-label="Search decks"
             autocomplete="off"
           />
           <USelect
-            id="gg-cset-preset-sort"
+            id="gg-cset-deck-sort"
             v-model="sort"
-            :items="PRESET_SORTS"
+            :items="DECK_SORTS"
             :ui="SELECT_UI"
-            aria-label="Sort presets"
+            aria-label="Sort decks"
           />
         </div>
 
-        <div v-if="!activePreset" class="gg-cset__current">
+        <div v-if="!activeDeck" class="gg-cset__current">
           <p class="gg-cset__hint">
-            THIS TABLE IS ON A HAND-MADE SET-UP THAT ISN'T SAVED AS A PRESET YET.
+            THIS TABLE IS ON A HAND-MADE SET-UP THAT ISN'T SAVED AS A DECK YET.
           </p>
           <UButton
             class="gg-cset__current-edit font-pixel"
@@ -545,63 +578,86 @@ function moveSlot(from: number, to: number) {
           />
         </div>
 
-        <ul v-if="visiblePresets.length" class="gg-cset__preset-list">
-          <li v-for="preset in visiblePresets" :key="preset.id">
+        <ul v-if="visibleDecks.length" class="gg-cset__deck-list">
+          <li v-for="deck in visibleDecks" :key="deck.id">
             <UCard
               :ui="CARD_UI"
-              class="gg-cset__preset-card"
+              class="gg-cset__deck-card"
               :class="{
-                'gg-cset__preset-card--active': preset.id === activePresetId,
-                'gg-cset__preset-card--default': preset.builtIn
+                'gg-cset__deck-card--active': deck.id === activeDeckId,
+                'gg-cset__deck-card--default': deck.isDefault
               }"
-              :data-preset="preset.id"
+              :data-deck="deck.id"
             >
               <template #header>
-                <div class="gg-cset__preset-top">
-                  <h3 class="gg-cset__preset-name font-pixel">
-                    {{ preset.name.toUpperCase() }}
+                <div class="gg-cset__deck-top">
+                  <h3 class="gg-cset__deck-name font-pixel">
+                    {{ deck.name.toUpperCase() }}
                   </h3>
-                  <span class="gg-cset__preset-badges">
-                    <UBadge :ui="preset.builtIn ? BADGE_DEFAULT_UI : BADGE_CUSTOM_UI">
-                      {{ preset.builtIn ? 'DEFAULT' : 'CUSTOM' }}
+                  <span class="gg-cset__deck-badges">
+                    <UBadge :ui="deck.isDefault ? BADGE_DEFAULT_UI : BADGE_CUSTOM_UI">
+                      {{ deck.isDefault ? 'DEFAULT' : 'CUSTOM' }}
                     </UBadge>
                     <UBadge
-                      v-if="preset.id === activePresetId"
+                      v-if="deck.id === activeDeckId"
                       :ui="BADGE_ACTIVE_UI"
                     >
                       ACTIVE
                     </UBadge>
                   </span>
                 </div>
-                <p class="gg-cset__preset-summary font-pixel">
-                  {{ presetSummary(preset) }}
+                <p v-if="deck.description" class="gg-cset__deck-desc font-pixel">
+                  {{ deck.description }}
                 </p>
-                <p class="gg-cset__preset-meta font-pixel">
-                  {{ presetMeta(preset) }}
+                <p class="gg-cset__deck-tags">
+                  <UBadge
+                    v-for="tag in deckTags(deck)"
+                    :key="tag"
+                    class="gg-cset__deck-tag"
+                    :ui="BADGE_TAG_UI"
+                  >
+                    {{ tag }}
+                  </UBadge>
+                </p>
+                <p class="gg-cset__deck-summary font-pixel">
+                  {{ deckSummary(deck) }}
+                </p>
+                <p class="gg-cset__deck-meta font-pixel">
+                  {{ deckMeta(deck) }}
                 </p>
               </template>
 
               <template #footer>
-                <div class="gg-cset__preset-actions">
+                <div class="gg-cset__deck-actions">
                   <UButton
-                    :ui="{ base: preset.id === activePresetId ? BTN_OUTLINE : BTN_PRIMARY }"
-                    :label="preset.id === activePresetId ? 'EDIT' : 'USE'"
-                    :aria-label="`Use ${preset.name}`"
-                    @click="usePreset(preset)"
+                    class="gg-cset__play font-pixel"
+                    :ui="{ base: BTN_PRIMARY }"
+                    label="PLAY"
+                    :aria-label="`Play ${deck.name}`"
+                    @click="playDeck(deck)"
                   />
                   <UButton
-                    v-if="preset.builtIn"
+                    class="gg-cset__cog font-pixel"
+                    :ui="{ base: BTN_OUTLINE }"
+                    label="⚙"
+                    :aria-label="`Deck settings for ${deck.name}`"
+                    @click="openDeckEditor(deck)"
+                  />
+                  <UButton
+                    v-if="deck.isDefault"
+                    class="gg-cset__deck-copy font-pixel"
                     :ui="{ base: BTN_OUTLINE }"
                     label="COPY"
-                    :aria-label="`Copy ${preset.name}`"
-                    @click="copyPreset(preset)"
+                    :aria-label="`Copy ${deck.name}`"
+                    @click="copyDeck(deck)"
                   />
                   <UButton
-                    v-if="!preset.builtIn"
+                    v-if="!deck.isDefault"
+                    class="gg-cset__deck-delete font-pixel"
                     :ui="{ base: BTN_GHOST }"
                     label="DELETE"
-                    :aria-label="`Delete ${preset.name}`"
-                    @click="askDelete(preset)"
+                    :aria-label="`Delete ${deck.name}`"
+                    @click="askDelete(deck)"
                   />
                 </div>
               </template>
@@ -609,31 +665,31 @@ function moveSlot(from: number, to: number) {
           </li>
         </ul>
 
-        <p v-else class="gg-cset__hint gg-cset__presets-empty" data-presets-empty>
-          NO PRESETS MATCH THIS SEARCH.
+        <p v-else class="gg-cset__hint gg-cset__decks-empty" data-decks-empty>
+          NO DECKS MATCH THIS SEARCH.
         </p>
       </div>
     </template>
 
-    <!-- STAGE 2 — the selected preset's settings -->
+    <!-- STAGE 2 — the selected deck's settings -->
     <template v-else>
       <div class="gg-cset__editor-head">
         <UButton
           class="gg-cset__back font-pixel"
           :ui="{ base: BTN_GHOST }"
-          label="PRESETS"
-          aria-label="Back to presets"
-          @click="stage = 'presets'"
+          label="DECKS"
+          aria-label="Back to decks"
+          @click="stage = 'decks'"
         />
         <span class="gg-cset__label font-pixel">
-          {{ activePreset ? (locked ? 'DEFAULT PRESET' : 'MY PRESET') : 'CUSTOM SET-UP' }}
+          {{ activeDeck ? (locked ? 'HARD DEFAULT DECK' : 'MY DECK') : 'CUSTOM SET-UP' }}
         </span>
       </div>
 
-      <!-- Default presets are hard defaults: play as-is, or copy to edit. -->
+      <!-- Hard defaults cannot be altered: play as-is, or copy to edit. -->
       <div v-if="locked" class="gg-cset__locked" data-locked>
         <p class="gg-cset__locked-text font-pixel">
-          {{ activePreset?.name.toUpperCase() }} IS A DEFAULT PRESET — IT CANNOT BE ALTERED.
+          {{ activeDeck?.name.toUpperCase() }} IS A HARD DEFAULT DECK — IT CANNOT BE ALTERED.
           COPY IT TO MAKE YOUR OWN.
         </p>
         <div class="gg-cset__locked-actions">
@@ -641,31 +697,46 @@ function moveSlot(from: number, to: number) {
             class="gg-cset__copy-edit font-pixel"
             :ui="{ base: BTN_PRIMARY }"
             label="COPY & EDIT"
-            aria-label="Copy preset and edit"
+            aria-label="Copy deck and edit"
             @click="copyActive"
           />
           <UButton
-            class="gg-cset__use-as-is font-pixel"
+            class="gg-cset__play-default font-pixel"
             :ui="{ base: BTN_OUTLINE }"
-            label="USE AS-IS"
-            @click="stage = 'presets'"
+            label="PLAY"
+            :aria-label="`Play ${activeDeck?.name}`"
+            @click="activeDeck && playDeck(activeDeck)"
           />
         </div>
       </div>
 
-      <!-- Custom preset: its name can be changed here and saved with it. -->
-      <div v-else class="gg-cset__block gg-cset__name">
-        <span class="gg-cset__label font-pixel">PRESET NAME</span>
-        <UInput
-          id="gg-cset-preset-name"
-          v-model="draftName"
-          :ui="INPUT_UI"
-          :maxlength="MAX_PRESET_NAME"
-          placeholder="PRESET NAME"
-          aria-label="Preset name"
-          autocomplete="off"
-        />
-      </div>
+      <!-- Custom deck / hand-made set-up: name + description can be edited here. -->
+      <template v-else>
+        <div class="gg-cset__block gg-cset__name">
+          <span class="gg-cset__label font-pixel">DECK NAME</span>
+          <UInput
+            id="gg-cset-deck-name"
+            v-model="draftName"
+            :ui="INPUT_UI"
+            :maxlength="MAX_DECK_NAME"
+            placeholder="DECK NAME"
+            aria-label="Deck name"
+            autocomplete="off"
+          />
+        </div>
+        <div class="gg-cset__block gg-cset__description">
+          <span class="gg-cset__label font-pixel">DESCRIPTION (OPTIONAL)</span>
+          <UInput
+            id="gg-cset-deck-description"
+            v-model="draftDescription"
+            :ui="INPUT_UI"
+            :maxlength="MAX_DECK_DESCRIPTION"
+            placeholder="E.G. SEASON 1-3, HARD QUESTIONS, 6 PER CARD"
+            aria-label="Deck description"
+            autocomplete="off"
+          />
+        </div>
+      </template>
 
       <div class="gg-cset__block">
         <label class="gg-cset__label font-pixel" for="gg-cset-per-card">QUESTIONS PER CARD</label>
@@ -873,12 +944,12 @@ function moveSlot(from: number, to: number) {
       </div>
 
       <div class="gg-cset__actions">
-        <template v-if="!locked && activePreset">
+        <template v-if="!locked && activeDeck">
           <UButton
             class="gg-cset__save font-pixel"
             :ui="{ base: BTN_PRIMARY }"
             label="SAVE"
-            aria-label="Save preset"
+            aria-label="Save deck"
             :disabled="!dirty"
             @click="askOverwrite"
           />
@@ -886,15 +957,15 @@ function moveSlot(from: number, to: number) {
             class="gg-cset__save-new font-pixel"
             :ui="{ base: BTN_OUTLINE }"
             label="SAVE AS NEW"
-            aria-label="Save as new preset"
+            aria-label="Save as new deck"
             @click="saveAsNew"
           />
           <UButton
-            class="gg-cset__preset-delete font-pixel"
+            class="gg-cset__deck-delete font-pixel"
             :ui="{ base: BTN_GHOST }"
             label="DELETE"
-            aria-label="Delete preset"
-            @click="askDelete(activePreset)"
+            aria-label="Delete deck"
+            @click="askDelete(activeDeck)"
           />
         </template>
         <template v-else-if="!locked">
@@ -902,8 +973,8 @@ function moveSlot(from: number, to: number) {
           <UButton
             class="gg-cset__save-new font-pixel"
             :ui="{ base: BTN_PRIMARY }"
-            label="SAVE AS NEW PRESET"
-            aria-label="Save as new preset"
+            label="SAVE AS NEW DECK"
+            aria-label="Save as new deck"
             @click="saveAsNew"
           />
         </template>
@@ -918,38 +989,49 @@ function moveSlot(from: number, to: number) {
       />
     </template>
 
-    <!-- NAME DIALOG — new preset / copy of a default / save as new -->
+    <!-- NAME DIALOG — new deck / copy of a default / save as new -->
     <UModal v-model:open="nameDialog.open" :ui="MODAL_UI">
       <template #header>
         <h2 class="gg-cset__modal-title font-pixel">
-          {{ nameDialog.mode === 'copy' ? 'COPY PRESET' : nameDialog.mode === 'save-as-new' ? 'SAVE AS NEW PRESET' : 'NEW PRESET' }}
+          {{ nameDialog.mode === 'copy' ? 'COPY DECK' : nameDialog.mode === 'save-as-new' ? 'SAVE AS NEW DECK' : 'NEW DECK' }}
         </h2>
       </template>
       <template #body>
         <div class="gg-cset__modal-body">
           <p class="gg-cset__hint">
             {{ nameDialog.mode === 'copy'
-              ? 'A DEFAULT PRESET CANNOT BE ALTERED. YOUR COPY STARTS FROM ITS SETTINGS AND IS FULLY EDITABLE.'
+              ? 'A HARD DEFAULT DECK CANNOT BE ALTERED. YOUR COPY STARTS FROM ITS SETTINGS AND IS FULLY EDITABLE.'
               : nameDialog.mode === 'save-as-new'
                 ? 'SAVES THE CURRENT SETTINGS UNDER A NEW NAME.'
                 : 'START FROM SCRATCH WITH THE GAME\'S DEFAULT SETTINGS.' }}
           </p>
-          <label class="gg-cset__label font-pixel" for="gg-cset-name-input">PRESET NAME</label>
+          <label class="gg-cset__label font-pixel" for="gg-cset-name-input">DECK NAME</label>
           <UInput
             id="gg-cset-name-input"
             v-model="nameDialog.name"
             :ui="INPUT_UI"
-            :maxlength="MAX_PRESET_NAME"
-            placeholder="PRESET NAME"
-            aria-label="Preset name (new)"
+            :maxlength="MAX_DECK_NAME"
+            placeholder="DECK NAME"
+            aria-label="Deck name (new)"
+            autocomplete="off"
+            @keyup.enter="confirmNameDialog"
+          />
+          <label class="gg-cset__label font-pixel" for="gg-cset-desc-input">DESCRIPTION (OPTIONAL)</label>
+          <UInput
+            id="gg-cset-desc-input"
+            v-model="nameDialog.description"
+            :ui="INPUT_UI"
+            :maxlength="MAX_DECK_DESCRIPTION"
+            placeholder="E.G. SEASON 1-3, HARD QUESTIONS"
+            aria-label="Deck description (new)"
             autocomplete="off"
             @keyup.enter="confirmNameDialog"
           />
           <p v-if="nameShadowsDefault" class="gg-cset__warn font-pixel" data-name-clash>
-            THAT NAME BELONGS TO A DEFAULT PRESET — PICK ANOTHER.
+            THAT NAME BELONGS TO A HARD DEFAULT DECK — PICK ANOTHER.
           </p>
           <p v-else-if="nameReplacesCustom" class="gg-cset__warn font-pixel" data-name-replace>
-            A PRESET WITH THAT NAME ALREADY EXISTS — SAVING REPLACES IT.
+            A DECK WITH THAT NAME ALREADY EXISTS — SAVING REPLACES IT.
           </p>
         </div>
       </template>
@@ -972,11 +1054,11 @@ function moveSlot(from: number, to: number) {
       </template>
     </UModal>
 
-    <!-- CONFIRM DIALOG — overwrite / delete a preset -->
+    <!-- CONFIRM DIALOG — overwrite / delete a deck -->
     <UModal v-model:open="confirmDialog.open" :ui="MODAL_UI">
       <template #header>
         <h2 class="gg-cset__modal-title font-pixel">
-          {{ confirmDialog.kind === 'delete' ? 'DELETE PRESET?' : 'OVERWRITE PRESET?' }}
+          {{ confirmDialog.kind === 'delete' ? 'DELETE DECK?' : 'OVERWRITE DECK?' }}
         </h2>
       </template>
       <template #body>
@@ -1037,9 +1119,9 @@ function moveSlot(from: number, to: number) {
   color: color-mix(in srgb, var(--color-nes-white) 70%, transparent);
 }
 
-/* ---- preset list ---- */
+/* ---- deck cards ---- */
 
-.gg-cset__presets-head {
+.gg-cset__decks-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -1060,27 +1142,27 @@ function moveSlot(from: number, to: number) {
   border: 2px dashed color-mix(in srgb, var(--color-nes-cyan) 45%, transparent);
 }
 
-.gg-cset__preset-list {
+.gg-cset__deck-list {
   display: flex;
   flex-direction: column;
   gap: 0.6rem;
   margin: 0;
   padding: 0;
   list-style: none;
-  max-height: 26rem;
+  max-height: 32rem;
   overflow-y: auto;
 }
 
-.gg-cset__preset-card--active {
+.gg-cset__deck-card--active {
   border-color: var(--color-nes-yellow);
   box-shadow: 0 0 0 2px color-mix(in srgb, var(--color-nes-yellow) 55%, transparent);
 }
 
-.gg-cset__preset-card--default {
+.gg-cset__deck-card--default {
   border-style: dashed;
 }
 
-.gg-cset__preset-top {
+.gg-cset__deck-top {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -1088,38 +1170,62 @@ function moveSlot(from: number, to: number) {
   gap: 0.4rem;
 }
 
-.gg-cset__preset-name {
+.gg-cset__deck-name {
   font-size: 9px;
   letter-spacing: 0.06em;
   color: var(--color-nes-yellow);
 }
 
-.gg-cset__preset-badges {
+.gg-cset__deck-badges {
   display: inline-flex;
+  flex-wrap: wrap;
   gap: 0.25rem;
 }
 
-.gg-cset__preset-summary {
+.gg-cset__deck-desc {
+  margin-top: 0.4rem;
+  font-size: 8px;
+  line-height: 1.7;
+  letter-spacing: 0.05em;
+  color: var(--color-nes-white);
+}
+
+.gg-cset__deck-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  margin-top: 0.4rem;
+}
+
+.gg-cset__deck-summary {
   margin-top: 0.4rem;
   font-size: 8px;
   letter-spacing: 0.06em;
   color: var(--color-nes-white);
 }
 
-.gg-cset__preset-meta {
+.gg-cset__deck-meta {
   margin-top: 0.3rem;
   font-size: 8px;
   letter-spacing: 0.06em;
   color: color-mix(in srgb, var(--color-nes-cyan) 75%, transparent);
 }
 
-.gg-cset__preset-actions,
+.gg-cset__deck-actions,
 .gg-cset__actions,
 .gg-cset__locked-actions,
 .gg-cset__modal-actions {
   display: flex;
   flex-wrap: wrap;
   gap: 0.5rem;
+}
+
+.gg-cset__play {
+  flex: 1 1 auto;
+}
+
+.gg-cset__cog {
+  min-width: 44px;
 }
 
 .gg-cset__actions {
@@ -1315,6 +1421,12 @@ function moveSlot(from: number, to: number) {
 
   .gg-cset__tools {
     flex-direction: row;
+  }
+
+  .gg-cset__deck-list {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: stretch;
   }
 
   .gg-cset__actions {

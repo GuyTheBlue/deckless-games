@@ -1,11 +1,13 @@
+// @vitest-environment nuxt
 import { describe, expect, it } from 'vitest'
 import { mount } from '@vue/test-utils'
+import { mountSuspended } from '@nuxt/test-utils/runtime'
 import CardReadingSetup from '../../app/components/card-reading/Setup.vue'
 import CardReadingCard from '../../app/components/card-reading/Card.vue'
 import CardReadingNavigator from '../../app/components/card-reading/Navigator.vue'
 import CardReadingScoreboard from '../../app/components/card-reading/Scoreboard.vue'
 import UiPixelPanel from '../../app/components/ui/PixelPanel.vue'
-import { defaultCardReadingSettings } from '../../layers/trivia/app/utils/card-reading-settings'
+import { defaultCardReadingDecks, defaultCardReadingSettings } from '../../layers/trivia/app/utils/card-reading-settings'
 import type { Card, CardMark, CardQuestion } from '../../app/types/game'
 
 // The settings panel itself is Nuxt UI components (auto-imported), so its suite
@@ -52,17 +54,14 @@ describe('card-reading/Setup.vue', () => {
   const counts = { all: 727, easy: 182, medium: 240, hard: 305 }
 
   it('starts in solo mode and emits a solo payload', async () => {
-    const wrapper = mount(CardReadingSetup, { props: { counts }, global })
+    const wrapper = await mountSuspended(CardReadingSetup, {
+      props: { counts, settings: defaultCardReadingSettings(), decks: defaultCardReadingDecks() }
+    })
 
     expect(wrapper.text()).toContain('1 PLAYER')
-    expect(wrapper.text()).toContain('727 QUESTION')
-    expect(wrapper.text()).toContain('QUESTIONS PER CARD')
-    expect(wrapper.text()).toContain('THE READER PICKS ONE OF THEM PER TURN')
-    expect(wrapper.text()).toContain('TURNS')
-    expect(wrapper.text()).toContain('ONE TURN = ONE CARD')
-    expect(wrapper.find('input').exists()).toBe(false)
+    expect(wrapper.text()).toContain('PICK A DECK')
     // Defaults: 6 questions per card × 6 turns = 6 cards, 36 questions.
-    expect(wrapper.text()).toContain('6 CARDS · 36 QUESTIONS')
+    expect(wrapper.find('[data-active-deck]').text()).toContain('6 CARDS · 36 QUESTIONS')
 
     await wrapper.find('form').trigger('submit')
 
@@ -82,54 +81,48 @@ describe('card-reading/Setup.vue', () => {
   })
 
   it('collects names in group mode and defaults blank ones', async () => {
-    const wrapper = mount(CardReadingSetup, { props: { counts }, global })
+    const wrapper = await mountSuspended(CardReadingSetup, {
+      props: { counts, settings: defaultCardReadingSettings(), decks: defaultCardReadingDecks() }
+    })
 
     await button(wrapper, '2+ PLAYERS').trigger('click')
-    let inputs = wrapper.findAll('input')
+    let inputs = wrapper.findAll('.gg-setup__input')
     expect(inputs).toHaveLength(2)
 
     await inputs[0]?.setValue('  Alice ')
     await button(wrapper, 'ADD PLAYER').trigger('click')
-    inputs = wrapper.findAll('input')
+    inputs = wrapper.findAll('.gg-setup__input')
     expect(inputs).toHaveLength(3)
 
     await inputs[2]?.setValue('Cara')
     await button(wrapper, 'STAYS').trigger('click')
-    await button(wrapper, 'HARD').trigger('click')
     await wrapper.find('form').trigger('submit')
 
     const payload = wrapper.emitted('start')?.[0]?.[0] as Record<string, unknown>
     expect(payload.players).toEqual([{ name: 'Alice' }, { name: 'Player 2' }, { name: 'Cara' }])
     expect(payload.readerMode).toBe('stay')
-    expect(payload.difficulty).toBe('hard')
   })
 
-  it('steps questions per card and turns, and removes seats', async () => {
-    const wrapper = mount(CardReadingSetup, { props: { counts }, global })
-
-    await wrapper.find('[aria-label="More questions per card"]').trigger('click')
-    await wrapper.find('[aria-label="More turns"]').trigger('click')
-    // 7 turns = 7 cards; 7 questions per card = 49 questions on the table.
-    expect(wrapper.text()).toContain('7 CARDS · 49 QUESTIONS')
+  it('removes seats again and floors the table at two players', async () => {
+    const wrapper = await mountSuspended(CardReadingSetup, {
+      props: { counts, settings: defaultCardReadingSettings(), decks: defaultCardReadingDecks() }
+    })
 
     await button(wrapper, '2+ PLAYERS').trigger('click')
-    expect(wrapper.findAll('input')).toHaveLength(2)
+    expect(wrapper.findAll('.gg-setup__input')).toHaveLength(2)
     // Two seats is the floor — no remove button until a third player is added.
     expect(wrapper.find('[aria-label="Remove player 2"]').exists()).toBe(false)
 
     await button(wrapper, 'ADD PLAYER').trigger('click')
-    expect(wrapper.findAll('input')).toHaveLength(3)
+    expect(wrapper.findAll('.gg-setup__input')).toHaveLength(3)
     await wrapper.find('[aria-label="Remove player 2"]').trigger('click')
-    expect(wrapper.findAll('input')).toHaveLength(2)
-
-    await wrapper.find('form').trigger('submit')
-    const payload = wrapper.emitted('start')?.[0]?.[0] as { questionsPerCard: number, turns: number }
-    expect(payload.questionsPerCard).toBe(7)
-    expect(payload.turns).toBe(7)
+    expect(wrapper.findAll('.gg-setup__input')).toHaveLength(2)
   })
 
-  it('warns when the questions to deal are more than the matching bank', () => {
-    const wrapper = mount(CardReadingSetup, { props: { counts: { all: 3, easy: 1, medium: 1, hard: 1 } }, global })
+  it('warns when the questions to deal are more than the matching bank', async () => {
+    const wrapper = await mountSuspended(CardReadingSetup, {
+      props: { counts: { all: 3, easy: 1, medium: 1, hard: 1 }, settings: defaultCardReadingSettings(), decks: defaultCardReadingDecks() }
+    })
     expect(wrapper.text()).toContain('DECK WILL BE SHORT')
   })
 })
