@@ -13,12 +13,19 @@
  * (drag-and-drop on the setup screen) moves colour, tags and title as one
  * unit — see `moveSlot`.
  *
- * DECKS: a deck is a named, described copy of these settings tied to a game
- * type ("Friends Trivia 6", "Friends Trivia 10", "Mixed Trivia 6" ship as hard
- * defaults; the player can save their own into localStorage under
- * CARD_READING_DECKS_KEY and delete them again). Hard defaults (isDefault)
- * always exist and can never be altered — only copied. The stored list holds
- * custom decks only. A legacy `presets` key (pre-rename) is migrated on read.
+ * DECKS: a deck is a named, described configuration of these settings — the
+ * one game (Card Reading Trivia) reads its decks to know what to deal.
+ * "Friends Trivia 6", "Friends Trivia 10", "Mixed Trivia 6" and "Friends
+ * Trivia — Multiple Choice" ship as hard defaults; the player can save their
+ * own into localStorage under CARD_READING_DECKS_KEY and delete them again.
+ * Hard defaults (isDefault) always exist and can never be altered — only
+ * copied. The stored list holds custom decks only. A legacy `presets` key
+ * (pre-rename) is migrated on read.
+ *
+ * There is NO game-type level: the deck list is filtered and searched by its
+ * TAGS (see `deckTags`), never by a game type. A deck's `mode` says which play
+ * page it opens — 'card-reading' deals the read-aloud cards, 'multiple-choice'
+ * hands over to the classic Friends trivia page (/game/friends-trivia).
  *
  * `readCardReadingSettings(storage)` / `writeCardReadingSettings(storage, s)`
  * take any `Storage` (window.localStorage in the app, an in-memory fake in
@@ -389,19 +396,24 @@ export function slotAvailabilityText(slot: SlotAvailability): string {
 /* Decks — a named, described, configured set of cards                        */
 /* -------------------------------------------------------------------------- */
 
-/** The "any game type" id — the deck list is not narrowed by series. */
-export const ANY_GAME_TYPE = 'all'
-/** The game type of a deck that deals from more than one dataset. */
-export const MIXED_GAME_TYPE = 'mixed'
+/** The tag a deck carries when it deals from every dataset (no series filter). */
+export const MIXED_DECK_TAG = 'mixed'
 
-/** A deck: a named, described snapshot of the settings tied to a game type. */
+/**
+ * Which play page a deck opens:
+ *  - 'card-reading'    — the read-aloud game (this game's play page)
+ *  - 'multiple-choice' — the classic Friends trivia page (/game/friends-trivia)
+ */
+export type DeckMode = 'card-reading' | 'multiple-choice'
+
+/** A deck: a named, described configuration the one game plays from. */
 export interface CardReadingDeck {
   id: string
   name: string
   /** User-written one-liner (e.g. "Season 1-3, hard questions, 6 per card"). */
   description: string
-  /** Game type this deck belongs to: a series id ('friends', 'bbt', ...) or 'mixed'. */
-  gameType: string
+  /** Which play page this deck opens (see DeckMode). */
+  mode: DeckMode
   settings: CardReadingSettings
   /** True for the hard defaults that ship with the game (cannot be altered, only copied). */
   isDefault: boolean
@@ -416,7 +428,7 @@ export interface StoredCardReadingDeck {
   id: string
   name: string
   description: string
-  gameType: string
+  mode: DeckMode
   settings: CardReadingSettings
   /** Epoch ms the deck was first saved. */
   createdAt: number
@@ -428,7 +440,7 @@ export interface StoredCardReadingDeck {
 export interface DeckDraft {
   name?: unknown
   description?: unknown
-  gameType?: unknown
+  mode?: unknown
   settings: CardReadingSettings
 }
 
@@ -439,43 +451,12 @@ export interface DeckForm {
 }
 
 /* -------------------------------------------------------------------------- */
-/* Game types                                                                 */
+/* Deck mode                                                                  */
 /* -------------------------------------------------------------------------- */
 
-/** One entry in the game-type quick picker (step 1 of the setup flow). */
-export interface GameTypeOption {
-  id: string
-  label: string
-}
-
-const SERIES_GAME_TYPE_LABELS: Record<string, string> = {
-  friends: 'Friends Trivia',
-  bbt: 'Big Bang Theory Trivia',
-  lotr: 'Lord of the Rings Trivia'
-}
-
-/** "friends" → "Friends Trivia"; an unknown series is title-cased. */
-export function gameTypeLabel(series: string): string {
-  const key = String(series ?? '').trim().toLowerCase()
-  if (!key) return 'Mixed Trivia'
-  const known = SERIES_GAME_TYPE_LABELS[key]
-  if (known) return known
-  return `${key.replace(/[-_]+/g, ' ').replace(/\b[a-z]/g, ch => ch.toUpperCase())} Trivia`
-}
-
-/**
- * Game types offered in the quick picker: "All Games", one per series in the
- * loaded bank, then "Mixed Trivia". With no bank yet (SSR, or a build with no
- * datasets) every known series tag is listed so the picker is never empty.
- */
-export function gameTypesForSeries(series: readonly string[] = []): GameTypeOption[] {
-  const clean = [...new Set(series.map(name => String(name ?? '').trim().toLowerCase()).filter(Boolean))]
-  const list = clean.length > 0 ? clean : [...SERIES_TAGS]
-  return [
-    { id: ANY_GAME_TYPE, label: 'All Games' },
-    ...list.map(id => ({ id, label: gameTypeLabel(id) })),
-    { id: MIXED_GAME_TYPE, label: 'Mixed Trivia' }
-  ]
+/** Clean a deck mode: only 'multiple-choice' is special, anything else is the read-aloud game. */
+export function normaliseDeckMode(mode: unknown): DeckMode {
+  return String(mode ?? '').trim().toLowerCase() === 'multiple-choice' ? 'multiple-choice' : 'card-reading'
 }
 
 /* -------------------------------------------------------------------------- */
@@ -492,13 +473,6 @@ export function normaliseDeckName(name: unknown): string {
 export function normaliseDeckDescription(description: unknown): string {
   if (typeof description !== 'string') return ''
   return description.trim().replace(/\s+/g, ' ').slice(0, MAX_DECK_DESCRIPTION)
-}
-
-/** Clean a game type id: lowercase series id, anything unknown becomes 'mixed'. */
-export function normaliseGameType(gameType: unknown): string {
-  const value = typeof gameType === 'string' ? gameType.trim().toLowerCase() : ''
-  if (!value) return MIXED_GAME_TYPE
-  return value
 }
 
 /** Epoch-ms timestamp from stored JSON; anything unusable becomes the fallback. */
@@ -527,44 +501,26 @@ export function deckSeries(deck: Pick<CardReadingDeck, 'settings'>): string[] {
   return [...out]
 }
 
-/** Derive a deck's game type from its slot filters: one series = that series, else mixed. */
-export function gameTypeFromSettings(settings: CardReadingSettings): string {
-  const series = deckSeries({ settings })
-  return series.length === 1 ? series[0]! : MIXED_GAME_TYPE
-}
-
-/** The game type a deck answers to — its stored one, or derived from its settings. */
-export function deckGameType(deck: Pick<CardReadingDeck, 'gameType' | 'settings'>): string {
-  const stored = normaliseGameType(deck.gameType)
-  if (stored !== MIXED_GAME_TYPE) return stored
-  // A stored 'mixed' may still be a legacy/blank value — derive when settings disagree.
-  const derived = gameTypeFromSettings(normaliseCardReadingSettings(deck.settings))
-  return derived === MIXED_GAME_TYPE ? MIXED_GAME_TYPE : derived
-}
-
 /** The tags shown on a deck card — its data set(s) plus difficulty when filtered. */
-export function deckTags(deck: Pick<CardReadingDeck, 'gameType' | 'settings'>): string[] {
+export function deckTags(deck: Pick<CardReadingDeck, 'settings'>): string[] {
   const settings = normaliseCardReadingSettings(deck.settings)
   const series = deckSeries({ settings })
-  const tags = series.length > 0 ? series : [MIXED_GAME_TYPE]
+  const tags = series.length > 0 ? series : [MIXED_DECK_TAG]
   if (settings.difficulty !== 'all' && !tags.includes(settings.difficulty)) tags.push(settings.difficulty)
   return tags
 }
 
 /**
- * Does this deck belong to a game type? "all" keeps every deck; a mixed deck
- * deals from every dataset so it matches any game type; a series deck matches
- * only its own series.
+ * Does this deck carry a tag? No tag (null / '' / 'all') keeps every deck — the
+ * deck list is narrowed by TAGS (see deckTags), never by a game type.
  */
-export function deckMatchesGameType(
-  deck: Pick<CardReadingDeck, 'gameType' | 'settings'>,
-  gameType: string | null | undefined
+export function deckMatchesTag(
+  deck: Pick<CardReadingDeck, 'settings'>,
+  tag: string | null | undefined
 ): boolean {
-  const want = String(gameType ?? '').trim().toLowerCase()
-  if (!want || want === ANY_GAME_TYPE) return true
-  const actual = deckGameType(deck)
-  if (actual === MIXED_GAME_TYPE) return true
-  return actual === want
+  const want = String(tag ?? '').trim().toLowerCase()
+  if (!want || want === 'all') return true
+  return deckTags(deck).includes(want)
 }
 
 /** "6 PER CARD · 6 TURNS · ALL" — one line describing a deck's settings. */
@@ -573,9 +529,9 @@ export function deckSummary(deck: Pick<CardReadingDeck, 'settings'>): string {
   return `${settings.questionsPerCard} PER CARD · ${settings.turns} TURN${settings.turns === 1 ? '' : 'S'} · ${settings.difficulty.toUpperCase()}`
 }
 
-/** Free-text search over a deck: name, description, summary, game type. Empty query matches all. */
+/** Free-text search over a deck: name, description, summary and tags. Empty query matches all. */
 export function deckMatchesSearch(
-  deck: Pick<CardReadingDeck, 'name' | 'description' | 'gameType' | 'settings'>,
+  deck: Pick<CardReadingDeck, 'name' | 'description' | 'settings'>,
   query: string | null | undefined
 ): boolean {
   const needle = String(query ?? '').trim().toLowerCase()
@@ -584,11 +540,11 @@ export function deckMatchesSearch(
     deck.name,
     deck.description ?? '',
     deckSummary(deck),
-    deckSeries(deck).join(' '),
-    gameTypeLabel(deckGameType(deck))
+    deckTags(deck).join(' ')
   ].join(' ').toLowerCase()
   return haystack.includes(needle)
 }
+
 
 /* -------------------------------------------------------------------------- */
 /* Hard defaults + stored custom decks                                        */
@@ -610,6 +566,8 @@ function repeatedSlotTags(slots: number, tags: string[]): string[][] {
  *  - "Friends Trivia 10" — 10 questions per card, 10 turns, every slot FRIENDS
  *  - "Mixed Trivia 6"    — 6 questions per card, 6 turns, no tag filter: every
  *    loaded dataset (Friends, BBT, ...) mixed together
+ *  - "Friends Trivia — Multiple Choice" — the classic Friends trivia page
+ *    (/game/friends-trivia), reached as a DECK rather than a separate game
  */
 export function defaultCardReadingDecks(): CardReadingDeck[] {
   return [
@@ -617,7 +575,7 @@ export function defaultCardReadingDecks(): CardReadingDeck[] {
       id: 'friends-6',
       name: 'Friends Trivia 6',
       description: 'Six cards, six questions each — all Friends.',
-      gameType: 'friends',
+      mode: 'card-reading',
       isDefault: true,
       settings: deckSettings({
         questionsPerCard: 6,
@@ -629,7 +587,7 @@ export function defaultCardReadingDecks(): CardReadingDeck[] {
       id: 'friends-10',
       name: 'Friends Trivia 10',
       description: 'Ten cards, ten questions each — the long Friends night.',
-      gameType: 'friends',
+      mode: 'card-reading',
       isDefault: true,
       settings: deckSettings({
         questionsPerCard: 10,
@@ -641,12 +599,24 @@ export function defaultCardReadingDecks(): CardReadingDeck[] {
       id: 'mixed-6',
       name: 'Mixed Trivia 6',
       description: 'Six cards, six questions each — every dataset mixed in.',
-      gameType: MIXED_GAME_TYPE,
+      mode: 'card-reading',
       isDefault: true,
       settings: deckSettings({
         questionsPerCard: 6,
         turns: 6,
         slotTags: repeatedSlotTags(6, [])
+      })
+    },
+    {
+      id: 'friends-trivia-mc',
+      name: 'Friends Trivia — Multiple Choice',
+      description: 'The classic multiple-choice Friends quiz — pick the right answer from four options.',
+      mode: 'multiple-choice',
+      isDefault: true,
+      settings: deckSettings({
+        questionsPerCard: 1,
+        turns: 10,
+        slotTags: repeatedSlotTags(1, ['friends'])
       })
     }
   ]
@@ -683,7 +653,7 @@ export function parseCustomDecks(raw: string | null | undefined): StoredCardRead
       id,
       name,
       description: normaliseDeckDescription(source.description),
-      gameType: source.gameType ? normaliseGameType(source.gameType) : gameTypeFromSettings(settings),
+      mode: normaliseDeckMode(source.mode),
       settings,
       createdAt: timestampOf(source.createdAt, updatedAt),
       updatedAt
@@ -762,7 +732,7 @@ export function saveCustomDeck(
     id,
     name: clean,
     description: normaliseDeckDescription(draft.description),
-    gameType: draft.gameType ? normaliseGameType(draft.gameType) : gameTypeFromSettings(snapshot),
+    mode: normaliseDeckMode(draft.mode),
     settings: snapshot,
     createdAt: at >= 0 ? existing[at]!.createdAt || stamp : stamp,
     updatedAt: stamp
@@ -795,7 +765,7 @@ export function rekeyDeckId(
 
 /**
  * Save over a custom deck IN PLACE (the "SAVE" action): same deck, new name,
- * description, game type and settings, updatedAt bumped, createdAt kept.
+ * description, deck mode and settings, updatedAt bumped, createdAt kept.
  * Renaming re-keys the id to the new name's slug (see rekeyDeckId).
  * Hard defaults are never stored, so an unknown id is a no-op — a default deck
  * can never be altered, only copied. Returns the new custom list.
@@ -818,7 +788,7 @@ export function updateCustomDeck(
     id: rekeyDeckId(existing, current.id, nextName),
     name: nextName,
     description: draft.description === undefined ? current.description : normaliseDeckDescription(draft.description),
-    gameType: draft.gameType === undefined ? current.gameType : normaliseGameType(draft.gameType),
+    mode: draft.mode === undefined ? current.mode : normaliseDeckMode(draft.mode),
     settings,
     createdAt: current.createdAt || stamp,
     updatedAt: stamp
@@ -901,13 +871,13 @@ export function sortDecks(
     || (a.isDefault ? 0 : byName(a, b)))
 }
 
-/** Search + game type + sort in one pass — what the deck picker shows. */
+/** Search + tag + sort in one pass — what the deck picker shows. */
 export function filterDecks(
   decks: readonly CardReadingDeck[],
-  options: { search?: string, gameType?: string | null, sort?: DeckSort } = {}
+  options: { search?: string, tag?: string | null, sort?: DeckSort } = {}
 ): CardReadingDeck[] {
   const matched = decks.filter(deck =>
-    deckMatchesGameType(deck, options.gameType)
+    deckMatchesTag(deck, options.tag)
     && deckMatchesSearch(deck, options.search))
   return sortDecks(matched, options.sort ?? 'default-first')
 }

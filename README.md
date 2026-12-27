@@ -59,15 +59,21 @@ tests/unit, tests/e2e         vitest suites
   `friends + bbt + hard + multiple-choice` means hard MC from either series;
   an empty filter deals any question. Filters reorder with their colour
   (drag handle or the ^/v buttons).
-- **Decks** — a deck is a named, described set of cards: `{ id, name, description,
-  gameType, settings, isDefault, createdAt, updatedAt }`. `Friends Trivia 6`,
-  `Friends Trivia 10` and `Mixed Trivia 6` ship as hard defaults (`isDefault`) —
-  they can be played or copied, never altered. The player saves their own decks
-  to localStorage (`guy-games:card-reading:decks`) and deletes them again; a
-  legacy `guy-games:card-reading:presets` blob is migrated on first read.
-  Setup flow: quick-pick the game type → deck cards (name, description, tags,
-  settings cog, PLAY) → cog opens the deck editor. Filter/sort by game type,
-  name/date/default-first. `PLAY` deals with that deck's settings straight away.
+- **Decks** — a deck is a named, described CONFIGURATION of the one game
+  (Card Reading Trivia): `{ id, name, description, mode, settings, isDefault,
+  createdAt, updatedAt }`. `Friends Trivia 6`, `Friends Trivia 10`,
+  `Mixed Trivia 6` and `Friends Trivia — Multiple Choice` ship as hard defaults
+  (`isDefault`) — they can be played or copied, never altered. The player saves
+  their own decks to localStorage (`guy-games:card-reading:decks`) and deletes
+  them again; a legacy `guy-games:card-reading:presets` blob is migrated on
+  first read. There is NO game-type step: the landing page shows one game, the
+  setup screen opens straight on the deck cards (name, description, tags,
+  settings cog, PLAY), and the list is filtered by TAG, search and sort
+  (defaults-first / name / recently saved). `PLAY` deals with that deck's
+  settings straight away. A deck's `mode` says which play page it opens —
+  `card-reading` deals the read-aloud cards, `multiple-choice` hands over to
+  the classic Friends trivia page (`/game/friends-trivia`), which is therefore
+  reached as a deck rather than as a second game on the menu.
 
 ## Layers (features on/off)
 
@@ -84,7 +90,7 @@ GUY_GAMES_LAYER_TRIVIA=false pnpm build   # builds without the trivia engine
 ```
 
 The flag is also copied into `runtimeConfig.public.features`, so the landing menu
-hides both Friends Trivia menu cards and `/game/friends-trivia` + `/game/card-reading`
+hides the Card Reading Trivia card and `/game/card-reading` + `/game/friends-trivia`
 404 when the layer is off. A layer's `~` alias points at the LAYER's srcDir — cross-layer imports go
 by relative path.
 

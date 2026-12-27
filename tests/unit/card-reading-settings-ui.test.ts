@@ -6,10 +6,11 @@
  * UModal / UCard / UBadge components resolve (they are auto-imported, aliased
  * to #build/ui/* — impossible to mount in plain happy-dom).
  *
- * Covers the redesigned flow: quick-pick game type (buttons) → deck cards
- * (name, description, tags, settings cog, PLAY) → filter/sort → create new
- * deck from scratch or copy a hard default → edit → save/update (custom) or
- * copy (hard default), plus the slot editor that lives behind the cog.
+ * Covers the deck flow (there is no game-type step: one game, decks are just
+ * configurations): deck cards (name, description, tags, settings cog, PLAY) →
+ * filter by TAG / search / sort → create new deck from scratch or copy a hard
+ * default → edit → save/update (custom) or copy (hard default), plus the slot
+ * editor that lives behind the cog.
  */
 import { describe, expect, it } from 'vitest'
 import { nextTick } from 'vue'
@@ -66,7 +67,7 @@ function customDeck(
     id,
     name,
     description,
-    gameType: 'friends',
+    mode: 'card-reading',
     isDefault: false,
     settings: normaliseCardReadingSettings({ ...defaultCardReadingSettings(), ...patch }),
     createdAt: 1_700_000_000_000,
@@ -124,15 +125,16 @@ function dialogButtonDisabled(selector: string): boolean {
   return dialogEl<HTMLButtonElement>(selector).disabled
 }
 
-describe('card-reading decks — deck picker (game type → deck cards)', () => {
+describe('card-reading decks — deck picker (deck cards, no game-type step)', () => {
   it('lists the hard defaults as deck cards with name, description, tags, cog and PLAY', async () => {
     const wrapper = await mountPanel()
 
     const cards = wrapper.findAll('.gg-cset__deck-card')
-    expect(cards).toHaveLength(3)
+    expect(cards).toHaveLength(4)
     expect(wrapper.text()).toContain('FRIENDS TRIVIA 6')
     expect(wrapper.text()).toContain('FRIENDS TRIVIA 10')
     expect(wrapper.text()).toContain('MIXED TRIVIA 6')
+    expect(wrapper.text()).toContain('FRIENDS TRIVIA — MULTIPLE CHOICE')
     // Descriptions + data-set tags ride on the cards.
     expect(wrapper.text()).toContain('Six cards, six questions each — all Friends.')
     const friendsCard = wrapper.find('[data-deck="friends-6"]')
@@ -140,7 +142,7 @@ describe('card-reading decks — deck picker (game type → deck cards)', () => 
     const mixedCard = wrapper.find('[data-deck="mixed-6"]')
     expect(mixedCard.findAll('.gg-cset__deck-tag').map(node => node.text())).toEqual(['mixed'])
     // Defaults are marked DEFAULT and cannot be deleted — only copied.
-    expect(wrapper.findAll('.gg-cset__deck-card--default')).toHaveLength(3)
+    expect(wrapper.findAll('.gg-cset__deck-card--default')).toHaveLength(4)
     expect(wrapper.text()).toContain('DEFAULT')
     expect(wrapper.find('[aria-label="Delete Friends Trivia 6"]').exists()).toBe(false)
     expect(wrapper.find('[aria-label="Copy Friends Trivia 6"]').exists()).toBe(true)
@@ -151,26 +153,39 @@ describe('card-reading decks — deck picker (game type → deck cards)', () => 
     expect(wrapper.find('[aria-label="Edit current set-up"]').exists()).toBe(true)
   })
 
-  it('quick-picks the game type with buttons (no dropdown)', async () => {
+  it('has no game-type step — the deck list opens straight away, narrowed by TAGS', async () => {
     const wrapper = await mountPanel()
 
-    const options = wrapper.findAll('[data-gametype]')
-    expect(options.map(node => node.attributes('data-gametype'))[0]).toBe('all')
-    expect(options.map(node => node.attributes('data-gametype')).sort()).toEqual(['all', 'bbt', 'friends', 'mixed'])
-    expect(wrapper.text()).toContain('FRIENDS TRIVIA')
-    expect(wrapper.text()).toContain('BIG BANG THEORY TRIVIA')
-    // Pressing Friends keeps Friends decks + the mixed one.
-    await wrapper.find('[data-gametype="friends"]').trigger('click')
-    expect(wrapper.findAll('.gg-cset__deck-card')).toHaveLength(3)
-    // Pressing BBT drops the Friends-only hard defaults.
-    await wrapper.find('[data-gametype="bbt"]').trigger('click')
+    // No game-type picker at all.
+    expect(wrapper.findAll('[data-gametype]')).toHaveLength(0)
+    expect(wrapper.text()).not.toContain('GAME TYPE')
+    expect(wrapper.text()).toContain('1 · DECKS')
+
+    // Tag chips are the deck's own tags (never a game type).
+    const chips = wrapper.findAll('[data-deck-tag-filter]')
+    expect(chips.map(node => node.attributes('data-deck-tag-filter'))).toEqual(['all', 'friends', 'mixed'])
+    expect(wrapper.findAll('.gg-cset__deck-card')).toHaveLength(4)
+
+    // Friends narrows to the Friends decks.
+    await wrapper.find('[data-deck-tag-filter="friends"]').trigger('click')
+    expect(wrapper.findAll('.gg-cset__deck-card').map(node => node.attributes('data-deck')))
+      .toEqual(['friends-6', 'friends-10', 'friends-trivia-mc'])
+    // Mixed narrows to the mixed deck.
+    await wrapper.find('[data-deck-tag-filter="mixed"]').trigger('click')
     expect(wrapper.findAll('.gg-cset__deck-card').map(node => node.attributes('data-deck'))).toEqual(['mixed-6'])
-    // Pressing Mixed Trivia shows only mixed decks.
-    await wrapper.find('[data-gametype="mixed"]').trigger('click')
-    expect(wrapper.findAll('.gg-cset__deck-card')).toHaveLength(1)
-    // Back to All Games restores the full list.
-    await wrapper.find('[data-gametype="all"]').trigger('click')
-    expect(wrapper.findAll('.gg-cset__deck-card')).toHaveLength(3)
+    // ALL restores every deck.
+    await wrapper.find('[data-deck-tag-filter="all"]').trigger('click')
+    expect(wrapper.findAll('.gg-cset__deck-card')).toHaveLength(4)
+  })
+
+  it('shows the multiple-choice deck as a deck card that PLAY hands to the trivia page', async () => {
+    const wrapper = await mountPanel()
+
+    const mc = wrapper.find('[data-deck="friends-trivia-mc"]')
+    expect(mc.exists()).toBe(true)
+    expect(mc.find('.gg-cset__deck-mode').text()).toBe('MULTIPLE CHOICE PAGE')
+    await wrapper.find('[aria-label="Play Friends Trivia — Multiple Choice"]').trigger('click')
+    expect(wrapper.emitted('play-deck')).toEqual([['friends-trivia-mc']])
   })
 
   it('filters the deck list by name, description and summary', async () => {
@@ -210,7 +225,7 @@ describe('card-reading decks — deck picker (game type → deck cards)', () => 
 
     await sort.vm.$emit('update:modelValue', 'name')
     let names = wrapper.findAll('.gg-cset__deck-name').map(node => node.text())
-    expect(names).toEqual(['ALPHA NIGHT', 'FRIENDS TRIVIA 10', 'FRIENDS TRIVIA 6', 'MIXED TRIVIA 6', 'ZEBRA NIGHT'])
+    expect(names).toEqual(['ALPHA NIGHT', 'FRIENDS TRIVIA — MULTIPLE CHOICE', 'FRIENDS TRIVIA 10', 'FRIENDS TRIVIA 6', 'MIXED TRIVIA 6', 'ZEBRA NIGHT'])
 
     await sort.vm.$emit('update:modelValue', 'recent')
     names = wrapper.findAll('.gg-cset__deck-name').map(node => node.text())
@@ -220,7 +235,7 @@ describe('card-reading decks — deck picker (game type → deck cards)', () => 
 
     await sort.vm.$emit('update:modelValue', 'default-first')
     names = wrapper.findAll('.gg-cset__deck-name').map(node => node.text())
-    expect(names.slice(0, 3)).toEqual(['FRIENDS TRIVIA 6', 'FRIENDS TRIVIA 10', 'MIXED TRIVIA 6'])
+    expect(names.slice(0, 4)).toEqual(['FRIENDS TRIVIA 6', 'FRIENDS TRIVIA 10', 'MIXED TRIVIA 6', 'FRIENDS TRIVIA — MULTIPLE CHOICE'])
   })
 
   it('PLAY on a deck card emits play-deck with that deck id', async () => {
@@ -607,17 +622,31 @@ describe('card-reading decks — slot editor (colours, titles, tags, reorder, fo
 describe('card-reading — deck picker inside the setup screen', () => {
   const counts = { all: 727, easy: 182, medium: 240, hard: 305 }
 
-  it('shows the deck picker inline on the setup screen (game type + deck cards)', async () => {
+  it('shows the deck picker inline on the setup screen — straight to the deck cards, no game-type step', async () => {
     const wrapper = await mountSuspended(CardReadingSetup, {
       props: { counts, settings: defaultCardReadingSettings(), decks: defaultCardReadingDecks() }
     })
 
     expect(wrapper.find('.gg-cset').exists()).toBe(true)
-    expect(wrapper.text()).toContain('GAME TYPE')
     expect(wrapper.text()).toContain('DECKS')
     expect(wrapper.text()).toContain('FRIENDS TRIVIA 6')
-    expect(wrapper.findAll('[data-gametype]').length).toBeGreaterThan(0)
+    expect(wrapper.findAll('[data-gametype]')).toHaveLength(0)
+    expect(wrapper.text()).not.toContain('GAME TYPE')
+    // Tag chips, not game types, narrow the list.
+    expect(wrapper.findAll('[data-deck-tag-filter]').length).toBeGreaterThan(0)
     expect(wrapper.find('[data-active-deck]').text()).toContain('CUSTOM SET-UP')
+  })
+
+  it('PLAY on the multiple-choice deck emits play-route to the Friends trivia page instead of dealing', async () => {
+    const wrapper = await mountSuspended(CardReadingSetup, {
+      props: { counts, decks: defaultCardReadingDecks() }
+    })
+
+    await wrapper.find('[aria-label="Play Friends Trivia — Multiple Choice"]').trigger('click')
+
+    expect(wrapper.emitted('deck-applied')).toEqual([['friends-trivia-mc']])
+    expect(wrapper.emitted('play-route')).toEqual([['/game/friends-trivia']])
+    expect(wrapper.emitted('start')).toBeUndefined()
   })
 
   it('PLAY on a deck emits deck-applied + update:settings + start with that deck settings', async () => {

@@ -22,20 +22,17 @@ import {
   forecastPackForSlots,
   forecastPackText,
   forecastUsageText,
-  gameTypeLabel,
-  gameTypesForSeries,
   moveSlot,
   normaliseCardReadingSettings,
+  normaliseDeckMode,
   normaliseDeckName,
   parseCardReadingSettings,
   deckIdForName,
-  deckMatchesGameType,
+  deckMatchesTag,
   deckSeries,
   rekeyDeckId,
-  deckGameType,
   deckSummary,
   deckTags,
-  gameTypeFromSettings,
   normaliseDeckDescription,
   readCardReadingSettings,
   readCustomDecks,
@@ -432,12 +429,13 @@ describe('forecastPackForSlots — pack forecast with tag filters', () => {
 })
 
 describe('settings decks', () => {
-  it('ships Friends Trivia 6, Friends Trivia 10 and Mixed Trivia 6 built in', () => {
+  it('ships Friends Trivia 6, Friends Trivia 10, Mixed Trivia 6 and the Multiple Choice deck built in', () => {
     const decks = defaultCardReadingDecks()
     const names = decks.map(deck => deck.name)
 
-    expect(names).toEqual(['Friends Trivia 6', 'Friends Trivia 10', 'Mixed Trivia 6'])
+    expect(names).toEqual(['Friends Trivia 6', 'Friends Trivia 10', 'Mixed Trivia 6', 'Friends Trivia — Multiple Choice'])
     expect(decks.every(deck => deck.isDefault)).toBe(true)
+    expect(decks.map(deck => deck.mode)).toEqual(['card-reading', 'card-reading', 'card-reading', 'multiple-choice'])
 
     const six = findDeck(decks, 'friends-6')
     expect(six?.settings.questionsPerCard).toBe(6)
@@ -487,7 +485,7 @@ describe('settings decks', () => {
 
     expect(remaining).toEqual([])
     expect(readCustomDecks(storage)).toEqual([])
-    expect(defaultCardReadingDecks().map(deck => deck.id)).toEqual(['friends-6', 'friends-10', 'mixed-6'])
+    expect(defaultCardReadingDecks().map(deck => deck.id)).toEqual(['friends-6', 'friends-10', 'mixed-6', 'friends-trivia-mc'])
     expect(storage.getItem(CARD_READING_DECKS_KEY)).toBe('[]')
   })
 
@@ -513,10 +511,20 @@ describe('settings decks', () => {
     const custom = [{ id: 'custom-mine', name: 'Mine', settings: defaultCardReadingSettings() }]
     const all = allCardReadingDecks(custom)
 
-    expect(all).toHaveLength(4)
-    expect(all[3]).toMatchObject({ id: 'custom-mine', name: 'Mine', isDefault: false })
+    expect(all).toHaveLength(5)
+    expect(all[4]).toMatchObject({ id: 'custom-mine', name: 'Mine', isDefault: false })
     expect(findDeck(all, 'friends-6')?.name).toBe('Friends Trivia 6')
     expect(findDeck(all, 'nope')).toBeUndefined()
+  })
+
+  it('defaults a custom deck saved without a mode to the read-aloud game', () => {
+    const storage = memoryStorage()
+    const saved = saveCustomDeck(storage, { name: 'No Mode', settings: defaultCardReadingSettings() })
+    expect(saved[0]?.mode).toBe('card-reading')
+    expect(saved[0]?.mode).toBe(normaliseDeckMode(undefined))
+    expect(normaliseDeckMode('MULTIPLE-CHOICE')).toBe('multiple-choice')
+    expect(normaliseDeckMode('card-reading')).toBe('card-reading')
+    expect(normaliseDeckMode('nonsense')).toBe('card-reading')
   })
 
   it('applies a deck: deck settings come from the deck, the table keeps its seats', () => {
@@ -731,35 +739,27 @@ describe('deck timestamps + update-in-place (migrating to PocketBase later)', ()
   })
 })
 
-describe('game types — select game type, then decks', () => {
-  it('labels known series and title-cases unknown ones', () => {
-    expect(gameTypeLabel('friends')).toBe('Friends Trivia')
-    expect(gameTypeLabel('bbt')).toBe('Big Bang Theory Trivia')
-    expect(gameTypeLabel('lotr')).toBe('Lord of the Rings Trivia')
-    expect(gameTypeLabel('the-office')).toBe('The Office Trivia')
-    expect(gameTypeLabel('')).toBe('Mixed Trivia')
+describe('one game, decks are configurations — no game-type level', () => {
+  it('has no game-type helpers left: decks are recognised by their tags', () => {
+    const decks = defaultCardReadingDecks()
+    expect(decks.every(deck => !('gameType' in deck))).toBe(true)
+    expect(deckMatchesTag(decks[0]!, null)).toBe(true)
+    expect(deckMatchesTag(decks[0]!, 'all')).toBe(true)
+    expect(deckMatchesTag(decks[0]!, 'friends')).toBe(true)
+    expect(deckMatchesTag(decks[0]!, 'bbt')).toBe(false)
+    expect(deckMatchesTag(decks[2]!, 'mixed')).toBe(true)
   })
 
-  it('offers All Games, one entry per series in the bank, then Mixed Trivia', () => {
-    expect(gameTypesForSeries(['friends', 'bbt'])).toEqual([
-      { id: 'all', label: 'All Games' },
-      { id: 'friends', label: 'Friends Trivia' },
-      { id: 'bbt', label: 'Big Bang Theory Trivia' },
-      { id: 'mixed', label: 'Mixed Trivia' }
-    ])
-    expect(gameTypesForSeries(['friends', 'bbt'])[3]?.label).toBe('Mixed Trivia')
-  })
-
-  it('falls back to every known series when the bank has not loaded yet', () => {
-    const ids = gameTypesForSeries([]).map(option => option.id)
-    expect(ids[0]).toBe('all')
-    expect(ids).toContain('friends')
-    expect(ids).toContain('bbt')
-    expect(ids).toContain('lotr')
+  it('keeps the multiple-choice page as a deck mode, not a separate game', () => {
+    const mc = findDeck(defaultCardReadingDecks(), 'friends-trivia-mc')
+    expect(mc?.mode).toBe('multiple-choice')
+    expect(mc?.isDefault).toBe(true)
+    expect(mc?.description.length).toBeGreaterThan(0)
+    expect(deckTags(mc!)).toEqual(['friends'])
   })
 })
 
-describe('deck picker — series match, search, sort, summary', () => {
+describe('deck picker — tag match, search, sort, summary', () => {
   const friends = defaultCardReadingDecks()[0]!
   const mixed = defaultCardReadingDecks()[2]!
   const custom = {
@@ -777,14 +777,16 @@ describe('deck picker — series match, search, sort, summary', () => {
     expect(deckSeries(custom)).toEqual(['bbt'])
   })
 
-  it('matches a deck to a game type — untagged slots deal from every dataset', () => {
-    expect(deckMatchesGameType(friends, 'all')).toBe(true)
-    expect(deckMatchesGameType(friends, 'friends')).toBe(true)
-    expect(deckMatchesGameType(friends, 'bbt')).toBe(false)
-    // Mixed decks (no series tags) match every game type.
-    expect(deckMatchesGameType(mixed, 'friends')).toBe(true)
-    expect(deckMatchesGameType(custom, 'bbt')).toBe(true)
-    expect(deckMatchesGameType(custom, 'friends')).toBe(false)
+  it('matches a deck to a tag — untagged slots are tagged mixed', () => {
+    expect(deckMatchesTag(friends, 'all')).toBe(true)
+    expect(deckMatchesTag(friends, 'friends')).toBe(true)
+    expect(deckMatchesTag(friends, 'bbt')).toBe(false)
+    expect(deckMatchesTag(mixed, 'mixed')).toBe(true)
+    expect(deckMatchesTag(mixed, 'friends')).toBe(false)
+    expect(deckMatchesTag(custom, 'bbt')).toBe(true)
+    // The custom deck is hard-difficulty, so it also answers to the 'hard' tag.
+    expect(deckMatchesTag(custom, 'hard')).toBe(true)
+    expect(deckMatchesTag(custom, 'friends')).toBe(false)
   })
 
   it('summarises a deck in one line', () => {
@@ -792,18 +794,21 @@ describe('deck picker — series match, search, sort, summary', () => {
     expect(deckSummary(custom)).toBe('4 PER CARD · 3 TURNS · HARD')
   })
 
-  it('filters by search text (name, summary, series) and by series', () => {
+  it('filters by search text (name, summary, tags) and by tag', () => {
     const all = [...defaultCardReadingDecks(), custom]
 
     expect(filterDecks(all, { search: 'friday' }).map(deck => deck.id)).toEqual(['custom-friday-night'])
     expect(filterDecks(all, { search: '10 per card' }).map(deck => deck.id)).toEqual(['friends-10'])
     expect(filterDecks(all, { search: 'bbt' }).map(deck => deck.id)).toEqual(['custom-friday-night'])
-    // Default sort is defaults-first: the built-in mixed deck outranks the custom one.
-    expect(filterDecks(all, { gameType: 'bbt' }).map(deck => deck.id))
-      .toEqual(['mixed-6', 'custom-friday-night'])
-    // A Friends-only deck is narrowed out by the BBT filter.
-    expect(filterDecks(all, { gameType: 'friends' }).map(deck => deck.id))
-      .toEqual(['friends-6', 'friends-10', 'mixed-6'])
+    // No tag filter = every deck, defaults first.
+    expect(filterDecks(all).map(deck => deck.id))
+      .toEqual(['friends-6', 'friends-10', 'mixed-6', 'friends-trivia-mc', 'custom-friday-night'])
+    // A tag narrows the list by what the deck carries.
+    expect(filterDecks(all, { tag: 'bbt' }).map(deck => deck.id)).toEqual(['custom-friday-night'])
+    expect(filterDecks(all, { tag: 'friends' }).map(deck => deck.id))
+      .toEqual(['friends-6', 'friends-10', 'friends-trivia-mc'])
+    expect(filterDecks(all, { tag: 'mixed' }).map(deck => deck.id)).toEqual(['mixed-6'])
+    expect(filterDecks(all, { tag: 'hard' }).map(deck => deck.id)).toEqual(['custom-friday-night'])
     // Searching the description text works too.
     expect(filterDecks(all, { search: 'the long friends night' }).map(deck => deck.id))
       .toEqual(['friends-10'])
@@ -815,9 +820,9 @@ describe('deck picker — series match, search, sort, summary', () => {
     const all = [...defaultCardReadingDecks(), custom, newer]
 
     expect(sortDecks(all, 'default-first').map(deck => deck.id))
-      .toEqual(['friends-6', 'friends-10', 'mixed-6', 'custom-newer', 'custom-friday-night'])
+      .toEqual(['friends-6', 'friends-10', 'mixed-6', 'friends-trivia-mc', 'custom-newer', 'custom-friday-night'])
     expect(sortDecks(all, 'name').map(deck => deck.name))
-      .toEqual(['Alpha Night', 'Friday Night', 'Friends Trivia 10', 'Friends Trivia 6', 'Mixed Trivia 6'])
+      .toEqual(['Alpha Night', 'Friday Night', 'Friends Trivia — Multiple Choice', 'Friends Trivia 10', 'Friends Trivia 6', 'Mixed Trivia 6'])
     // Built-ins carry no timestamp → they land after the saved decks.
     expect(sortDecks(all, 'recent').map(deck => deck.id).slice(0, 2))
       .toEqual(['custom-newer', 'custom-friday-night'])
@@ -836,14 +841,14 @@ describe('deck picker — series match, search, sort, summary', () => {
 })
 
 
-describe('decks — name, description, game type, hard defaults', () => {
-  it('ships hard defaults with name, description, game type and isDefault', () => {
+describe('decks — name, description, mode, hard defaults', () => {
+  it('ships hard defaults with name, description, mode and isDefault', () => {
     const decks = defaultCardReadingDecks()
 
-    expect(decks.map(deck => deck.name)).toEqual(['Friends Trivia 6', 'Friends Trivia 10', 'Mixed Trivia 6'])
+    expect(decks.map(deck => deck.name)).toEqual(['Friends Trivia 6', 'Friends Trivia 10', 'Mixed Trivia 6', 'Friends Trivia — Multiple Choice'])
     expect(decks.every(deck => deck.isDefault)).toBe(true)
     expect(decks.every(deck => deck.description.length > 0)).toBe(true)
-    expect(decks.map(deck => deck.gameType)).toEqual(['friends', 'friends', 'mixed'])
+    expect(decks.map(deck => deck.mode)).toEqual(['card-reading', 'card-reading', 'card-reading', 'multiple-choice'])
     expect(findDeck(decks, 'friends-6')?.description).toContain('Friends')
   })
 
@@ -853,21 +858,23 @@ describe('decks — name, description, game type, hard defaults', () => {
     expect(normaliseDeckDescription('x'.repeat(MAX_DECK_DESCRIPTION + 20))).toHaveLength(MAX_DECK_DESCRIPTION)
   })
 
-  it('saves a deck with its description and derives the game type from the slot filters', () => {
+  it('saves a deck with its description and mode', () => {
     const storage = memoryStorage()
     const settings = normaliseCardReadingSettings({ questionsPerCard: 2, turns: 2, difficulty: 'hard', slotTags: [['bbt'], ['bbt']] })
 
-    const saved = saveCustomDeck(storage, { name: 'BBT Hard', description: '  hard questions,  2 per card ', settings })
+    const saved = saveCustomDeck(storage, { name: 'BBT Hard', description: '  hard questions,  2 per card ', mode: 'card-reading', settings })
     expect(saved[0]).toMatchObject({
       id: 'custom-bbt-hard',
       name: 'BBT Hard',
       description: 'hard questions, 2 per card',
-      gameType: 'bbt'
+      mode: 'card-reading'
     })
-    // A mixed set of slot filters stores gameType: mixed.
+    // A deck saved for the multiple-choice page keeps that mode.
     const mixed = normaliseCardReadingSettings({ questionsPerCard: 2, slotTags: [['friends'], ['bbt']] })
-    const mixedSaved = saveCustomDeck(storage, { name: 'Mixed Bag', settings: mixed })
-    expect(mixedSaved.find(deck => deck.id === 'custom-mixed-bag')?.gameType).toBe('mixed')
+    const mixedSaved = saveCustomDeck(storage, { name: 'Mixed Bag', mode: 'multiple-choice', settings: mixed })
+    expect(mixedSaved.find(deck => deck.id === 'custom-mixed-bag')?.mode).toBe('multiple-choice')
+    // No mode given → the read-aloud game.
+    expect(saveCustomDeck(storage, { name: 'Plain Deck', settings: mixed }).find(deck => deck.id === 'custom-plain-deck')?.mode).toBe('card-reading')
   })
 
   it('tags a deck from its data set and difficulty', () => {
@@ -879,12 +886,17 @@ describe('decks — name, description, game type, hard defaults', () => {
     expect(deckTags(hardFriends)).toEqual(['friends', 'hard'])
   })
 
-  it('reads game type off the stored field, falling back to the slot filters', () => {
-    const [friends] = defaultCardReadingDecks()
-    expect(deckGameType(friends!)).toBe('friends')
-    expect(gameTypeFromSettings(friends!.settings)).toBe('friends')
-    expect(gameTypeFromSettings(normaliseCardReadingSettings({ slotTags: [['bbt']] }))).toBe('bbt')
-    expect(gameTypeFromSettings(normaliseCardReadingSettings({}))).toBe('mixed')
+  it('keeps the stored mode across parse, and defaults an old blob to the read-aloud game', () => {
+    const storage = memoryStorage()
+    const settings = defaultCardReadingSettings()
+    writeCustomDecks(storage, [{ id: 'custom-mc', name: 'MC', description: '', mode: 'multiple-choice', settings, createdAt: 1, updatedAt: 2 }])
+    expect(readCustomDecks(storage)[0]?.mode).toBe('multiple-choice')
+
+    // A legacy blob with no mode (it may even carry a dead gameType field) reads as card-reading.
+    storage.setItem(CARD_READING_DECKS_KEY, JSON.stringify([
+      { id: 'custom-old', name: 'Old', description: '', gameType: 'friends', settings, createdAt: 1, updatedAt: 2 }
+    ]))
+    expect(readCustomDecks(storage)[0]?.mode).toBe('card-reading')
   })
 
   it('updateCustomDeck keeps the description when not given and replaces it when given', () => {
@@ -911,7 +923,7 @@ describe('decks — name, description, game type, hard defaults', () => {
       id: 'custom-old-favourite',
       name: 'Old Favourite',
       description: '',
-      gameType: 'friends',
+      mode: 'card-reading',
       createdAt: 5,
       updatedAt: 9
     })
@@ -923,10 +935,10 @@ describe('decks — name, description, game type, hard defaults', () => {
   it('stores descriptions through writeCustomDecks/readCustomDecks', () => {
     const storage = memoryStorage()
     const settings = defaultCardReadingSettings()
-    writeCustomDecks(storage, [{ id: 'custom-x', name: 'X', description: 'ten cards of fun', gameType: 'friends', settings, createdAt: 1, updatedAt: 2 }])
+    writeCustomDecks(storage, [{ id: 'custom-x', name: 'X', description: 'ten cards of fun', mode: 'card-reading', settings, createdAt: 1, updatedAt: 2 }])
     const loaded = readCustomDecks(storage)
     expect(loaded[0]?.description).toBe('ten cards of fun')
-    expect(loaded[0]?.gameType).toBe('friends')
+    expect(loaded[0]?.mode).toBe('card-reading')
   })
 
   it('caps the deck name at MAX_DECK_NAME', () => {

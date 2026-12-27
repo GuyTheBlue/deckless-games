@@ -13,14 +13,17 @@ import {
   normaliseCardReadingSettings
 } from '~~/layers/trivia/app/utils/card-reading-settings'
 import type { CardReadingDeck, CardReadingSettings, DeckForm, SlotPackForecast } from '~~/layers/trivia/app/utils/card-reading-settings'
+import { MULTIPLE_CHOICE_ROUTE } from '~/utils/games'
 
 // Setup screen for a card-reading game: who is at the table, then the deck.
-// The deck panel is the flow from the redesign — quick-pick a game type, pick
-// a deck card (name, description, tags, settings cog, PLAY), filter/sort the
-// list, create/copy/edit custom decks. Hard default decks can never be altered,
-// only copied. PLAY deals straight away with that deck's settings; the cog
-// opens the deck editor. The page owns persistence (localStorage) and mirrors
-// the settings back in as a prop.
+// There is ONE game — decks are just configurations of it, so the flow goes
+// straight to the deck cards (no game-type step). Pick a deck card (name,
+// description, tags, settings cog, PLAY), filter/sort the list by tag, create
+// or copy custom decks. Hard default decks can never be altered, only copied.
+// PLAY deals straight away with that deck's settings; the cog opens the deck
+// editor. A deck whose mode is 'multiple-choice' hands over to the classic
+// Friends trivia page instead of dealing card-reading cards. The page owns
+// persistence (localStorage) and mirrors the settings back in as a prop.
 export interface CardReadingSetupPayload {
   players: { name: string }[]
   readerMode: ReaderMode
@@ -76,6 +79,8 @@ const emit = defineEmits<{
   /** Save over one of the player's own decks in place. */
   'update-deck': [id: string, form: DeckForm]
   'delete-deck': [id: string]
+  /** A deck that opens another play page (the multiple-choice deck) — the page navigates. */
+  'play-route': [route: string]
 }>()
 
 /** Local, always-normalised copy of the settings; every change is emitted up. */
@@ -185,6 +190,12 @@ function reorderSlots(from: number, to: number) {
 function applyDeckFromList(id: string) {
   const deck = findDeck(props.decks, id)
   if (!deck) return
+  // The multiple-choice deck hands over to the trivia page — its settings are
+  // not a card-reading deal, so leave the table's settings alone.
+  if (deck.mode === 'multiple-choice') {
+    emit('deck-applied', deck.id)
+    return
+  }
   commit(withPackMaxTurns(applyDeckToSettings(state, deck)))
   emit('deck-applied', deck.id)
 }
@@ -193,6 +204,11 @@ function applyDeckFromList(id: string) {
 function playDeck(id: string) {
   const deck = findDeck(props.decks, id)
   if (!deck) return
+  if (deck.mode === 'multiple-choice') {
+    emit('deck-applied', deck.id)
+    emit('play-route', MULTIPLE_CHOICE_ROUTE)
+    return
+  }
   const next = withPackMaxTurns(applyDeckToSettings(state, deck))
   commit(next)
   emit('deck-applied', deck.id)
