@@ -24,6 +24,7 @@ import {
   forecastPack,
   forecastPackForSlots,
   forecastPackText,
+  forecastSummaryText,
   forecastUsageText,
   moveSlot,
   normaliseCardReadingSettings,
@@ -256,6 +257,16 @@ describe('forecastPack — pack forecasting', () => {
 
     expect(forecastUsageText(forecast)).toBe('USING 6 × 6 = 36 QUESTIONS OUT OF 727 AVAILABLE')
     expect(forecastPackText(forecast)).toBe('727 ÷ 6 = 121 POTENTIAL CARDS (MAX 121 TURNS)')
+  })
+
+  it('writes the one-line deck summary the deck card shows', () => {
+    expect(forecastSummaryText(forecastPack(727, { questionsPerCard: 6, turns: 6 })))
+      .toBe('6 CARDS · 36 QUESTIONS · MAX 121 TURNS')
+    // Singulars read right when the pack can only deal one card and one question.
+    expect(forecastSummaryText(forecastPack(10, { questionsPerCard: 6, turns: 6 })))
+      .toBe('1 CARD · 6 QUESTIONS · MAX 1 TURN')
+    expect(forecastSummaryText(forecastPack(1, { questionsPerCard: 1, turns: 1 })))
+      .toBe('1 CARD · 1 QUESTION · MAX 1 TURN')
   })
 })
 

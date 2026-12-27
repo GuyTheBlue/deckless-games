@@ -29,7 +29,7 @@ beforeAll(async () => {
 })
 
 describe('card-reading game', () => {
-  it('serves the card-reading setup screen', async (ctx) => {
+  it('serves the card-reading setup screen — the template picker', async (ctx) => {
     if (!serverUp) return ctx.skip()
 
     const res = await fetch(`${BASE_URL}/game/card-reading`)
@@ -37,28 +37,23 @@ describe('card-reading game', () => {
 
     expect(res.status).toBe(200)
     expect(html).toContain('CARD READING')
-    expect(html).toContain('PLAYING?')
-    expect(html).toContain('1 PLAYER')
-    expect(html).toContain('2+ PLAYERS')
     expect(html).toContain('REVEAL')
-    expect(html).toContain('DEAL THE CARDS')
-    // Deck selection flow: straight to the deck cards (no game-type step) —
-    // name, description, tags, settings cog, PLAY. The real bank is 1404
-    // questions; 6 per card × 6 turns default.
-    expect(html).toContain('PICK A DECK')
+
+    // The flow opens on template selection: one card per template, plus MAKE
+    // YOUR OWN, behind a trail (HOME › DECKS). No game-type step.
+    expect(html).toContain('PICK A TEMPLATE')
+    expect(html).toContain('HOME')
     expect(html).toContain('DECKS')
     expect(html).not.toContain('GAME TYPE')
-    // Play style: Free Play sits alongside One for One.
-    expect(html).toContain('PLAY STYLE')
-    expect(html).toContain('ONE FOR ONE')
-    expect(html).toContain('FREE PLAY')
     expect(html).toContain('FRIENDS TRIVIA 6')
     expect(html).toContain('FRIENDS TRIVIA — MULTIPLE CHOICE')
     expect(html).toContain('HARD DEFAULT')
-    expect(html).toContain('Deck settings for Friends Trivia 6')
-    expect(html).toContain('Play Friends Trivia 6')
-    expect(html).toContain('Play Friends Trivia — Multiple Choice')
-    expect(html).toContain('6 CARDS · 36 QUESTIONS')
+    expect(html).toContain('Open Friends Trivia 6')
+    expect(html).toContain('Open Friends Trivia — Multiple Choice')
+    expect(html).toContain('MAKE YOUR OWN')
+    expect(html).toContain('6 PER CARD · 6 TURNS · ALL')
+    // The deck card (sections + DEAL THE CARDS) only appears once a template is picked.
+    expect(html).not.toContain('6 CARDS · 36 QUESTIONS')
   })
 
   it('is linked from the landing menu as the one game', async (ctx) => {
