@@ -5,7 +5,6 @@ import {
   defaultCardReadingSettings,
   deleteCustomDeck,
   findDeck,
-  gameTypeFromSettings,
   moveSlot,
   normaliseCardReadingSettings,
   normaliseDeckName,
@@ -22,18 +21,20 @@ import type {
   CardReadingDeck,
   CardReadingSettings,
   DeckDraft,
+  DeckMode,
   PlayerMode,
   StoredCardReadingDeck
 } from '~~/layers/trivia/app/utils/card-reading-settings'
 import type { QuestionDifficulty } from '~/types/game'
 
-export type { CardReadingDeck, CardReadingSettings, PlayerMode, StoredCardReadingDeck }
+export type { CardReadingDeck, CardReadingSettings, DeckMode, PlayerMode, StoredCardReadingDeck }
 
 /** What the setup screen hands in when saving a custom deck. */
 export interface DeckInput {
   name: string
   description?: string
-  gameType?: string
+  /** Which play page the deck opens (defaults to the read-aloud game). */
+  mode?: DeckMode
 }
 
 /**
@@ -112,7 +113,7 @@ export function useCardReadingSettings() {
     const draft: DeckDraft = {
       name: clean,
       description: input.description ?? '',
-      gameType: input.gameType ?? gameTypeFromSettings(settings.value),
+      mode: input.mode ?? 'card-reading',
       settings: settings.value
     }
     customDecks.value = saveCustomDeck(window.localStorage, draft)
@@ -143,7 +144,7 @@ export function useCardReadingSettings() {
     const draft: DeckDraft = {
       name: wantedName,
       description: input.description === undefined ? existing.description : input.description,
-      gameType: input.gameType === undefined ? gameTypeFromSettings(settings.value) : input.gameType,
+      mode: input.mode === undefined ? existing.mode : input.mode,
       settings: settings.value
     }
     customDecks.value = updateCustomDeck(window.localStorage, existing.id, draft)

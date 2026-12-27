@@ -123,6 +123,11 @@ function onUpdateDeck(id: string, form: { name: string, description: string }) {
   updateDeck(id, form)
 }
 
+/** A deck that opens another play page (the multiple-choice deck) — go there. */
+function onPlayRoute(route: string) {
+  navigateTo(route)
+}
+
 function onPlayAgain() {
   playAgain()
   showSetup.value = false
@@ -138,7 +143,7 @@ function onGoTo(index: number) {
 }
 
 useSeoMeta({
-  title: "Card Reading — Guy's Games",
+  title: "Card Reading Trivia — Guy's Games",
   description: 'Friends trivia, read out loud: reveal the answer, mark it right or wrong, jump between cards freely.'
 })
 </script>
@@ -147,7 +152,7 @@ useSeoMeta({
   <div class="gg-cr">
     <header class="gg-cr__head">
       <h1 class="gg-cr__title font-pixel">
-        CARD READING
+        CARD READING TRIVIA
       </h1>
       <p class="gg-cr__sub font-pixel">
         {{ subtitle }}
@@ -171,6 +176,7 @@ useSeoMeta({
       @copy-deck="onCopyDeck"
       @update-deck="onUpdateDeck"
       @delete-deck="onDeleteDeck"
+      @play-route="onPlayRoute"
     />
 
     <div v-else-if="phase === 'play' && session && card" class="gg-cr__table">
