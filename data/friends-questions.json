@@ -194,9 +194,9 @@
     "options": null,
     "tags": [
       "friends",
-      "season 2",
       "apartments",
-      "catchphrases"
+      "catchphrases",
+      "season 3"
     ],
     "color": "#4CAF50"
   },
@@ -252,8 +252,8 @@
     ],
     "tags": [
       "friends",
-      "season 2",
-      "friendships"
+      "friendships",
+      "season 1"
     ],
     "color": "#4CAF50"
   },
@@ -313,23 +313,6 @@
       "season 2",
       "apartments",
       "family"
-    ],
-    "color": "#4CAF50"
-  },
-  {
-    "id": "friends-020",
-    "question": "What is Phoebe's most famous song?",
-    "answer": "Smelly Cat",
-    "difficulty": "easy",
-    "type": "open",
-    "options": null,
-    "tags": [
-      "friends",
-      "season 2",
-      "catchphrases",
-      "family",
-      "pets",
-      "music"
     ],
     "color": "#4CAF50"
   },
@@ -484,8 +467,8 @@
     ],
     "tags": [
       "friends",
-      "season 2",
-      "friendships"
+      "friendships",
+      "season 3"
     ],
     "color": "#4CAF50"
   },
@@ -537,8 +520,8 @@
     ],
     "tags": [
       "friends",
-      "season 2",
-      "friendships"
+      "friendships",
+      "season 9"
     ],
     "color": "#4CAF50"
   },
@@ -556,8 +539,8 @@
     ],
     "tags": [
       "friends",
-      "season 2",
-      "friendships"
+      "friendships",
+      "season 1"
     ],
     "color": "#4CAF50"
   },
@@ -731,45 +714,6 @@
     "color": "#4CAF50"
   },
   {
-    "id": "friends-053",
-    "question": "What was the working title of Friends?",
-    "answer": "Insomnia Cafe",
-    "difficulty": "easy",
-    "type": "multiple-choice",
-    "options": [
-      "Insomnia Cafe",
-      "Friends Like Us",
-      "All of the above were considered",
-      "Six of One"
-    ],
-    "tags": [
-      "friends",
-      "season 2",
-      "jobs",
-      "friendships"
-    ],
-    "color": "#4CAF50"
-  },
-  {
-    "id": "friends-054",
-    "question": "How many main characters are there in Friends?",
-    "answer": "Six",
-    "difficulty": "easy",
-    "type": "multiple-choice",
-    "options": [
-      "Six",
-      "Four",
-      "Seven",
-      "Five"
-    ],
-    "tags": [
-      "friends",
-      "season 2",
-      "friendships"
-    ],
-    "color": "#4CAF50"
-  },
-  {
     "id": "friends-055",
     "question": "What is the name of Ross's son with Carol?",
     "answer": "Ben",
@@ -783,8 +727,8 @@
     ],
     "tags": [
       "friends",
-      "season 2",
-      "family"
+      "family",
+      "season 1"
     ],
     "color": "#4CAF50"
   },
@@ -817,25 +761,6 @@
     "tags": [
       "friends",
       "season 1",
-      "friendships"
-    ],
-    "color": "#4CAF50"
-  },
-  {
-    "id": "friends-059",
-    "question": "What is the title of the Friends series finale?",
-    "answer": "The Last One",
-    "difficulty": "easy",
-    "type": "multiple-choice",
-    "options": [
-      "Goodbye Friends",
-      "The End",
-      "The Last One",
-      "The Final Chapter"
-    ],
-    "tags": [
-      "friends",
-      "season 10",
       "friendships"
     ],
     "color": "#4CAF50"
@@ -880,25 +805,6 @@
     "color": "#4CAF50"
   },
   {
-    "id": "friends-064",
-    "question": "What is the name of the street Friends is set on?",
-    "answer": "Grove Street (or Bedford Street)",
-    "difficulty": "easy",
-    "type": "multiple-choice",
-    "options": [
-      "Fifth Avenue",
-      "Park Avenue",
-      "Grove Street (or Bedford Street)",
-      "Madison Avenue"
-    ],
-    "tags": [
-      "friends",
-      "season 2",
-      "friendships"
-    ],
-    "color": "#4CAF50"
-  },
-  {
     "id": "friends-065",
     "question": "What does Rachel's ex-fiance Barry do?",
     "answer": "Orthodontist",
@@ -931,8 +837,8 @@
     ],
     "tags": [
       "friends",
-      "season 2",
-      "friendships"
+      "friendships",
+      "season 1"
     ],
     "color": "#4CAF50"
   },
@@ -962,20 +868,6 @@
       "SEE!",
       "I KNOW!"
     ],
-    "tags": [
-      "friends",
-      "season 2",
-      "friendships"
-    ],
-    "color": "#4CAF50"
-  },
-  {
-    "id": "friends-070",
-    "question": "What does Ross say when something bad happens?",
-    "answer": "Hi",
-    "difficulty": "easy",
-    "type": "open",
-    "options": null,
     "tags": [
       "friends",
       "season 2",
@@ -1020,9 +912,9 @@
     "options": null,
     "tags": [
       "friends",
-      "season 2",
       "apartments",
-      "catchphrases"
+      "catchphrases",
+      "season 3"
     ],
     "color": "#4CAF50"
   },
@@ -1111,22 +1003,8 @@
     ],
     "tags": [
       "friends",
-      "season 2",
-      "friendships"
-    ],
-    "color": "#4CAF50"
-  },
-  {
-    "id": "friends-080",
-    "question": "What is the name of the street Monica's apartment is on?",
-    "answer": "Grove Street",
-    "difficulty": "easy",
-    "type": "open",
-    "options": null,
-    "tags": [
-      "friends",
-      "season 2",
-      "apartments"
+      "friendships",
+      "season 9"
     ],
     "color": "#4CAF50"
   },
@@ -1240,8 +1118,8 @@
     "options": null,
     "tags": [
       "friends",
-      "season 2",
-      "friendships"
+      "friendships",
+      "season 1"
     ],
     "color": "#4CAF50"
   },
@@ -1279,25 +1157,6 @@
     "color": "#4CAF50"
   },
   {
-    "id": "friends-091",
-    "question": "What does Monica do when she's stressed?",
-    "answer": "Clean obsessively",
-    "difficulty": "easy",
-    "type": "multiple-choice",
-    "options": [
-      "Eat",
-      "All of the above",
-      "Sleep",
-      "Clean obsessively"
-    ],
-    "tags": [
-      "friends",
-      "season 2",
-      "friendships"
-    ],
-    "color": "#4CAF50"
-  },
-  {
     "id": "friends-093",
     "question": "What does Phoebe's mother do?",
     "answer": "Committed suicide",
@@ -1313,20 +1172,6 @@
       "friends",
       "season 2",
       "family"
-    ],
-    "color": "#4CAF50"
-  },
-  {
-    "id": "friends-094",
-    "question": "What does Chandler do when he's uncomfortable?",
-    "answer": "Make jokes",
-    "difficulty": "easy",
-    "type": "open",
-    "options": null,
-    "tags": [
-      "friends",
-      "season 2",
-      "friendships"
     ],
     "color": "#4CAF50"
   },
@@ -1357,20 +1202,6 @@
       "season 5",
       "family",
       "travel"
-    ],
-    "color": "#4CAF50"
-  },
-  {
-    "id": "friends-099",
-    "question": "What does Joey call Chandler when they fight?",
-    "answer": "Various things including 'Chandler... BING'",
-    "difficulty": "easy",
-    "type": "open",
-    "options": null,
-    "tags": [
-      "friends",
-      "season 2",
-      "friendships"
     ],
     "color": "#4CAF50"
   },
@@ -1443,9 +1274,9 @@
     ],
     "tags": [
       "friends",
-      "season 1",
       "jobs",
-      "food"
+      "food",
+      "season 4"
     ],
     "color": "#4CAF50"
   },
@@ -1491,8 +1322,8 @@
     ],
     "tags": [
       "friends",
-      "season 2",
-      "travel"
+      "travel",
+      "season 5"
     ],
     "color": "#4CAF50"
   },
@@ -1544,8 +1375,8 @@
     "options": null,
     "tags": [
       "friends",
-      "season 2",
-      "friendships"
+      "friendships",
+      "season 3"
     ],
     "color": "#4CAF50"
   },
@@ -1630,8 +1461,8 @@
     "options": null,
     "tags": [
       "friends",
-      "season 2",
-      "music"
+      "music",
+      "season 7"
     ],
     "color": "#FF9800"
   },
@@ -1655,25 +1486,6 @@
     "color": "#FF9800"
   },
   {
-    "id": "friends-117",
-    "question": "What does 'Unagi' mean according to Ross?",
-    "answer": "A state of total awareness",
-    "difficulty": "medium",
-    "type": "multiple-choice",
-    "options": [
-      "A type of sushi",
-      "Inner peace",
-      "A state of total awareness",
-      "Freshwater eel (its actual meaning)"
-    ],
-    "tags": [
-      "friends",
-      "season 2",
-      "friendships"
-    ],
-    "color": "#FF9800"
-  },
-  {
     "id": "friends-118",
     "question": "What does Ross dress up as to teach Ben about Hanukkah?",
     "answer": "The Holiday Armadillo",
@@ -1682,8 +1494,8 @@
     "options": null,
     "tags": [
       "friends",
-      "season 2",
-      "holidays"
+      "holidays",
+      "season 8"
     ],
     "color": "#FF9800"
   },
@@ -1773,8 +1585,8 @@
     ],
     "tags": [
       "friends",
-      "season 2",
-      "family"
+      "family",
+      "season 9"
     ],
     "color": "#FF9800"
   },
@@ -1787,8 +1599,8 @@
     "options": null,
     "tags": [
       "friends",
-      "season 2",
-      "family"
+      "family",
+      "season 9"
     ],
     "color": "#FF9800"
   },
@@ -1806,8 +1618,8 @@
     ],
     "tags": [
       "friends",
-      "season 2",
-      "friendships"
+      "friendships",
+      "season 10"
     ],
     "color": "#FF9800"
   },
@@ -1850,25 +1662,6 @@
     "color": "#FF9800"
   },
   {
-    "id": "friends-138",
-    "question": "How much did each cast member earn per episode in the final seasons?",
-    "answer": "$1 million",
-    "difficulty": "medium",
-    "type": "multiple-choice",
-    "options": [
-      "$1 million",
-      "$2 million",
-      "$750,000",
-      "$500,000"
-    ],
-    "tags": [
-      "friends",
-      "season 2",
-      "family"
-    ],
-    "color": "#FF9800"
-  },
-  {
     "id": "friends-142",
     "question": "How many people watched the Friends finale?",
     "answer": "52.5 million",
@@ -1877,8 +1670,8 @@
     "options": null,
     "tags": [
       "friends",
-      "season 2",
-      "friendships"
+      "friendships",
+      "season 10"
     ],
     "color": "#FF9800"
   },
@@ -1891,8 +1684,8 @@
     "options": null,
     "tags": [
       "friends",
-      "season 2",
-      "friendships"
+      "friendships",
+      "season 10"
     ],
     "color": "#FF9800"
   },
@@ -1910,24 +1703,9 @@
     ],
     "tags": [
       "friends",
-      "season 2",
       "family",
-      "friendships"
-    ],
-    "color": "#FF9800"
-  },
-  {
-    "id": "friends-147",
-    "question": "What is the most-watched episode of Friends?",
-    "answer": "The One After the Superbowl",
-    "difficulty": "medium",
-    "type": "open",
-    "options": null,
-    "tags": [
-      "friends",
-      "season 2",
       "friendships",
-      "sports"
+      "season 1"
     ],
     "color": "#FF9800"
   },
@@ -2211,8 +1989,8 @@
     ],
     "tags": [
       "friends",
-      "season 2",
-      "friendships"
+      "friendships",
+      "season 9"
     ],
     "color": "#FF9800"
   },
@@ -2225,8 +2003,8 @@
     "options": null,
     "tags": [
       "friends",
-      "season 2",
-      "sports"
+      "sports",
+      "season 9"
     ],
     "color": "#FF9800"
   },
@@ -2424,8 +2202,8 @@
     "options": null,
     "tags": [
       "friends",
-      "season 2",
-      "friendships"
+      "friendships",
+      "season 1"
     ],
     "color": "#FF9800"
   },
@@ -2550,7 +2328,7 @@
   {
     "id": "friends-183",
     "question": "What was Monica's original apartment number in the pilot?",
-    "answer": "5",
+    "answer": "20",
     "difficulty": "medium",
     "type": "open",
     "options": null,
@@ -2657,26 +2435,6 @@
     "color": "#FF9800"
   },
   {
-    "id": "friends-189",
-    "question": "What does Monica cook for the 'stoned guy' at the catering gig?",
-    "answer": "Various gourmet dishes",
-    "difficulty": "medium",
-    "type": "multiple-choice",
-    "options": [
-      "Various gourmet dishes",
-      "Just pizza",
-      "A sandwich",
-      "Spaghetti"
-    ],
-    "tags": [
-      "friends",
-      "season 2",
-      "pets",
-      "food"
-    ],
-    "color": "#FF9800"
-  },
-  {
     "id": "friends-190",
     "question": "How many categories of towels does Monica have?",
     "answer": "11",
@@ -2728,8 +2486,8 @@
     ],
     "tags": [
       "friends",
-      "season 2",
-      "weddings"
+      "weddings",
+      "season 6"
     ],
     "color": "#FF9800"
   },
@@ -2747,9 +2505,9 @@
     ],
     "tags": [
       "friends",
-      "season 2",
       "catchphrases",
-      "romance"
+      "romance",
+      "season 3"
     ],
     "color": "#FF9800"
   },
@@ -2764,39 +2522,6 @@
       "A closet",
       "An ATM vestibule",
       "Leather pants"
-    ],
-    "tags": [
-      "friends",
-      "season 1",
-      "food"
-    ],
-    "color": "#FF9800"
-  },
-  {
-    "id": "friends-195",
-    "question": "What does Chandler do when stuck in an ATM vestibule with Jill Goodacre?",
-    "answer": "Flirts with her",
-    "difficulty": "medium",
-    "type": "open",
-    "options": null,
-    "tags": [
-      "friends",
-      "season 2",
-      "romance"
-    ],
-    "color": "#FF9800"
-  },
-  {
-    "id": "friends-196",
-    "question": "What does Joey do when he's bored?",
-    "answer": "Eat",
-    "difficulty": "medium",
-    "type": "multiple-choice",
-    "options": [
-      "Sleep",
-      "Watch Baywatch",
-      "All of the above",
-      "Eat"
     ],
     "tags": [
       "friends",
@@ -2821,25 +2546,6 @@
       "friends",
       "season 2",
       "apartments"
-    ],
-    "color": "#FF9800"
-  },
-  {
-    "id": "friends-199",
-    "question": "What does Ross do when he's embarrassed?",
-    "answer": "Say 'Hi'",
-    "difficulty": "medium",
-    "type": "multiple-choice",
-    "options": [
-      "Say 'Hi'",
-      "Laugh nervously",
-      "Change the subject",
-      "Walk away"
-    ],
-    "tags": [
-      "friends",
-      "season 2",
-      "friendships"
     ],
     "color": "#FF9800"
   },
@@ -2932,25 +2638,6 @@
     "color": "#FF9800"
   },
   {
-    "id": "friends-205",
-    "question": "What does Monica do when she's angry?",
-    "answer": "Get competitive",
-    "difficulty": "medium",
-    "type": "multiple-choice",
-    "options": [
-      "Clean",
-      "Get competitive",
-      "Yell",
-      "All of the above"
-    ],
-    "tags": [
-      "friends",
-      "season 2",
-      "pets"
-    ],
-    "color": "#FF9800"
-  },
-  {
     "id": "friends-206",
     "question": "What is the name of the episode where Ross and Rachel get married in Vegas?",
     "answer": "The One with the Engagement Picture / The One in Vegas",
@@ -2993,22 +2680,8 @@
     ],
     "tags": [
       "friends",
-      "season 2",
-      "friendships"
-    ],
-    "color": "#FF9800"
-  },
-  {
-    "id": "friends-209",
-    "question": "What does Chandler do when he proposes to Monica?",
-    "answer": "She starts first, then he finishes",
-    "difficulty": "medium",
-    "type": "open",
-    "options": null,
-    "tags": [
-      "friends",
-      "season 2",
-      "friendships"
+      "friendships",
+      "season 6"
     ],
     "color": "#FF9800"
   },
@@ -3026,8 +2699,8 @@
     ],
     "tags": [
       "friends",
-      "season 2",
-      "family"
+      "family",
+      "season 8"
     ],
     "color": "#FF9800"
   },
@@ -3059,27 +2732,8 @@
     ],
     "tags": [
       "friends",
-      "season 2",
-      "family"
-    ],
-    "color": "#FF9800"
-  },
-  {
-    "id": "friends-213",
-    "question": "What does Monica do when she's competitive?",
-    "answer": "Gets really intense",
-    "difficulty": "medium",
-    "type": "multiple-choice",
-    "options": [
-      "Give up",
-      "Gets really intense",
-      "Play fair",
-      "Cheat"
-    ],
-    "tags": [
-      "friends",
-      "season 2",
-      "pets"
+      "family",
+      "season 9"
     ],
     "color": "#FF9800"
   },
@@ -3099,20 +2753,6 @@
       "friends",
       "season 2",
       "friendships"
-    ],
-    "color": "#FF9800"
-  },
-  {
-    "id": "friends-215",
-    "question": "What does Ross do when he's jealous?",
-    "answer": "Get possessive and petty",
-    "difficulty": "medium",
-    "type": "open",
-    "options": null,
-    "tags": [
-      "friends",
-      "season 2",
-      "pets"
     ],
     "color": "#FF9800"
   },
@@ -3197,20 +2837,6 @@
     "color": "#FF9800"
   },
   {
-    "id": "friends-221",
-    "question": "What does Monica do when she meets her idol?",
-    "answer": "Fangirl completely",
-    "difficulty": "medium",
-    "type": "open",
-    "options": null,
-    "tags": [
-      "friends",
-      "season 2",
-      "friendships"
-    ],
-    "color": "#FF9800"
-  },
-  {
     "id": "friends-222",
     "question": "What does Chandler do when he meets his dad?",
     "answer": "Get uncomfortable",
@@ -3263,20 +2889,6 @@
     "color": "#FF9800"
   },
   {
-    "id": "friends-225",
-    "question": "What does Ross do when he's on a date?",
-    "answer": "Get awkward and talk about dinosaurs",
-    "difficulty": "medium",
-    "type": "open",
-    "options": null,
-    "tags": [
-      "friends",
-      "season 2",
-      "romance"
-    ],
-    "color": "#FF9800"
-  },
-  {
     "id": "friends-226",
     "question": "What does Rachel do when she meets her father?",
     "answer": "Argue with him",
@@ -3287,20 +2899,6 @@
       "friends",
       "season 2",
       "family"
-    ],
-    "color": "#FF9800"
-  },
-  {
-    "id": "friends-227",
-    "question": "What does Monica do when she's a guest at someone's house?",
-    "answer": "Clean and reorganize everything",
-    "difficulty": "medium",
-    "type": "open",
-    "options": null,
-    "tags": [
-      "friends",
-      "season 2",
-      "friendships"
     ],
     "color": "#FF9800"
   },
@@ -3324,37 +2922,9 @@
     "color": "#FF9800"
   },
   {
-    "id": "friends-229",
-    "question": "What does Joey do when he's hungry?",
-    "answer": "Eat everything in sight",
-    "difficulty": "medium",
-    "type": "open",
-    "options": null,
-    "tags": [
-      "friends",
-      "season 1",
-      "food"
-    ],
-    "color": "#FF9800"
-  },
-  {
     "id": "friends-230",
     "question": "What does Phoebe do when she's broke?",
     "answer": "Busk on the street",
-    "difficulty": "medium",
-    "type": "open",
-    "options": null,
-    "tags": [
-      "friends",
-      "season 2",
-      "friendships"
-    ],
-    "color": "#FF9800"
-  },
-  {
-    "id": "friends-231",
-    "question": "What does Ross do when he loses something?",
-    "answer": "Freak out and search",
     "difficulty": "medium",
     "type": "open",
     "options": null,
@@ -3385,20 +2955,6 @@
     "color": "#FF9800"
   },
   {
-    "id": "friends-233",
-    "question": "What does Monica do when she's bored?",
-    "answer": "Clean",
-    "difficulty": "medium",
-    "type": "open",
-    "options": null,
-    "tags": [
-      "friends",
-      "season 2",
-      "friendships"
-    ],
-    "color": "#FF9800"
-  },
-  {
     "id": "friends-234",
     "question": "What does Chandler do when he's bored?",
     "answer": "Watch TV with Joey",
@@ -3409,20 +2965,6 @@
       "friends",
       "season 2",
       "friendships"
-    ],
-    "color": "#FF9800"
-  },
-  {
-    "id": "friends-235",
-    "question": "What does Joey do when he's alone?",
-    "answer": "Eat",
-    "difficulty": "medium",
-    "type": "open",
-    "options": null,
-    "tags": [
-      "friends",
-      "season 1",
-      "food"
     ],
     "color": "#FF9800"
   },
@@ -3441,20 +2983,6 @@
     "color": "#FF9800"
   },
   {
-    "id": "friends-237",
-    "question": "What does Ross do when he's alone?",
-    "answer": "Read",
-    "difficulty": "medium",
-    "type": "open",
-    "options": null,
-    "tags": [
-      "friends",
-      "season 2",
-      "friendships"
-    ],
-    "color": "#FF9800"
-  },
-  {
     "id": "friends-238",
     "question": "What does Rachel do when she's alone?",
     "answer": "Shop",
@@ -3466,20 +2994,6 @@
       "Shop",
       "Call friends"
     ],
-    "tags": [
-      "friends",
-      "season 2",
-      "friendships"
-    ],
-    "color": "#FF9800"
-  },
-  {
-    "id": "friends-239",
-    "question": "What does Monica do when she's alone?",
-    "answer": "Clean",
-    "difficulty": "medium",
-    "type": "open",
-    "options": null,
     "tags": [
       "friends",
       "season 2",
@@ -3635,9 +3149,9 @@
     ],
     "tags": [
       "friends",
-      "season 2",
       "jobs",
-      "travel"
+      "travel",
+      "season 9"
     ],
     "color": "#F44336"
   },
@@ -3650,8 +3164,8 @@
     "options": null,
     "tags": [
       "friends",
-      "season 2",
-      "friendships"
+      "friendships",
+      "season 1"
     ],
     "color": "#F44336"
   },
@@ -3796,26 +3310,6 @@
     "color": "#F44336"
   },
   {
-    "id": "friends-259",
-    "question": "What is the real name of the cat Phoebe thinks is her mother reincarnated?",
-    "answer": "Julio",
-    "difficulty": "hard",
-    "type": "multiple-choice",
-    "options": [
-      "Smoky",
-      "Mittens",
-      "Whiskers",
-      "Julio"
-    ],
-    "tags": [
-      "friends",
-      "season 2",
-      "family",
-      "pets"
-    ],
-    "color": "#F44336"
-  },
-  {
     "id": "friends-260",
     "question": "Which celebrity crush does Ross remove from his hall pass list?",
     "answer": "Isabella Rossellini",
@@ -3848,10 +3342,10 @@
     ],
     "tags": [
       "friends",
-      "season 5",
       "weddings",
       "family",
-      "music"
+      "music",
+      "season 1"
     ],
     "color": "#F44336"
   },
@@ -3926,8 +3420,8 @@
     ],
     "tags": [
       "friends",
-      "season 2",
-      "family"
+      "family",
+      "season 10"
     ],
     "color": "#F44336"
   },
@@ -4079,8 +3573,8 @@
     ],
     "tags": [
       "friends",
-      "season 2",
-      "family"
+      "family",
+      "season 8"
     ],
     "color": "#F44336"
   },
@@ -4450,27 +3944,8 @@
     ],
     "tags": [
       "friends",
-      "season 2",
-      "family"
-    ],
-    "color": "#F44336"
-  },
-  {
-    "id": "friends-299",
-    "question": "Which pet appeared first: chick and duck or Marcel?",
-    "answer": "Marcel",
-    "difficulty": "hard",
-    "type": "multiple-choice",
-    "options": [
-      "Chick and duck",
-      "Marcel",
-      "Neither",
-      "They appeared the same time"
-    ],
-    "tags": [
-      "friends",
-      "season 1",
-      "pets"
+      "family",
+      "season 3"
     ],
     "color": "#F44336"
   },
@@ -4524,25 +3999,6 @@
       "friends",
       "season 2",
       "family"
-    ],
-    "color": "#F44336"
-  },
-  {
-    "id": "friends-303",
-    "question": "Which trip happens first: Vegas or London?",
-    "answer": "London",
-    "difficulty": "hard",
-    "type": "multiple-choice",
-    "options": [
-      "Vegas",
-      "They're the same time",
-      "Neither",
-      "London"
-    ],
-    "tags": [
-      "friends",
-      "season 5",
-      "travel"
     ],
     "color": "#F44336"
   },
@@ -4770,27 +4226,6 @@
     "color": "#F44336"
   },
   {
-    "id": "friends-316",
-    "question": "Which Monica boyfriend is NOT in season 1?",
-    "answer": "Richard Burke",
-    "difficulty": "hard",
-    "type": "multiple-choice",
-    "options": [
-      "Fun Bobby",
-      "Paul the Wine Guy",
-      "Alan",
-      "Richard Burke"
-    ],
-    "tags": [
-      "friends",
-      "season 3",
-      "relationships",
-      "family",
-      "friendships"
-    ],
-    "color": "#F44336"
-  },
-  {
     "id": "friends-317",
     "question": "When Phoebe changes her name, what does she want to be called?",
     "answer": "Valerie",
@@ -4900,20 +4335,6 @@
     "color": "#F44336"
   },
   {
-    "id": "friends-323",
-    "question": "What does Joey say is in Monica's secret closet?",
-    "answer": "Richard",
-    "difficulty": "hard",
-    "type": "open",
-    "options": null,
-    "tags": [
-      "friends",
-      "season 2",
-      "friendships"
-    ],
-    "color": "#F44336"
-  },
-  {
     "id": "friends-324",
     "question": "Where does the group try to plan a trip after Phoebe misses London?",
     "answer": "Atlantic City",
@@ -4978,25 +4399,6 @@
       "Joey to Rachel",
       "Ross to Rachel",
       "Chandler to Monica"
-    ],
-    "tags": [
-      "friends",
-      "season 2",
-      "friendships"
-    ],
-    "color": "#F44336"
-  },
-  {
-    "id": "friends-329",
-    "question": "What did Joey name his Barcalounger?",
-    "answer": "Rosita",
-    "difficulty": "hard",
-    "type": "multiple-choice",
-    "options": [
-      "Rosita",
-      "Roxanne",
-      "Rosie",
-      "Rose"
     ],
     "tags": [
       "friends",
@@ -5080,25 +4482,6 @@
       "friends",
       "season 2",
       "family"
-    ],
-    "color": "#F44336"
-  },
-  {
-    "id": "friends-336",
-    "question": "Who falls down an elevator shaft?",
-    "answer": "Dr. Drake Ramoray",
-    "difficulty": "hard",
-    "type": "multiple-choice",
-    "options": [
-      "Joey",
-      "Mr. Heckles",
-      "A stuntman",
-      "Dr. Drake Ramoray"
-    ],
-    "tags": [
-      "friends",
-      "season 2",
-      "friendships"
     ],
     "color": "#F44336"
   },
@@ -5211,8 +4594,8 @@
     ],
     "tags": [
       "friends",
-      "season 2",
-      "friendships"
+      "friendships",
+      "season 1"
     ],
     "color": "#F44336"
   },
@@ -5291,25 +4674,6 @@
     "color": "#F44336"
   },
   {
-    "id": "friends-354",
-    "question": "How much were the leading cast earning per episode by season 10?",
-    "answer": "$1 million",
-    "difficulty": "hard",
-    "type": "multiple-choice",
-    "options": [
-      "$750,000",
-      "$2 million",
-      "$1 million",
-      "$500,000"
-    ],
-    "tags": [
-      "friends",
-      "season 2",
-      "family"
-    ],
-    "color": "#F44336"
-  },
-  {
     "id": "friends-356",
     "question": "Who did James Michael Tyler play?",
     "answer": "Gunther",
@@ -5377,25 +4741,6 @@
       "friends",
       "season 2",
       "pets"
-    ],
-    "color": "#F44336"
-  },
-  {
-    "id": "friends-361",
-    "question": "What is Monica wearing when she tells Chandler she loves him?",
-    "answer": "A turkey on her head",
-    "difficulty": "hard",
-    "type": "multiple-choice",
-    "options": [
-      "A turkey on her head",
-      "Pajamas",
-      "A wedding dress",
-      "A chef's outfit"
-    ],
-    "tags": [
-      "friends",
-      "season 2",
-      "romance"
     ],
     "color": "#F44336"
   },
@@ -5610,8 +4955,8 @@
     "options": null,
     "tags": [
       "friends",
-      "season 8",
-      "family"
+      "family",
+      "season 9"
     ],
     "color": "#F44336"
   },
@@ -5629,8 +4974,8 @@
     ],
     "tags": [
       "friends",
-      "season 2",
-      "friendships"
+      "friendships",
+      "season 10"
     ],
     "color": "#F44336"
   },
@@ -5676,26 +5021,6 @@
     "color": "#F44336"
   },
   {
-    "id": "friends-379",
-    "question": "Besides musician, what other job does Phoebe have?",
-    "answer": "Massage therapist",
-    "difficulty": "hard",
-    "type": "multiple-choice",
-    "options": [
-      "Babysitter",
-      "Waitress",
-      "Dog walker",
-      "Massage therapist"
-    ],
-    "tags": [
-      "friends",
-      "season 1",
-      "jobs",
-      "music"
-    ],
-    "color": "#F44336"
-  },
-  {
     "id": "friends-380",
     "question": "What is the name of the scientist Phoebe dates?",
     "answer": "David",
@@ -5729,25 +5054,6 @@
     "color": "#F44336"
   },
   {
-    "id": "friends-382",
-    "question": "What did Phoebe find in her soda can?",
-    "answer": "A thumb",
-    "difficulty": "hard",
-    "type": "multiple-choice",
-    "options": [
-      "A bug",
-      "A coin",
-      "A finger",
-      "A thumb"
-    ],
-    "tags": [
-      "friends",
-      "season 2",
-      "friendships"
-    ],
-    "color": "#F44336"
-  },
-  {
     "id": "friends-383",
     "question": "What was the occupation of Phoebe's season 5 love interest Gary?",
     "answer": "A police officer",
@@ -5756,10 +5062,10 @@
     "options": null,
     "tags": [
       "friends",
-      "season 2",
       "jobs",
       "family",
-      "romance"
+      "romance",
+      "season 6"
     ],
     "color": "#F44336"
   },
@@ -5786,25 +5092,6 @@
     "color": "#F44336"
   },
   {
-    "id": "friends-385",
-    "question": "What instrument is Phoebe 'singing' along to in the blooper?",
-    "answer": "A keyboard or similar",
-    "difficulty": "hard",
-    "type": "multiple-choice",
-    "options": [
-      "A violin",
-      "A drum",
-      "A guitar",
-      "A keyboard or similar"
-    ],
-    "tags": [
-      "friends",
-      "season 2",
-      "music"
-    ],
-    "color": "#F44336"
-  },
-  {
     "id": "friends-387",
     "question": "Who does Phoebe try to get tickets to see?",
     "answer": "Barry Manilow (or similar)",
@@ -5818,22 +5105,8 @@
     ],
     "tags": [
       "friends",
-      "season 2",
-      "friendships"
-    ],
-    "color": "#F44336"
-  },
-  {
-    "id": "friends-388",
-    "question": "What does Phoebe say is wrong with the plane Rachel is on?",
-    "answer": "Something dramatic (engine issue?)",
-    "difficulty": "hard",
-    "type": "open",
-    "options": null,
-    "tags": [
-      "friends",
-      "season 2",
-      "friendships"
+      "friendships",
+      "season 1"
     ],
     "color": "#F44336"
   },
@@ -5852,20 +5125,6 @@
     "color": "#F44336"
   },
   {
-    "id": "friends-390",
-    "question": "What are the names of the triplets Phoebe carries?",
-    "answer": "Frank Jr. Jr., Leslie, and Chandler",
-    "difficulty": "hard",
-    "type": "open",
-    "options": null,
-    "tags": [
-      "friends",
-      "season 5",
-      "travel"
-    ],
-    "color": "#F44336"
-  },
-  {
     "id": "friends-391",
     "question": "Who did Phoebe think Kenny the Copy Guy was?",
     "answer": "Someone important",
@@ -5876,47 +5135,6 @@
       "friends",
       "season 2",
       "friendships"
-    ],
-    "color": "#F44336"
-  },
-  {
-    "id": "friends-392",
-    "question": "What did Phoebe create a 3D picture of?",
-    "answer": "Something personal",
-    "difficulty": "hard",
-    "type": "multiple-choice",
-    "options": [
-      "A person",
-      "Something personal",
-      "A landscape",
-      "An animal"
-    ],
-    "tags": [
-      "friends",
-      "season 1",
-      "family",
-      "food"
-    ],
-    "color": "#F44336"
-  },
-  {
-    "id": "friends-393",
-    "question": "Why does Chandler hate Thanksgiving?",
-    "answer": "Parents divorced on Thanksgiving",
-    "difficulty": "hard",
-    "type": "multiple-choice",
-    "options": [
-      "He's allergic",
-      "Parents divorced on Thanksgiving",
-      "He hates turkey",
-      "He had a bad experience"
-    ],
-    "tags": [
-      "friends",
-      "season 2",
-      "apartments",
-      "family",
-      "holidays"
     ],
     "color": "#F44336"
   },
@@ -6010,8 +5228,8 @@
     ],
     "tags": [
       "friends",
-      "season 2",
-      "holidays"
+      "holidays",
+      "season 4"
     ],
     "color": "#F44336"
   },
@@ -6029,8 +5247,8 @@
     ],
     "tags": [
       "friends",
-      "season 2",
-      "jobs"
+      "jobs",
+      "season 9"
     ],
     "color": "#F44336"
   },
@@ -6174,24 +5392,10 @@
     ],
     "tags": [
       "friends",
-      "season 8",
       "relationships",
       "family",
-      "friendships"
-    ],
-    "color": "#F44336"
-  },
-  {
-    "id": "friends-409",
-    "question": "What dish does Ross serve to normalize Rachel and Joey's relationship?",
-    "answer": "Something awkward",
-    "difficulty": "hard",
-    "type": "open",
-    "options": null,
-    "tags": [
-      "friends",
-      "season 3",
-      "relationships"
+      "friendships",
+      "season 9"
     ],
     "color": "#F44336"
   },
@@ -6206,58 +5410,6 @@
       "friends",
       "season 1",
       "food"
-    ],
-    "color": "#F44336"
-  },
-  {
-    "id": "friends-411",
-    "question": "What does Ross buy for his 30th birthday?",
-    "answer": "Something significant",
-    "difficulty": "hard",
-    "type": "open",
-    "options": null,
-    "tags": [
-      "friends",
-      "season 2",
-      "holidays"
-    ],
-    "color": "#F44336"
-  },
-  {
-    "id": "friends-412",
-    "question": "What does Ross do when invited to guest lecture at NYU?",
-    "answer": "Get extremely nervous",
-    "difficulty": "hard",
-    "type": "multiple-choice",
-    "options": [
-      "Refuse",
-      "Get extremely nervous",
-      "Accept casually",
-      "Prepare extensively"
-    ],
-    "tags": [
-      "friends",
-      "season 2",
-      "friendships"
-    ],
-    "color": "#F44336"
-  },
-  {
-    "id": "friends-413",
-    "question": "What does Ross buy for his date with Elizabeth Hornswoggle?",
-    "answer": "Something regrettable",
-    "difficulty": "hard",
-    "type": "multiple-choice",
-    "options": [
-      "Flowers",
-      "Jewelry",
-      "Something regrettable",
-      "A gift card"
-    ],
-    "tags": [
-      "friends",
-      "season 2",
-      "romance"
     ],
     "color": "#F44336"
   },
@@ -6309,24 +5461,10 @@
     ],
     "tags": [
       "friends",
-      "season 2",
       "jobs",
       "family",
-      "travel"
-    ],
-    "color": "#F44336"
-  },
-  {
-    "id": "friends-417",
-    "question": "How does Joey sign off the adoption reference letter?",
-    "answer": "Something elaborate (thesaurus used)",
-    "difficulty": "hard",
-    "type": "open",
-    "options": null,
-    "tags": [
-      "friends",
-      "season 2",
-      "friendships"
+      "travel",
+      "season 5"
     ],
     "color": "#F44336"
   },
@@ -6388,102 +5526,6 @@
     "color": "#F44336"
   },
   {
-    "id": "friends-421",
-    "question": "When Joey appears on print ads for NYC Free Clinic, what does he have?",
-    "answer": "Something unusual",
-    "difficulty": "hard",
-    "type": "multiple-choice",
-    "options": [
-      "Something unusual",
-      "Nothing",
-      "A disease",
-      "A condition"
-    ],
-    "tags": [
-      "friends",
-      "season 2",
-      "friendships"
-    ],
-    "color": "#F44336"
-  },
-  {
-    "id": "friends-422",
-    "question": "What movie poster is in Joey's bedroom?",
-    "answer": "Something classic",
-    "difficulty": "hard",
-    "type": "multiple-choice",
-    "options": [
-      "A poster",
-      "Something classic",
-      "A famous actor",
-      "No poster"
-    ],
-    "tags": [
-      "friends",
-      "season 2",
-      "education"
-    ],
-    "color": "#F44336"
-  },
-  {
-    "id": "friends-423",
-    "question": "Who does Joey spend 4 episodes trying to win back?",
-    "answer": "Someone he offended",
-    "difficulty": "hard",
-    "type": "multiple-choice",
-    "options": [
-      "No one",
-      "A girlfriend",
-      "Someone he offended",
-      "A friend"
-    ],
-    "tags": [
-      "friends",
-      "season 2",
-      "friendships"
-    ],
-    "color": "#F44336"
-  },
-  {
-    "id": "friends-424",
-    "question": "What is the name of the coffee shop where the Friends hang out?",
-    "answer": "Central Perk",
-    "difficulty": "easy",
-    "type": "multiple-choice",
-    "options": [
-      "The Daily Grind",
-      "Cafe Mocha",
-      "Java Junction",
-      "Central Perk"
-    ],
-    "tags": [
-      "friends",
-      "season 1",
-      "friendships",
-      "food"
-    ],
-    "color": "#4CAF50"
-  },
-  {
-    "id": "friends-425",
-    "question": "What is Ross's profession?",
-    "answer": "Paleontologist",
-    "difficulty": "easy",
-    "type": "multiple-choice",
-    "options": [
-      "Archaeologist",
-      "Paleontologist",
-      "Biologist",
-      "Geologist"
-    ],
-    "tags": [
-      "friends",
-      "season 1",
-      "jobs"
-    ],
-    "color": "#4CAF50"
-  },
-  {
     "id": "friends-426",
     "question": "What does Rachel run out of in the first episode?",
     "answer": "Her wedding",
@@ -6522,34 +5564,6 @@
     "color": "#4CAF50"
   },
   {
-    "id": "friends-429",
-    "question": "Who is Ross's first wife?",
-    "answer": "Carol",
-    "difficulty": "easy",
-    "type": "open",
-    "options": null,
-    "tags": [
-      "friends",
-      "season 2",
-      "friendships"
-    ],
-    "color": "#4CAF50"
-  },
-  {
-    "id": "friends-430",
-    "question": "What does Joey never share?",
-    "answer": "Food",
-    "difficulty": "easy",
-    "type": "open",
-    "options": null,
-    "tags": [
-      "friends",
-      "season 1",
-      "food"
-    ],
-    "color": "#4CAF50"
-  },
-  {
     "id": "friends-431",
     "question": "What color is the famous Central Perk couch?",
     "answer": "Orange",
@@ -6569,86 +5583,6 @@
     "color": "#4CAF50"
   },
   {
-    "id": "friends-432",
-    "question": "What is Chandler's middle name?",
-    "answer": "Muriel",
-    "difficulty": "easy",
-    "type": "multiple-choice",
-    "options": [
-      "Malcolm",
-      "Muriel",
-      "Maxwell",
-      "Mortimer"
-    ],
-    "tags": [
-      "friends",
-      "season 1",
-      "friendships"
-    ],
-    "color": "#4CAF50"
-  },
-  {
-    "id": "friends-433",
-    "question": "Who does Rachel leave at the altar?",
-    "answer": "Barry",
-    "difficulty": "easy",
-    "type": "open",
-    "options": null,
-    "tags": [
-      "friends",
-      "season 2",
-      "weddings"
-    ],
-    "color": "#4CAF50"
-  },
-  {
-    "id": "friends-434",
-    "question": "What is the name of Ross's monkey?",
-    "answer": "Marcel",
-    "difficulty": "easy",
-    "type": "open",
-    "options": null,
-    "tags": [
-      "friends",
-      "season 1",
-      "pets"
-    ],
-    "color": "#4CAF50"
-  },
-  {
-    "id": "friends-435",
-    "question": "What is Monica's profession?",
-    "answer": "Chef",
-    "difficulty": "easy",
-    "type": "open",
-    "options": null,
-    "tags": [
-      "friends",
-      "season 1",
-      "jobs"
-    ],
-    "color": "#4CAF50"
-  },
-  {
-    "id": "friends-436",
-    "question": "What instrument does Phoebe play?",
-    "answer": "Guitar",
-    "difficulty": "easy",
-    "type": "multiple-choice",
-    "options": [
-      "Piano",
-      "Drums",
-      "Violin",
-      "Guitar"
-    ],
-    "tags": [
-      "friends",
-      "season 2",
-      "music"
-    ],
-    "color": "#4CAF50"
-  },
-  {
     "id": "friends-437",
     "question": "What city is Friends set in?",
     "answer": "New York City",
@@ -6664,28 +5598,6 @@
       "friends",
       "season 2",
       "friendships"
-    ],
-    "color": "#4CAF50"
-  },
-  {
-    "id": "friends-438",
-    "question": "What is Phoebe's most famous song?",
-    "answer": "Smelly Cat",
-    "difficulty": "easy",
-    "type": "multiple-choice",
-    "options": [
-      "Dance Monkey",
-      "Smelly Cat",
-      "Yellow Brick Road",
-      "Crazy Stupid Love"
-    ],
-    "tags": [
-      "friends",
-      "season 2",
-      "catchphrases",
-      "family",
-      "pets",
-      "music"
     ],
     "color": "#4CAF50"
   },
@@ -6718,75 +5630,9 @@
     ],
     "tags": [
       "friends",
-      "season 2",
       "apartments",
-      "catchphrases"
-    ],
-    "color": "#4CAF50"
-  },
-  {
-    "id": "friends-442",
-    "question": "What is Phoebe's twin's name?",
-    "answer": "Ursula",
-    "difficulty": "easy",
-    "type": "open",
-    "options": null,
-    "tags": [
-      "friends",
-      "season 2",
-      "family"
-    ],
-    "color": "#4CAF50"
-  },
-  {
-    "id": "friends-443",
-    "question": "What is Ross and Rachel's daughter's name?",
-    "answer": "Emma",
-    "difficulty": "easy",
-    "type": "open",
-    "options": null,
-    "tags": [
-      "friends",
-      "season 8",
-      "family"
-    ],
-    "color": "#4CAF50"
-  },
-  {
-    "id": "friends-444",
-    "question": "What is the name of Ross's son with Carol?",
-    "answer": "Ben",
-    "difficulty": "easy",
-    "type": "multiple-choice",
-    "options": [
-      "Ben",
-      "Sam",
-      "Jake",
-      "Max"
-    ],
-    "tags": [
-      "friends",
-      "season 2",
-      "family"
-    ],
-    "color": "#4CAF50"
-  },
-  {
-    "id": "friends-445",
-    "question": "What is Monica's apartment number?",
-    "answer": "20",
-    "difficulty": "easy",
-    "type": "multiple-choice",
-    "options": [
-      "5",
-      "19",
-      "20",
-      "12"
-    ],
-    "tags": [
-      "friends",
-      "season 1",
-      "apartments"
+      "catchphrases",
+      "season 3"
     ],
     "color": "#4CAF50"
   },
@@ -6801,102 +5647,6 @@
       "friends",
       "season 1",
       "food"
-    ],
-    "color": "#4CAF50"
-  },
-  {
-    "id": "friends-447",
-    "question": "What soap opera is Joey on?",
-    "answer": "Days of Our Lives",
-    "difficulty": "easy",
-    "type": "multiple-choice",
-    "options": [
-      "General Hospital",
-      "Young and Restless",
-      "Bold and Beautiful",
-      "Days of Our Lives"
-    ],
-    "tags": [
-      "friends",
-      "season 2",
-      "friendships"
-    ],
-    "color": "#4CAF50"
-  },
-  {
-    "id": "friends-448",
-    "question": "What character does Joey play?",
-    "answer": "Dr. Drake Ramoray",
-    "difficulty": "easy",
-    "type": "open",
-    "options": null,
-    "tags": [
-      "friends",
-      "season 2",
-      "friendships"
-    ],
-    "color": "#4CAF50"
-  },
-  {
-    "id": "friends-449",
-    "question": "Who is Monica's older boyfriend?",
-    "answer": "Richard Burke",
-    "difficulty": "easy",
-    "type": "open",
-    "options": null,
-    "tags": [
-      "friends",
-      "season 3",
-      "relationships",
-      "friendships"
-    ],
-    "color": "#4CAF50"
-  },
-  {
-    "id": "friends-451",
-    "question": "What is Richard's medical specialty?",
-    "answer": "Ophthalmologist",
-    "difficulty": "easy",
-    "type": "open",
-    "options": null,
-    "tags": [
-      "friends",
-      "season 2",
-      "friendships"
-    ],
-    "color": "#4CAF50"
-  },
-  {
-    "id": "friends-452",
-    "question": "What does Monica wear when Chandler says 'I love you'?",
-    "answer": "A turkey on her head",
-    "difficulty": "easy",
-    "type": "open",
-    "options": null,
-    "tags": [
-      "friends",
-      "season 2",
-      "romance"
-    ],
-    "color": "#4CAF50"
-  },
-  {
-    "id": "friends-462",
-    "question": "What is Janice's catchphrase?",
-    "answer": "Oh. My. God.",
-    "difficulty": "easy",
-    "type": "multiple-choice",
-    "options": [
-      "Oh. My. God.",
-      "Oh heck!",
-      "Oh no!",
-      "Oh my gosh!"
-    ],
-    "tags": [
-      "friends",
-      "season 2",
-      "catchphrases",
-      "pets"
     ],
     "color": "#4CAF50"
   },
@@ -6935,40 +5685,6 @@
     "color": "#4CAF50"
   },
   {
-    "id": "friends-465",
-    "question": "What was Friends' working title?",
-    "answer": "Insomnia Cafe",
-    "difficulty": "easy",
-    "type": "open",
-    "options": null,
-    "tags": [
-      "friends",
-      "season 2",
-      "jobs",
-      "friendships"
-    ],
-    "color": "#4CAF50"
-  },
-  {
-    "id": "friends-466",
-    "question": "Who is Chandler's best friend?",
-    "answer": "Joey",
-    "difficulty": "easy",
-    "type": "multiple-choice",
-    "options": [
-      "Ross",
-      "Gunther",
-      "Joey",
-      "Mike"
-    ],
-    "tags": [
-      "friends",
-      "season 1",
-      "friendships"
-    ],
-    "color": "#4CAF50"
-  },
-  {
     "id": "friends-467",
     "question": "What's the first Friends episode called?",
     "answer": "The Pilot",
@@ -6982,41 +5698,8 @@
     ],
     "tags": [
       "friends",
-      "season 2",
-      "friendships"
-    ],
-    "color": "#4CAF50"
-  },
-  {
-    "id": "friends-468",
-    "question": "What's the name of the series finale?",
-    "answer": "The Last One",
-    "difficulty": "easy",
-    "type": "multiple-choice",
-    "options": [
-      "The Last One",
-      "Goodbye Friends",
-      "The Final Chapter",
-      "The End"
-    ],
-    "tags": [
-      "friends",
-      "season 10",
-      "friendships"
-    ],
-    "color": "#4CAF50"
-  },
-  {
-    "id": "friends-473",
-    "question": "How much did the cast earn per episode at the end?",
-    "answer": "$1 million",
-    "difficulty": "easy",
-    "type": "open",
-    "options": null,
-    "tags": [
-      "friends",
-      "season 2",
-      "friendships"
+      "friendships",
+      "season 1"
     ],
     "color": "#4CAF50"
   },
@@ -7029,27 +5712,8 @@
     "options": null,
     "tags": [
       "friends",
-      "season 2",
-      "friendships"
-    ],
-    "color": "#4CAF50"
-  },
-  {
-    "id": "friends-475",
-    "question": "What's the name of the football trophy?",
-    "answer": "The Geller Cup",
-    "difficulty": "easy",
-    "type": "multiple-choice",
-    "options": [
-      "The Thanksgiving Bowl",
-      "The Family Cup",
-      "The Turkey Trophy",
-      "The Geller Cup"
-    ],
-    "tags": [
-      "friends",
-      "season 2",
-      "sports"
+      "friendships",
+      "season 10"
     ],
     "color": "#4CAF50"
   },
@@ -7111,25 +5775,6 @@
     "color": "#4CAF50"
   },
   {
-    "id": "friends-479",
-    "question": "What does 'Unagi' mean to Ross?",
-    "answer": "A state of total awareness",
-    "difficulty": "easy",
-    "type": "multiple-choice",
-    "options": [
-      "A martial art",
-      "A state of total awareness",
-      "Inner peace",
-      "Freshwater eel"
-    ],
-    "tags": [
-      "friends",
-      "season 2",
-      "friendships"
-    ],
-    "color": "#4CAF50"
-  },
-  {
     "id": "friends-480",
     "question": "What pet did Joey and Chandler own?",
     "answer": "A chick and a duck",
@@ -7159,44 +5804,6 @@
       "friends",
       "season 2",
       "friendships"
-    ],
-    "color": "#4CAF50"
-  },
-  {
-    "id": "friends-482",
-    "question": "What does Chandler do for most of the series?",
-    "answer": "Statistical analysis and data reconfiguration",
-    "difficulty": "easy",
-    "type": "multiple-choice",
-    "options": [
-      "Medicine",
-      "He's unemployed",
-      "Statistical analysis and data reconfiguration",
-      "Law"
-    ],
-    "tags": [
-      "friends",
-      "season 2",
-      "friendships"
-    ],
-    "color": "#4CAF50"
-  },
-  {
-    "id": "friends-483",
-    "question": "What is Joey's favorite food?",
-    "answer": "Sandwiches",
-    "difficulty": "easy",
-    "type": "multiple-choice",
-    "options": [
-      "Sandwiches",
-      "Pasta",
-      "Steak",
-      "Pizza"
-    ],
-    "tags": [
-      "friends",
-      "season 1",
-      "food"
     ],
     "color": "#4CAF50"
   },
@@ -7231,25 +5838,6 @@
       "friends",
       "season 1",
       "family"
-    ],
-    "color": "#4CAF50"
-  },
-  {
-    "id": "friends-486",
-    "question": "What does Ross do for a living?",
-    "answer": "Paleontologist",
-    "difficulty": "easy",
-    "type": "multiple-choice",
-    "options": [
-      "Paleontologist",
-      "Geologist",
-      "Archaeologist",
-      "Biologist"
-    ],
-    "tags": [
-      "friends",
-      "season 1",
-      "jobs"
     ],
     "color": "#4CAF50"
   },
@@ -7354,25 +5942,6 @@
     "color": "#4CAF50"
   },
   {
-    "id": "friends-493",
-    "question": "What does Ross say when something bad happens?",
-    "answer": "Hi",
-    "difficulty": "easy",
-    "type": "multiple-choice",
-    "options": [
-      "Oh no",
-      "Hello",
-      "Great",
-      "Hi"
-    ],
-    "tags": [
-      "friends",
-      "season 2",
-      "friendships"
-    ],
-    "color": "#4CAF50"
-  },
-  {
     "id": "friends-494",
     "question": "What does Monica say when excited?",
     "answer": "I KNOW!",
@@ -7387,59 +5956,6 @@
     "color": "#4CAF50"
   },
   {
-    "id": "friends-495",
-    "question": "Where do Monica and Chandler first get together?",
-    "answer": "London",
-    "difficulty": "medium",
-    "type": "multiple-choice",
-    "options": [
-      "London",
-      "Vegas",
-      "Tulsa",
-      "Paris"
-    ],
-    "tags": [
-      "friends",
-      "season 5",
-      "relationships",
-      "travel"
-    ],
-    "color": "#FF9800"
-  },
-  {
-    "id": "friends-496",
-    "question": "What is Chandler's father's drag name?",
-    "answer": "Helena Handbasket",
-    "difficulty": "medium",
-    "type": "open",
-    "options": null,
-    "tags": [
-      "friends",
-      "season 2",
-      "family"
-    ],
-    "color": "#FF9800"
-  },
-  {
-    "id": "friends-497",
-    "question": "How many sisters does Joey have?",
-    "answer": "Seven",
-    "difficulty": "medium",
-    "type": "multiple-choice",
-    "options": [
-      "Ten",
-      "Seven",
-      "Three",
-      "Five"
-    ],
-    "tags": [
-      "friends",
-      "season 2",
-      "family"
-    ],
-    "color": "#FF9800"
-  },
-  {
     "id": "friends-498",
     "question": "Who does Phoebe marry?",
     "answer": "Mike Hannigan",
@@ -7448,8 +5964,8 @@
     "options": null,
     "tags": [
       "friends",
-      "season 2",
-      "friendships"
+      "friendships",
+      "season 7"
     ],
     "color": "#FF9800"
   },
@@ -7473,25 +5989,6 @@
     "color": "#FF9800"
   },
   {
-    "id": "friends-500",
-    "question": "What city does Chandler transfer to?",
-    "answer": "Tulsa, Oklahoma",
-    "difficulty": "medium",
-    "type": "multiple-choice",
-    "options": [
-      "Dallas",
-      "Tulsa, Oklahoma",
-      "Phoenix",
-      "Denver"
-    ],
-    "tags": [
-      "friends",
-      "season 2",
-      "friendships"
-    ],
-    "color": "#FF9800"
-  },
-  {
     "id": "friends-501",
     "question": "What are Monica and Chandler's twins' names?",
     "answer": "Jack and Erica",
@@ -7500,8 +5997,8 @@
     "options": null,
     "tags": [
       "friends",
-      "season 2",
-      "family"
+      "family",
+      "season 9"
     ],
     "color": "#FF9800"
   },
@@ -7514,8 +6011,8 @@
     "options": null,
     "tags": [
       "friends",
-      "season 2",
-      "friendships"
+      "friendships",
+      "season 10"
     ],
     "color": "#FF9800"
   },
@@ -7567,20 +6064,6 @@
     "color": "#FF9800"
   },
   {
-    "id": "friends-518",
-    "question": "What does Phoebe do for Frank and Alice?",
-    "answer": "Carry triplets as surrogate",
-    "difficulty": "medium",
-    "type": "open",
-    "options": null,
-    "tags": [
-      "friends",
-      "season 5",
-      "travel"
-    ],
-    "color": "#FF9800"
-  },
-  {
     "id": "friends-519",
     "question": "Where does David the scientist move to?",
     "answer": "Minsk, Belarus",
@@ -7614,64 +6097,12 @@
     "color": "#FF9800"
   },
   {
-    "id": "friends-521",
-    "question": "How many roses does Ross send Emily?",
-    "answer": "72",
-    "difficulty": "medium",
-    "type": "open",
-    "options": null,
-    "tags": [
-      "friends",
-      "season 4",
-      "friendships"
-    ],
-    "color": "#FF9800"
-  },
-  {
     "id": "friends-522",
     "question": "What is Nana's name?",
     "answer": "Nana Althea",
     "difficulty": "medium",
     "type": "open",
     "options": null,
-    "tags": [
-      "friends",
-      "season 2",
-      "friendships"
-    ],
-    "color": "#FF9800"
-  },
-  {
-    "id": "friends-523",
-    "question": "What does Joey think is in Monica's secret closet?",
-    "answer": "Richard",
-    "difficulty": "medium",
-    "type": "multiple-choice",
-    "options": [
-      "Food",
-      "Money",
-      "Richard",
-      "A ghost"
-    ],
-    "tags": [
-      "friends",
-      "season 2",
-      "friendships"
-    ],
-    "color": "#FF9800"
-  },
-  {
-    "id": "friends-524",
-    "question": "What book does Joey keep in the freezer?",
-    "answer": "The Shining",
-    "difficulty": "medium",
-    "type": "multiple-choice",
-    "options": [
-      "Moby Dick",
-      "The Shining",
-      "War and Peace",
-      "The Great Gatsby"
-    ],
     "tags": [
       "friends",
       "season 2",
@@ -7693,8 +6124,8 @@
     ],
     "tags": [
       "friends",
-      "season 2",
-      "friendships"
+      "friendships",
+      "season 9"
     ],
     "color": "#FF9800"
   },
@@ -7712,8 +6143,8 @@
     ],
     "tags": [
       "friends",
-      "season 2",
-      "sports"
+      "sports",
+      "season 9"
     ],
     "color": "#FF9800"
   },
@@ -7738,39 +6169,6 @@
     "color": "#FF9800"
   },
   {
-    "id": "friends-528",
-    "question": "What's Rachel's actual favorite movie?",
-    "answer": "Weekend at Bernie's",
-    "difficulty": "medium",
-    "type": "open",
-    "options": null,
-    "tags": [
-      "friends",
-      "season 1",
-      "friendships"
-    ],
-    "color": "#FF9800"
-  },
-  {
-    "id": "friends-529",
-    "question": "What's Rachel's claimed favorite movie?",
-    "answer": "Dangerous Liaisons",
-    "difficulty": "medium",
-    "type": "multiple-choice",
-    "options": [
-      "Gone with the Wind",
-      "Titanic",
-      "The Notebook",
-      "Dangerous Liaisons"
-    ],
-    "tags": [
-      "friends",
-      "season 1",
-      "family"
-    ],
-    "color": "#FF9800"
-  },
-  {
     "id": "friends-530",
     "question": "What diner does Monica work at?",
     "answer": "Moondance Diner",
@@ -7785,44 +6183,6 @@
     "color": "#FF9800"
   },
   {
-    "id": "friends-531",
-    "question": "Who is Ross threatened by?",
-    "answer": "Mark",
-    "difficulty": "medium",
-    "type": "multiple-choice",
-    "options": [
-      "Richard",
-      "Mark",
-      "Pete",
-      "Josh"
-    ],
-    "tags": [
-      "friends",
-      "season 1",
-      "food"
-    ],
-    "color": "#FF9800"
-  },
-  {
-    "id": "friends-532",
-    "question": "What does Phoebe get sick with before seeing Ryan?",
-    "answer": "Chickenpox",
-    "difficulty": "medium",
-    "type": "multiple-choice",
-    "options": [
-      "Chickenpox",
-      "The flu",
-      "A cold",
-      "Measles"
-    ],
-    "tags": [
-      "friends",
-      "season 2",
-      "pets"
-    ],
-    "color": "#FF9800"
-  },
-  {
     "id": "friends-533",
     "question": "What dessert does Rachel make that's awful?",
     "answer": "A trifle with beef",
@@ -7833,20 +6193,6 @@
       "friends",
       "season 2",
       "friendships"
-    ],
-    "color": "#FF9800"
-  },
-  {
-    "id": "friends-534",
-    "question": "Who does Rachel set Chandler up with?",
-    "answer": "Her boss Joanna",
-    "difficulty": "medium",
-    "type": "open",
-    "options": null,
-    "tags": [
-      "friends",
-      "season 2",
-      "jobs"
     ],
     "color": "#FF9800"
   },
@@ -7908,25 +6254,6 @@
     "color": "#FF9800"
   },
   {
-    "id": "friends-538",
-    "question": "What bakery made the famous cheesecake?",
-    "answer": "Mama's Little Bakery",
-    "difficulty": "medium",
-    "type": "multiple-choice",
-    "options": [
-      "Brooklyn Bakery",
-      "Magnolia Bakery",
-      "Mama's Little Bakery",
-      "Carlo's Bakery"
-    ],
-    "tags": [
-      "friends",
-      "season 2",
-      "friendships"
-    ],
-    "color": "#FF9800"
-  },
-  {
     "id": "friends-539",
     "question": "What song does Ross sing to Emma?",
     "answer": "Baby Got Back",
@@ -7981,20 +6308,6 @@
     "color": "#FF9800"
   },
   {
-    "id": "friends-542",
-    "question": "What is the last word of the series?",
-    "answer": "Where?",
-    "difficulty": "medium",
-    "type": "open",
-    "options": null,
-    "tags": [
-      "friends",
-      "season 2",
-      "friendships"
-    ],
-    "color": "#FF9800"
-  },
-  {
     "id": "friends-543",
     "question": "What was Chandler's first married girlfriend's name?",
     "answer": "Aurora",
@@ -8018,7 +6331,7 @@
   {
     "id": "friends-544",
     "question": "What was Monica's original apartment number?",
-    "answer": "5",
+    "answer": "20",
     "difficulty": "medium",
     "type": "open",
     "options": null,
@@ -8124,20 +6437,6 @@
     "color": "#FF9800"
   },
   {
-    "id": "friends-551",
-    "question": "What character lived with Chandler briefly?",
-    "answer": "Eddie Menuek",
-    "difficulty": "medium",
-    "type": "open",
-    "options": null,
-    "tags": [
-      "friends",
-      "season 2",
-      "friendships"
-    ],
-    "color": "#FF9800"
-  },
-  {
     "id": "friends-553",
     "question": "Which encyclopedia volume does Joey buy?",
     "answer": "V",
@@ -8171,25 +6470,6 @@
     "color": "#FF9800"
   },
   {
-    "id": "friends-555",
-    "question": "Which Sprouse brother played Ben?",
-    "answer": "Cole",
-    "difficulty": "medium",
-    "type": "multiple-choice",
-    "options": [
-      "Cole",
-      "Both alternated",
-      "Neither",
-      "Dylan"
-    ],
-    "tags": [
-      "friends",
-      "season 2",
-      "family"
-    ],
-    "color": "#FF9800"
-  },
-  {
     "id": "friends-557",
     "question": "In 'Everybody Finds Out,' who moves out?",
     "answer": "Ross",
@@ -8200,92 +6480,6 @@
       "Joey",
       "Phoebe",
       "Ross"
-    ],
-    "tags": [
-      "friends",
-      "season 2",
-      "friendships"
-    ],
-    "color": "#FF9800"
-  },
-  {
-    "id": "friends-558",
-    "question": "What restaurant does Monica work at as chef?",
-    "answer": "Alessandro's",
-    "difficulty": "medium",
-    "type": "multiple-choice",
-    "options": [
-      "Marco's",
-      "Giovanni's",
-      "Alessandro's",
-      "Luigi's"
-    ],
-    "tags": [
-      "friends",
-      "season 1",
-      "jobs",
-      "food"
-    ],
-    "color": "#FF9800"
-  },
-  {
-    "id": "friends-559",
-    "question": "Who gets stuck in leather pants?",
-    "answer": "Ross",
-    "difficulty": "medium",
-    "type": "open",
-    "options": null,
-    "tags": [
-      "friends",
-      "season 1",
-      "food"
-    ],
-    "color": "#FF9800"
-  },
-  {
-    "id": "friends-560",
-    "question": "What was Joey's imaginary friend's name?",
-    "answer": "Maurice the Space Cowboy",
-    "difficulty": "medium",
-    "type": "open",
-    "options": null,
-    "tags": [
-      "friends",
-      "season 2",
-      "friendships"
-    ],
-    "color": "#FF9800"
-  },
-  {
-    "id": "friends-561",
-    "question": "What fruit is Ross allergic to?",
-    "answer": "Kiwi",
-    "difficulty": "medium",
-    "type": "multiple-choice",
-    "options": [
-      "Peach",
-      "Mango",
-      "Strawberry",
-      "Kiwi"
-    ],
-    "tags": [
-      "friends",
-      "season 2",
-      "friendships"
-    ],
-    "color": "#FF9800"
-  },
-  {
-    "id": "friends-562",
-    "question": "What did Rachel roll over the first time she and Ross had sex?",
-    "answer": "A juice box",
-    "difficulty": "medium",
-    "type": "multiple-choice",
-    "options": [
-      "A glass",
-      "A toy",
-      "A pillow",
-      "A juice box"
     ],
     "tags": [
       "friends",
@@ -8306,92 +6500,6 @@
       "season 2",
       "friendships",
       "pets"
-    ],
-    "color": "#FF9800"
-  },
-  {
-    "id": "friends-564",
-    "question": "What accent does Ross fake for students?",
-    "answer": "British",
-    "difficulty": "medium",
-    "type": "multiple-choice",
-    "options": [
-      "British",
-      "New York",
-      "Southern",
-      "Australian"
-    ],
-    "tags": [
-      "friends",
-      "season 2",
-      "friendships"
-    ],
-    "color": "#FF9800"
-  },
-  {
-    "id": "friends-565",
-    "question": "What song does Monica sing at karaoke?",
-    "answer": "I'm So Excited",
-    "difficulty": "medium",
-    "type": "multiple-choice",
-    "options": [
-      "I Will Survive",
-      "Material Girl",
-      "I'm So Excited",
-      "Dancing Queen"
-    ],
-    "tags": [
-      "friends",
-      "season 2",
-      "family",
-      "music"
-    ],
-    "color": "#FF9800"
-  },
-  {
-    "id": "friends-566",
-    "question": "How old was Chandler when he first touched a girl's breast?",
-    "answer": "19",
-    "difficulty": "medium",
-    "type": "open",
-    "options": null,
-    "tags": [
-      "friends",
-      "season 2",
-      "friendships"
-    ],
-    "color": "#FF9800"
-  },
-  {
-    "id": "friends-567",
-    "question": "What's the main character in Rachel's dirty book?",
-    "answer": "Zelda",
-    "difficulty": "medium",
-    "type": "open",
-    "options": null,
-    "tags": [
-      "friends",
-      "season 2",
-      "friendships"
-    ],
-    "color": "#FF9800"
-  },
-  {
-    "id": "friends-568",
-    "question": "What is Chandler's father's burlesque called?",
-    "answer": "Viva Las Gaygas",
-    "difficulty": "medium",
-    "type": "multiple-choice",
-    "options": [
-      "Las Vegas Nights",
-      "Viva Las Gaygas",
-      "The Gay Cabaret",
-      "Boys Will Be Boys"
-    ],
-    "tags": [
-      "friends",
-      "season 2",
-      "family"
     ],
     "color": "#FF9800"
   },
@@ -8434,58 +6542,6 @@
     "color": "#FF9800"
   },
   {
-    "id": "friends-571",
-    "question": "What store does Phoebe hate?",
-    "answer": "Pottery Barn",
-    "difficulty": "medium",
-    "type": "open",
-    "options": null,
-    "tags": [
-      "friends",
-      "season 2",
-      "friendships"
-    ],
-    "color": "#FF9800"
-  },
-  {
-    "id": "friends-572",
-    "question": "What name is on Chandler and Joey's TV Guide?",
-    "answer": "Miss Chanandler Bong",
-    "difficulty": "medium",
-    "type": "multiple-choice",
-    "options": [
-      "Miss Chanandler Bong",
-      "Mr. Chanandler Bing",
-      "Ms. Chandler Bing",
-      "Chanandler Bong"
-    ],
-    "tags": [
-      "friends",
-      "season 2",
-      "friendships"
-    ],
-    "color": "#FF9800"
-  },
-  {
-    "id": "friends-573",
-    "question": "What is Russ's job?",
-    "answer": "A dentist who looks like Ross",
-    "difficulty": "medium",
-    "type": "multiple-choice",
-    "options": [
-      "A doctor",
-      "A teacher",
-      "A lawyer",
-      "A dentist who looks like Ross"
-    ],
-    "tags": [
-      "friends",
-      "season 1",
-      "jobs"
-    ],
-    "color": "#FF9800"
-  },
-  {
     "id": "friends-574",
     "question": "When were Ross and Rachel 'on a break'?",
     "answer": "Season 3",
@@ -8499,36 +6555,8 @@
     ],
     "tags": [
       "friends",
-      "season 2",
-      "family"
-    ],
-    "color": "#FF9800"
-  },
-  {
-    "id": "friends-575",
-    "question": "Which pet appeared first?",
-    "answer": "Marcel",
-    "difficulty": "medium",
-    "type": "open",
-    "options": null,
-    "tags": [
-      "friends",
-      "season 1",
-      "pets"
-    ],
-    "color": "#FF9800"
-  },
-  {
-    "id": "friends-576",
-    "question": "What was Science Boy's superpower?",
-    "answer": "A superhuman thirst for knowledge",
-    "difficulty": "medium",
-    "type": "open",
-    "options": null,
-    "tags": [
-      "friends",
-      "season 2",
-      "friendships"
+      "family",
+      "season 3"
     ],
     "color": "#FF9800"
   },
@@ -8567,53 +6595,6 @@
       "friends",
       "season 5",
       "travel"
-    ],
-    "color": "#FF9800"
-  },
-  {
-    "id": "friends-579",
-    "question": "Which trip happens first: Vegas or London?",
-    "answer": "London",
-    "difficulty": "medium",
-    "type": "open",
-    "options": null,
-    "tags": [
-      "friends",
-      "season 5",
-      "travel"
-    ],
-    "color": "#FF9800"
-  },
-  {
-    "id": "friends-580",
-    "question": "What is Richard's daughter's name?",
-    "answer": "Michelle",
-    "difficulty": "medium",
-    "type": "multiple-choice",
-    "options": [
-      "Sarah",
-      "Jennifer",
-      "Michelle",
-      "Emily"
-    ],
-    "tags": [
-      "friends",
-      "season 2",
-      "family"
-    ],
-    "color": "#FF9800"
-  },
-  {
-    "id": "friends-581",
-    "question": "What book does Joey read instead of The Shining?",
-    "answer": "Little Women",
-    "difficulty": "medium",
-    "type": "open",
-    "options": null,
-    "tags": [
-      "friends",
-      "season 2",
-      "friendships"
     ],
     "color": "#FF9800"
   },
@@ -8671,25 +6652,6 @@
     "color": "#FF9800"
   },
   {
-    "id": "friends-585",
-    "question": "What color is Monica's apartment?",
-    "answer": "Purple",
-    "difficulty": "medium",
-    "type": "multiple-choice",
-    "options": [
-      "Green",
-      "Blue",
-      "Purple",
-      "Yellow"
-    ],
-    "tags": [
-      "friends",
-      "season 2",
-      "apartments"
-    ],
-    "color": "#FF9800"
-  },
-  {
     "id": "friends-586",
     "question": "Who is maid of honor at Monica's wedding?",
     "answer": "Rachel",
@@ -8724,25 +6686,6 @@
       "friends",
       "season 2",
       "family"
-    ],
-    "color": "#FF9800"
-  },
-  {
-    "id": "friends-588",
-    "question": "What did Monica get Chandler for Christmas in S6?",
-    "answer": "A water purifier",
-    "difficulty": "medium",
-    "type": "multiple-choice",
-    "options": [
-      "A sweater",
-      "A watch",
-      "A water purifier",
-      "A new TV"
-    ],
-    "tags": [
-      "friends",
-      "season 2",
-      "holidays"
     ],
     "color": "#FF9800"
   },
@@ -8801,22 +6744,6 @@
     "color": "#FF9800"
   },
   {
-    "id": "friends-592",
-    "question": "Which boyfriend is NOT in season 1?",
-    "answer": "Richard Burke",
-    "difficulty": "medium",
-    "type": "open",
-    "options": null,
-    "tags": [
-      "friends",
-      "season 3",
-      "relationships",
-      "family",
-      "friendships"
-    ],
-    "color": "#FF9800"
-  },
-  {
     "id": "friends-593",
     "question": "What does Phoebe want friends to call her after renaming?",
     "answer": "Valerie",
@@ -8846,25 +6773,6 @@
       "friends",
       "season 2",
       "friendships"
-    ],
-    "color": "#FF9800"
-  },
-  {
-    "id": "friends-595",
-    "question": "What word is NOT in Joey's wedding speech?",
-    "answer": "Holding",
-    "difficulty": "medium",
-    "type": "multiple-choice",
-    "options": [
-      "Receiving",
-      "Holding",
-      "Having",
-      "Giving"
-    ],
-    "tags": [
-      "friends",
-      "season 5",
-      "weddings"
     ],
     "color": "#FF9800"
   },
@@ -8974,20 +6882,6 @@
     "color": "#FF9800"
   },
   {
-    "id": "friends-603",
-    "question": "What does Joey name his Barcalounger?",
-    "answer": "Rosita",
-    "difficulty": "medium",
-    "type": "open",
-    "options": null,
-    "tags": [
-      "friends",
-      "season 2",
-      "friendships"
-    ],
-    "color": "#FF9800"
-  },
-  {
     "id": "friends-604",
     "question": "How many states does Joey claim in name-the-states?",
     "answer": "He claims all of them",
@@ -8996,8 +6890,8 @@
     "options": null,
     "tags": [
       "friends",
-      "season 2",
-      "friendships"
+      "friendships",
+      "season 9"
     ],
     "color": "#FF9800"
   },
@@ -9016,72 +6910,6 @@
     "color": "#FF9800"
   },
   {
-    "id": "friends-606",
-    "question": "What is the age gap between Monica and Richard?",
-    "answer": "21 years",
-    "difficulty": "hard",
-    "type": "open",
-    "options": null,
-    "tags": [
-      "friends",
-      "season 2",
-      "friendships"
-    ],
-    "color": "#F44336"
-  },
-  {
-    "id": "friends-607",
-    "question": "What fictional sorority did Phoebe pretend to belong to?",
-    "answer": "Thigh Mega Tampon",
-    "difficulty": "hard",
-    "type": "multiple-choice",
-    "options": [
-      "Thigh Mega Tampon",
-      "Delta Delta Delta",
-      "Sigma Sigma Sigma",
-      "Kappa Kappa Kappa"
-    ],
-    "tags": [
-      "friends",
-      "season 2",
-      "friendships"
-    ],
-    "color": "#F44336"
-  },
-  {
-    "id": "friends-608",
-    "question": "What language is Gunther fluent in?",
-    "answer": "Dutch",
-    "difficulty": "hard",
-    "type": "multiple-choice",
-    "options": [
-      "French",
-      "German",
-      "Dutch",
-      "Spanish"
-    ],
-    "tags": [
-      "friends",
-      "season 2",
-      "friendships"
-    ],
-    "color": "#F44336"
-  },
-  {
-    "id": "friends-609",
-    "question": "What is Rachel's grandmother's name?",
-    "answer": "Ida",
-    "difficulty": "hard",
-    "type": "open",
-    "options": null,
-    "tags": [
-      "friends",
-      "season 2",
-      "family"
-    ],
-    "color": "#F44336"
-  },
-  {
     "id": "friends-610",
     "question": "How much does Joey get for sperm donation?",
     "answer": "$700",
@@ -9093,20 +6921,6 @@
       "$1,000",
       "$100"
     ],
-    "tags": [
-      "friends",
-      "season 2",
-      "friendships"
-    ],
-    "color": "#F44336"
-  },
-  {
-    "id": "friends-611",
-    "question": "How old was Chandler when he started smoking?",
-    "answer": "9 years old",
-    "difficulty": "hard",
-    "type": "open",
-    "options": null,
     "tags": [
       "friends",
       "season 2",
@@ -9151,25 +6965,6 @@
       "friends",
       "season 2",
       "jobs"
-    ],
-    "color": "#F44336"
-  },
-  {
-    "id": "friends-614",
-    "question": "Why is Ross banned from Disneyland?",
-    "answer": "Hooked up with Carol on 'It's a Small World'",
-    "difficulty": "hard",
-    "type": "multiple-choice",
-    "options": [
-      "Fought someone",
-      "Hooked up with Carol on 'It's a Small World'",
-      "Broke a ride",
-      "Snuck in"
-    ],
-    "tags": [
-      "friends",
-      "season 2",
-      "friendships"
     ],
     "color": "#F44336"
   },
@@ -9295,21 +7090,6 @@
     "color": "#F44336"
   },
   {
-    "id": "friends-623",
-    "question": "Real name of the reincarnated-mother cat?",
-    "answer": "Julio",
-    "difficulty": "hard",
-    "type": "open",
-    "options": null,
-    "tags": [
-      "friends",
-      "season 2",
-      "family",
-      "pets"
-    ],
-    "color": "#F44336"
-  },
-  {
     "id": "friends-624",
     "question": "Which celebrity does Ross remove from his pass list?",
     "answer": "Isabella Rossellini",
@@ -9410,8 +7190,8 @@
     ],
     "tags": [
       "friends",
-      "season 2",
-      "friendships"
+      "friendships",
+      "season 10"
     ],
     "color": "#F44336"
   },
@@ -9435,25 +7215,6 @@
     "color": "#F44336"
   },
   {
-    "id": "friends-631",
-    "question": "Who lived with Chandler briefly?",
-    "answer": "Eddie Menuek",
-    "difficulty": "hard",
-    "type": "multiple-choice",
-    "options": [
-      "Kip",
-      "Eddie Menuek",
-      "Mr. Heckles",
-      "Eric Stoltz"
-    ],
-    "tags": [
-      "friends",
-      "season 2",
-      "friendships"
-    ],
-    "color": "#F44336"
-  },
-  {
     "id": "friends-632",
     "question": "Who punches Chandler?",
     "answer": "Kathy (or one of Joey's sisters)",
@@ -9462,27 +7223,8 @@
     "options": null,
     "tags": [
       "friends",
-      "season 2",
-      "family"
-    ],
-    "color": "#F44336"
-  },
-  {
-    "id": "friends-633",
-    "question": "Which encyclopedia volume does Joey buy?",
-    "answer": "V",
-    "difficulty": "hard",
-    "type": "multiple-choice",
-    "options": [
-      "V",
-      "M",
-      "Z",
-      "A"
-    ],
-    "tags": [
-      "friends",
-      "season 2",
-      "friendships"
+      "family",
+      "season 4"
     ],
     "color": "#F44336"
   },
@@ -9520,273 +7262,12 @@
     "color": "#F44336"
   },
   {
-    "id": "friends-638",
-    "question": "What restaurant does Monica work at most of the series?",
-    "answer": "Alessandro's",
-    "difficulty": "hard",
-    "type": "open",
-    "options": null,
-    "tags": [
-      "friends",
-      "season 2",
-      "jobs",
-      "food"
-    ],
-    "color": "#F44336"
-  },
-  {
-    "id": "friends-639",
-    "question": "What was Phoebe's green card husband's name?",
-    "answer": "Duncan Sullivan",
-    "difficulty": "hard",
-    "type": "multiple-choice",
-    "options": [
-      "Gary",
-      "Duncan Sullivan",
-      "Mike Hannigan",
-      "David"
-    ],
-    "tags": [
-      "friends",
-      "season 2",
-      "music"
-    ],
-    "color": "#F44336"
-  },
-  {
-    "id": "friends-640",
-    "question": "What's Joey's imaginary childhood friend?",
-    "answer": "Maurice the Space Cowboy",
-    "difficulty": "hard",
-    "type": "multiple-choice",
-    "options": [
-      "Mr. Whiskers",
-      "Maurice the Space Cowboy",
-      "Captain Jack",
-      "Sir Reginald"
-    ],
-    "tags": [
-      "friends",
-      "season 2",
-      "family",
-      "friendships"
-    ],
-    "color": "#F44336"
-  },
-  {
-    "id": "friends-641",
-    "question": "What did Rachel roll over?",
-    "answer": "A juice box",
-    "difficulty": "hard",
-    "type": "open",
-    "options": null,
-    "tags": [
-      "friends",
-      "season 2",
-      "friendships"
-    ],
-    "color": "#F44336"
-  },
-  {
-    "id": "friends-642",
-    "question": "What accent does Ross fake?",
-    "answer": "British",
-    "difficulty": "hard",
-    "type": "multiple-choice",
-    "options": [
-      "Australian",
-      "New York",
-      "British",
-      "Southern"
-    ],
-    "tags": [
-      "friends",
-      "season 2",
-      "friendships"
-    ],
-    "color": "#F44336"
-  },
-  {
-    "id": "friends-643",
-    "question": "What song after 'Delta Dawn'?",
-    "answer": "I'm So Excited",
-    "difficulty": "hard",
-    "type": "open",
-    "options": null,
-    "tags": [
-      "friends",
-      "season 2",
-      "family",
-      "music"
-    ],
-    "color": "#F44336"
-  },
-  {
-    "id": "friends-644",
-    "question": "How old was Chandler when he first touched a girl's breast?",
-    "answer": "19",
-    "difficulty": "hard",
-    "type": "open",
-    "options": null,
-    "tags": [
-      "friends",
-      "season 2",
-      "friendships"
-    ],
-    "color": "#F44336"
-  },
-  {
-    "id": "friends-645",
-    "question": "Main character in Rachel's dirty book?",
-    "answer": "Zelda",
-    "difficulty": "hard",
-    "type": "multiple-choice",
-    "options": [
-      "Isabella",
-      "Zelda",
-      "Alexandra",
-      "Victoria"
-    ],
-    "tags": [
-      "friends",
-      "season 2",
-      "friendships"
-    ],
-    "color": "#F44336"
-  },
-  {
-    "id": "friends-646",
-    "question": "Chandler's father's burlesque name?",
-    "answer": "Viva Las Gaygas",
-    "difficulty": "hard",
-    "type": "multiple-choice",
-    "options": [
-      "The Gay Cabaret",
-      "Viva Las Gaygas",
-      "Las Vegas Nights",
-      "Boys Will Be Boys"
-    ],
-    "tags": [
-      "friends",
-      "season 2",
-      "family"
-    ],
-    "color": "#F44336"
-  },
-  {
-    "id": "friends-647",
-    "question": "What name is on the TV Guide?",
-    "answer": "Miss Chanandler Bong",
-    "difficulty": "hard",
-    "type": "multiple-choice",
-    "options": [
-      "Mr. Chanandler Bing",
-      "Miss Chanandler Bong",
-      "Chanandler Bong",
-      "Ms. Chandler Bing"
-    ],
-    "tags": [
-      "friends",
-      "season 2",
-      "friendships"
-    ],
-    "color": "#F44336"
-  },
-  {
-    "id": "friends-648",
-    "question": "What is Russ's job?",
-    "answer": "A dentist who looks like Ross",
-    "difficulty": "hard",
-    "type": "multiple-choice",
-    "options": [
-      "A doctor",
-      "A teacher",
-      "A lawyer",
-      "A dentist who looks like Ross"
-    ],
-    "tags": [
-      "friends",
-      "season 1",
-      "jobs"
-    ],
-    "color": "#F44336"
-  },
-  {
-    "id": "friends-649",
-    "question": "What was Ross and Chandler's college band?",
-    "answer": "Way, No Way",
-    "difficulty": "hard",
-    "type": "multiple-choice",
-    "options": [
-      "Way, No Way",
-      "The Geller Squad",
-      "Paleo Rock",
-      "The Bing Brothers"
-    ],
-    "tags": [
-      "friends",
-      "season 2",
-      "music",
-      "education"
-    ],
-    "color": "#F44336"
-  },
-  {
-    "id": "friends-650",
-    "question": "Which Monica boyfriend is NOT in season 1?",
-    "answer": "Richard Burke",
-    "difficulty": "hard",
-    "type": "open",
-    "options": null,
-    "tags": [
-      "friends",
-      "season 3",
-      "relationships",
-      "family",
-      "friendships"
-    ],
-    "color": "#F44336"
-  },
-  {
-    "id": "friends-651",
-    "question": "What does Phoebe want friends to call her after renaming?",
-    "answer": "Valerie",
-    "difficulty": "hard",
-    "type": "open",
-    "options": null,
-    "tags": [
-      "friends",
-      "season 2",
-      "friendships"
-    ],
-    "color": "#F44336"
-  },
-  {
     "id": "friends-652",
     "question": "What word is NOT in Joey's speech?",
     "answer": "Holding",
     "difficulty": "hard",
     "type": "open",
     "options": null,
-    "tags": [
-      "friends",
-      "season 2",
-      "friendships"
-    ],
-    "color": "#F44336"
-  },
-  {
-    "id": "friends-653",
-    "question": "What's Phoebe's delivery doctor obsessed with?",
-    "answer": "Fonzie",
-    "difficulty": "hard",
-    "type": "multiple-choice",
-    "options": [
-      "The Fonz",
-      "Fonzie",
-      "Juggie",
-      "Archie"
-    ],
     "tags": [
       "friends",
       "season 2",
@@ -9822,41 +7303,8 @@
     "options": null,
     "tags": [
       "friends",
-      "season 2",
-      "romance"
-    ],
-    "color": "#F44336"
-  },
-  {
-    "id": "friends-656",
-    "question": "What does Ross get stuck in?",
-    "answer": "Leather pants",
-    "difficulty": "hard",
-    "type": "multiple-choice",
-    "options": [
-      "An ATM vestibule",
-      "Leather pants",
-      "A tanning booth",
-      "A closet"
-    ],
-    "tags": [
-      "friends",
-      "season 1",
-      "food"
-    ],
-    "color": "#F44336"
-  },
-  {
-    "id": "friends-657",
-    "question": "What does Joey do when bored?",
-    "answer": "Eat and watch Baywatch",
-    "difficulty": "hard",
-    "type": "open",
-    "options": null,
-    "tags": [
-      "friends",
-      "season 1",
-      "food"
+      "romance",
+      "season 3"
     ],
     "color": "#F44336"
   },
@@ -9871,20 +7319,6 @@
       "friends",
       "season 2",
       "apartments"
-    ],
-    "color": "#F44336"
-  },
-  {
-    "id": "friends-660",
-    "question": "What does Ross do when embarrassed?",
-    "answer": "Say 'Hi'",
-    "difficulty": "hard",
-    "type": "open",
-    "options": null,
-    "tags": [
-      "friends",
-      "season 2",
-      "friendships"
     ],
     "color": "#F44336"
   },
@@ -9942,25 +7376,6 @@
       "friends",
       "season 2",
       "romance"
-    ],
-    "color": "#F44336"
-  },
-  {
-    "id": "friends-664",
-    "question": "What does Monica do when angry?",
-    "answer": "Get competitive",
-    "difficulty": "hard",
-    "type": "multiple-choice",
-    "options": [
-      "Yell",
-      "All of the above",
-      "Get competitive",
-      "Clean"
-    ],
-    "tags": [
-      "friends",
-      "season 2",
-      "pets"
     ],
     "color": "#F44336"
   },
@@ -10045,8 +7460,8 @@
     ],
     "tags": [
       "friends",
-      "season 2",
-      "family"
+      "family",
+      "season 8"
     ],
     "color": "#F44336"
   },
@@ -10078,22 +7493,8 @@
     "options": null,
     "tags": [
       "friends",
-      "season 2",
-      "family"
-    ],
-    "color": "#F44336"
-  },
-  {
-    "id": "friends-672",
-    "question": "What does Monica do when competitive?",
-    "answer": "Gets really intense",
-    "difficulty": "hard",
-    "type": "open",
-    "options": null,
-    "tags": [
-      "friends",
-      "season 2",
-      "pets"
+      "family",
+      "season 9"
     ],
     "color": "#F44336"
   },
@@ -10113,20 +7514,6 @@
       "friends",
       "season 2",
       "friendships"
-    ],
-    "color": "#F44336"
-  },
-  {
-    "id": "friends-674",
-    "question": "What does Ross do when jealous?",
-    "answer": "Get possessive and petty",
-    "difficulty": "hard",
-    "type": "open",
-    "options": null,
-    "tags": [
-      "friends",
-      "season 2",
-      "pets"
     ],
     "color": "#F44336"
   },
@@ -10343,25 +7730,6 @@
     "color": "#F44336"
   },
   {
-    "id": "friends-688",
-    "question": "What does Joey do when hungry?",
-    "answer": "Eat everything in sight",
-    "difficulty": "hard",
-    "type": "multiple-choice",
-    "options": [
-      "Eat everything in sight",
-      "Order takeout",
-      "Complain",
-      "Cook"
-    ],
-    "tags": [
-      "friends",
-      "season 1",
-      "food"
-    ],
-    "color": "#F44336"
-  },
-  {
     "id": "friends-689",
     "question": "What does Phoebe do when broke?",
     "answer": "Busk on the street",
@@ -10373,20 +7741,6 @@
       "Get a job",
       "Busk on the street"
     ],
-    "tags": [
-      "friends",
-      "season 2",
-      "friendships"
-    ],
-    "color": "#F44336"
-  },
-  {
-    "id": "friends-690",
-    "question": "What does Ross do when he loses something?",
-    "answer": "Freak out and search",
-    "difficulty": "hard",
-    "type": "open",
-    "options": null,
     "tags": [
       "friends",
       "season 2",
@@ -10414,25 +7768,6 @@
     "color": "#F44336"
   },
   {
-    "id": "friends-692",
-    "question": "What does Monica do when bored?",
-    "answer": "Clean",
-    "difficulty": "hard",
-    "type": "multiple-choice",
-    "options": [
-      "Clean",
-      "All of the above",
-      "Call Chandler",
-      "Cook"
-    ],
-    "tags": [
-      "friends",
-      "season 2",
-      "friendships"
-    ],
-    "color": "#F44336"
-  },
-  {
     "id": "friends-693",
     "question": "What does Chandler do when bored?",
     "answer": "Watch TV with Joey",
@@ -10443,20 +7778,6 @@
       "friends",
       "season 2",
       "friendships"
-    ],
-    "color": "#F44336"
-  },
-  {
-    "id": "friends-694",
-    "question": "What does Joey do when alone?",
-    "answer": "Eat",
-    "difficulty": "hard",
-    "type": "open",
-    "options": null,
-    "tags": [
-      "friends",
-      "season 1",
-      "food"
     ],
     "color": "#F44336"
   },
@@ -10475,20 +7796,6 @@
     "color": "#F44336"
   },
   {
-    "id": "friends-696",
-    "question": "What does Ross do when alone?",
-    "answer": "Read",
-    "difficulty": "hard",
-    "type": "open",
-    "options": null,
-    "tags": [
-      "friends",
-      "season 2",
-      "friendships"
-    ],
-    "color": "#F44336"
-  },
-  {
     "id": "friends-697",
     "question": "What does Rachel do when alone?",
     "answer": "Shop",
@@ -10500,20 +7807,6 @@
       "Shop",
       "All of the above"
     ],
-    "tags": [
-      "friends",
-      "season 2",
-      "friendships"
-    ],
-    "color": "#F44336"
-  },
-  {
-    "id": "friends-698",
-    "question": "What does Monica do when alone?",
-    "answer": "Clean",
-    "difficulty": "hard",
-    "type": "open",
-    "options": null,
     "tags": [
       "friends",
       "season 2",
@@ -10560,20 +7853,6 @@
     "color": "#F44336"
   },
   {
-    "id": "friends-701",
-    "question": "What does Ross do when he sees Marcel again?",
-    "answer": "Get emotional",
-    "difficulty": "hard",
-    "type": "open",
-    "options": null,
-    "tags": [
-      "friends",
-      "season 1",
-      "pets"
-    ],
-    "color": "#F44336"
-  },
-  {
     "id": "friends-702",
     "question": "What's unusual about the Friends' accents?",
     "answer": "They're supposed to be New Yorkers but don't sound like it",
@@ -10612,20 +7891,6 @@
     "color": "#F44336"
   },
   {
-    "id": "friends-708",
-    "question": "Whose surname is spelled differently?",
-    "answer": "Various (e.g., Buffay/Buttay)",
-    "difficulty": "hard",
-    "type": "open",
-    "options": null,
-    "tags": [
-      "friends",
-      "season 2",
-      "apartments"
-    ],
-    "color": "#F44336"
-  },
-  {
     "id": "friends-709",
     "question": "Which sister does Chandler hook up with?",
     "answer": "Mary Angela",
@@ -10655,72 +7920,6 @@
       "friends",
       "season 2",
       "friendships"
-    ],
-    "color": "#F44336"
-  },
-  {
-    "id": "friends-711",
-    "question": "What does Rachel's claimed fave movie?",
-    "answer": "Dangerous Liaisons",
-    "difficulty": "hard",
-    "type": "multiple-choice",
-    "options": [
-      "The Notebook",
-      "Gone with the Wind",
-      "Dangerous Liaisons",
-      "Titanic"
-    ],
-    "tags": [
-      "friends",
-      "season 2",
-      "family"
-    ],
-    "color": "#F44336"
-  },
-  {
-    "id": "friends-712",
-    "question": "What's Rachel's actual fave?",
-    "answer": "Weekend at Bernie's",
-    "difficulty": "hard",
-    "type": "multiple-choice",
-    "options": [
-      "Weekend at Bernie's",
-      "The Bodyguard",
-      "Sleepless in Seattle",
-      "Pretty Woman"
-    ],
-    "tags": [
-      "friends",
-      "season 2",
-      "friendships"
-    ],
-    "color": "#F44336"
-  },
-  {
-    "id": "friends-713",
-    "question": "What do Chandler and Rachel eat off the floor?",
-    "answer": "A cheesecake",
-    "difficulty": "hard",
-    "type": "open",
-    "options": null,
-    "tags": [
-      "friends",
-      "season 1",
-      "food"
-    ],
-    "color": "#F44336"
-  },
-  {
-    "id": "friends-714",
-    "question": "What side dish does Chandler make?",
-    "answer": "Something burned (meat tray)",
-    "difficulty": "hard",
-    "type": "open",
-    "options": null,
-    "tags": [
-      "friends",
-      "season 1",
-      "food"
     ],
     "color": "#F44336"
   },
@@ -10847,8 +8046,8 @@
     "options": null,
     "tags": [
       "friends",
-      "season 2",
-      "friendships"
+      "friendships",
+      "season 7"
     ],
     "color": "#F44336"
   },
@@ -10859,53 +8058,6 @@
     "difficulty": "hard",
     "type": "open",
     "options": null,
-    "tags": [
-      "friends",
-      "season 2",
-      "friendships"
-    ],
-    "color": "#F44336"
-  },
-  {
-    "id": "friends-725",
-    "question": "What does Monica do when she's a guest?",
-    "answer": "Clean and reorganize everything",
-    "difficulty": "hard",
-    "type": "open",
-    "options": null,
-    "tags": [
-      "friends",
-      "season 2",
-      "friendships"
-    ],
-    "color": "#F44336"
-  },
-  {
-    "id": "friends-726",
-    "question": "What does Joey do when he gets a bad review?",
-    "answer": "Get upset then move on",
-    "difficulty": "hard",
-    "type": "open",
-    "options": null,
-    "tags": [
-      "friends",
-      "season 2",
-      "friendships"
-    ],
-    "color": "#F44336"
-  },
-  {
-    "id": "friends-727",
-    "question": "What does Chandler do when happy?",
-    "answer": "Make jokes",
-    "difficulty": "hard",
-    "type": "multiple-choice",
-    "options": [
-      "Celebrate",
-      "Make jokes",
-      "All of the above",
-      "Smile"
-    ],
     "tags": [
       "friends",
       "season 2",
@@ -10937,9 +8089,9 @@
     "options": null,
     "tags": [
       "friends",
-      "season 1",
       "jobs",
-      "friendships"
+      "friendships",
+      "season 9"
     ],
     "color": "#FF9800"
   },
@@ -10997,9 +8149,9 @@
     "options": null,
     "tags": [
       "friends",
-      "season 1",
       "jobs",
-      "travel"
+      "travel",
+      "season 10"
     ],
     "color": "#4CAF50"
   },
@@ -11105,20 +8257,6 @@
     "color": "#FF9800"
   },
   {
-    "id": "friends-741",
-    "question": "Which actress plays Nora Bing, Chandler's novelist mother, in season 1?",
-    "answer": "Morgan Fairchild",
-    "difficulty": "medium",
-    "type": "open",
-    "options": null,
-    "tags": [
-      "friends",
-      "season 1",
-      "family"
-    ],
-    "color": "#FF9800"
-  },
-  {
     "id": "friends-742",
     "question": "Which SNL alumnus plays Steve, the stoned restaurateur Monica cooks for?",
     "answer": "Jon Lovitz",
@@ -11156,8 +8294,8 @@
     "options": null,
     "tags": [
       "friends",
-      "season 1",
-      "romance"
+      "romance",
+      "season 10"
     ],
     "color": "#FF9800"
   },
@@ -11213,8 +8351,8 @@
     "options": null,
     "tags": [
       "friends",
-      "season 1",
-      "jobs"
+      "jobs",
+      "season 9"
     ],
     "color": "#FF9800"
   },
@@ -11287,22 +8425,6 @@
       "season 3",
       "apartments",
       "friendships"
-    ],
-    "color": "#4CAF50"
-  },
-  {
-    "id": "friends-754",
-    "question": "What is the name of the cup Monica and Ross played football for in season 3?",
-    "answer": "The Geller Cup",
-    "difficulty": "easy",
-    "type": "open",
-    "options": null,
-    "tags": [
-      "friends",
-      "season 3",
-      "sports",
-      "family",
-      "holidays"
     ],
     "color": "#4CAF50"
   },
@@ -11411,20 +8533,6 @@
     "color": "#FF9800"
   },
   {
-    "id": "friends-762",
-    "question": "Who is the first person born in season 3 among Phoebe's surrogate triplets?",
-    "answer": "Frank Jr. Jr.",
-    "difficulty": "medium",
-    "type": "open",
-    "options": null,
-    "tags": [
-      "friends",
-      "season 3",
-      "family"
-    ],
-    "color": "#FF9800"
-  },
-  {
     "id": "friends-763",
     "question": "What does Monica do in huge quantities to get over Richard in season 3?",
     "answer": "Make jam",
@@ -11453,20 +8561,6 @@
       "catchphrases"
     ],
     "color": "#FF9800"
-  },
-  {
-    "id": "friends-765",
-    "question": "What does Phoebe find in her soda can in season 3 (revisited)?",
-    "answer": "A thumb",
-    "difficulty": "easy",
-    "type": "open",
-    "options": null,
-    "tags": [
-      "friends",
-      "season 3",
-      "food"
-    ],
-    "color": "#4CAF50"
   },
   {
     "id": "friends-766",
@@ -11506,8 +8600,7 @@
     "tags": [
       "friends",
       "season 3",
-      "holidays",
-      "food"
+      "holidays"
     ],
     "color": "#FF9800"
   },
@@ -11613,21 +8706,6 @@
     "color": "#FF9800"
   },
   {
-    "id": "friends-776",
-    "question": "What does Rachel claim is her favorite movie (but is actually Weekend at Bernie's)?",
-    "answer": "Dangerous Liaisons",
-    "difficulty": "medium",
-    "type": "open",
-    "options": null,
-    "tags": [
-      "friends",
-      "season 3",
-      "friendships",
-      "catchphrases"
-    ],
-    "color": "#FF9800"
-  },
-  {
     "id": "friends-777",
     "question": "What does Joey say he can't do without after watching a hypnosis tape?",
     "answer": "Eat a whole jar of olives",
@@ -11651,9 +8729,9 @@
     "options": null,
     "tags": [
       "friends",
-      "season 3",
       "jobs",
-      "friendships"
+      "friendships",
+      "season 9"
     ],
     "color": "#FF9800"
   },
@@ -11760,21 +8838,6 @@
     "color": "#4CAF50"
   },
   {
-    "id": "friends-786",
-    "question": "What nationality is the woman Joey and Chandler try to seduce during the football game?",
-    "answer": "Dutch",
-    "difficulty": "medium",
-    "type": "open",
-    "options": null,
-    "tags": [
-      "friends",
-      "season 3",
-      "holidays",
-      "romance"
-    ],
-    "color": "#FF9800"
-  },
-  {
     "id": "friends-787",
     "question": "What does Phoebe's foreign diplomat kiss her?",
     "answer": "Yes",
@@ -11799,21 +8862,6 @@
       "friends",
       "season 3",
       "friendships"
-    ],
-    "color": "#FF9800"
-  },
-  {
-    "id": "friends-789",
-    "question": "Who does Rachel's colleague Ross get jealous of?",
-    "answer": "Mark",
-    "difficulty": "medium",
-    "type": "open",
-    "options": null,
-    "tags": [
-      "friends",
-      "season 3",
-      "relationships",
-      "jobs"
     ],
     "color": "#FF9800"
   },
@@ -11931,20 +8979,6 @@
       "season 3",
       "romance",
       "travel"
-    ],
-    "color": "#FF9800"
-  },
-  {
-    "id": "friends-798",
-    "question": "What does Rachel do to Ross when they're on a break?",
-    "answer": "Sleep with Chloe the copy girl",
-    "difficulty": "medium",
-    "type": "open",
-    "options": null,
-    "tags": [
-      "friends",
-      "season 3",
-      "relationships"
     ],
     "color": "#FF9800"
   },
@@ -12089,8 +9123,7 @@
     "tags": [
       "friends",
       "season 3",
-      "relationships",
-      "sports"
+      "relationships"
     ],
     "color": "#FF9800"
   },
@@ -12233,9 +9266,9 @@
     "options": null,
     "tags": [
       "friends",
-      "season 3",
       "food",
-      "relationships"
+      "relationships",
+      "season 6"
     ],
     "color": "#FF9800"
   },
@@ -12306,8 +9339,8 @@
     "options": null,
     "tags": [
       "friends",
-      "season 5",
-      "romance"
+      "romance",
+      "season 4"
     ],
     "color": "#FF9800"
   },
@@ -12463,8 +9496,8 @@
     "options": null,
     "tags": [
       "friends",
-      "season 3",
-      "family"
+      "family",
+      "season 2"
     ],
     "color": "#FF9800"
   },
@@ -12718,20 +9751,6 @@
     "color": "#FF9800"
   },
   {
-    "id": "friends-852",
-    "question": "What does Joey accidentally say during his audition that gets him the part?",
-    "answer": "His real emotion",
-    "difficulty": "hard",
-    "type": "open",
-    "options": null,
-    "tags": [
-      "friends",
-      "season 3",
-      "jobs"
-    ],
-    "color": "#F44336"
-  },
-  {
     "id": "friends-853",
     "question": "Who tells Monica, Rachel, and Phoebe that there will be a bachelor party in season 4?",
     "answer": "Joey",
@@ -12754,8 +9773,7 @@
     "options": null,
     "tags": [
       "friends",
-      "season 4",
-      "food"
+      "season 4"
     ],
     "color": "#FF9800"
   },
@@ -12796,8 +9814,7 @@
     "options": null,
     "tags": [
       "friends",
-      "season 4",
-      "pets"
+      "season 4"
     ],
     "color": "#F44336"
   },
@@ -12839,8 +9856,8 @@
     "options": null,
     "tags": [
       "friends",
-      "season 4",
-      "friendships"
+      "friendships",
+      "season 9"
     ],
     "color": "#FF9800"
   },
@@ -12856,20 +9873,6 @@
       "season 4",
       "travel",
       "friendships"
-    ],
-    "color": "#FF9800"
-  },
-  {
-    "id": "friends-862",
-    "question": "What instrument did Ross play that had Phoebe in awe of his musical talent?",
-    "answer": "Keyboard",
-    "difficulty": "medium",
-    "type": "open",
-    "options": null,
-    "tags": [
-      "friends",
-      "season 4",
-      "music"
     ],
     "color": "#FF9800"
   },
@@ -13118,20 +10121,6 @@
     "color": "#FF9800"
   },
   {
-    "id": "friends-880",
-    "question": "What is Gandalf's real name?",
-    "answer": "Mike",
-    "difficulty": "medium",
-    "type": "open",
-    "options": null,
-    "tags": [
-      "friends",
-      "season 4",
-      "travel"
-    ],
-    "color": "#FF9800"
-  },
-  {
     "id": "friends-881",
     "question": "Last time Gandalf came, where did they end up?",
     "answer": "Nova Scotia",
@@ -13230,21 +10219,6 @@
       "pets"
     ],
     "color": "#4CAF50"
-  },
-  {
-    "id": "friends-888",
-    "question": "What book does Joey give Kathy for her birthday that Chandler picked out?",
-    "answer": "Little Women",
-    "difficulty": "medium",
-    "type": "open",
-    "options": null,
-    "tags": [
-      "friends",
-      "season 4",
-      "romance",
-      "friendships"
-    ],
-    "color": "#FF9800"
   },
   {
     "id": "friends-889",
@@ -13513,8 +10487,8 @@
     "options": null,
     "tags": [
       "friends",
-      "season 4",
-      "jobs"
+      "jobs",
+      "season 9"
     ],
     "color": "#FF9800"
   },
@@ -13749,21 +10723,6 @@
     "color": "#FF9800"
   },
   {
-    "id": "friends-924",
-    "question": "What does Ross do when he finds out Rachel is pregnant?",
-    "answer": "Pass out",
-    "difficulty": "hard",
-    "type": "open",
-    "options": null,
-    "tags": [
-      "friends",
-      "season 4",
-      "family",
-      "romance"
-    ],
-    "color": "#F44336"
-  },
-  {
     "id": "friends-925",
     "question": "What does Phoebe do when Rachel tells her she's pregnant?",
     "answer": "Offer to help",
@@ -13828,9 +10787,9 @@
     "options": null,
     "tags": [
       "friends",
-      "season 4",
       "family",
-      "romance"
+      "romance",
+      "season 8"
     ],
     "color": "#FF9800"
   },
@@ -13931,8 +10890,8 @@
     "options": null,
     "tags": [
       "friends",
-      "season 4",
-      "family"
+      "family",
+      "season 9"
     ],
     "color": "#FF9800"
   },
@@ -13945,8 +10904,8 @@
     "options": null,
     "tags": [
       "friends",
-      "season 4",
-      "family"
+      "family",
+      "season 9"
     ],
     "color": "#FF9800"
   },
@@ -13959,8 +10918,8 @@
     "options": null,
     "tags": [
       "friends",
-      "season 4",
-      "family"
+      "family",
+      "season 9"
     ],
     "color": "#FF9800"
   },
@@ -13973,8 +10932,8 @@
     "options": null,
     "tags": [
       "friends",
-      "season 4",
-      "family"
+      "family",
+      "season 9"
     ],
     "color": "#FF9800"
   },
@@ -13987,9 +10946,9 @@
     "options": null,
     "tags": [
       "friends",
-      "season 4",
       "family",
-      "romance"
+      "romance",
+      "season 9"
     ],
     "color": "#FF9800"
   },
@@ -14016,9 +10975,9 @@
     "options": null,
     "tags": [
       "friends",
-      "season 4",
       "family",
-      "romance"
+      "romance",
+      "season 9"
     ],
     "color": "#FF9800"
   },
@@ -14035,78 +10994,6 @@
       "family"
     ],
     "color": "#FF9800"
-  },
-  {
-    "id": "friends-944",
-    "question": "What does Joey do when he finds out about the pregnancy?",
-    "answer": "Be confused",
-    "difficulty": "medium",
-    "type": "open",
-    "options": null,
-    "tags": [
-      "friends",
-      "season 4",
-      "family"
-    ],
-    "color": "#FF9800"
-  },
-  {
-    "id": "friends-945",
-    "question": "What does Chandler do when he finds out about the pregnancy?",
-    "answer": "Be sarcastic",
-    "difficulty": "medium",
-    "type": "open",
-    "options": null,
-    "tags": [
-      "friends",
-      "season 4",
-      "family"
-    ],
-    "color": "#FF9800"
-  },
-  {
-    "id": "friends-946",
-    "question": "What does Monica do when she finds out about the pregnancy?",
-    "answer": "Be excited",
-    "difficulty": "medium",
-    "type": "open",
-    "options": null,
-    "tags": [
-      "friends",
-      "season 4",
-      "family"
-    ],
-    "color": "#FF9800"
-  },
-  {
-    "id": "friends-947",
-    "question": "What does Ross do when he finds out about the pregnancy?",
-    "answer": "Be shocked",
-    "difficulty": "easy",
-    "type": "open",
-    "options": null,
-    "tags": [
-      "friends",
-      "season 4",
-      "family",
-      "romance"
-    ],
-    "color": "#4CAF50"
-  },
-  {
-    "id": "friends-948",
-    "question": "What does Rachel do when she finds out she's pregnant?",
-    "answer": "Be scared",
-    "difficulty": "easy",
-    "type": "open",
-    "options": null,
-    "tags": [
-      "friends",
-      "season 4",
-      "family",
-      "romance"
-    ],
-    "color": "#4CAF50"
   },
   {
     "id": "friends-949",
@@ -14136,20 +11023,6 @@
       "romance"
     ],
     "color": "#F44336"
-  },
-  {
-    "id": "friends-951",
-    "question": "Who was the first born of Phoebe's surrogate triplets?",
-    "answer": "Frank Jr. Jr.",
-    "difficulty": "medium",
-    "type": "open",
-    "options": null,
-    "tags": [
-      "friends",
-      "season 5",
-      "family"
-    ],
-    "color": "#FF9800"
   },
   {
     "id": "friends-952",
@@ -14311,35 +11184,6 @@
     "color": "#FF9800"
   },
   {
-    "id": "friends-963",
-    "question": "What city were the friends planning to go to until Phoebe's water broke?",
-    "answer": "Atlantic City",
-    "difficulty": "medium",
-    "type": "open",
-    "options": null,
-    "tags": [
-      "friends",
-      "season 5",
-      "travel"
-    ],
-    "color": "#FF9800"
-  },
-  {
-    "id": "friends-964",
-    "question": "What's the Yeti's real name in season 5?",
-    "answer": "Danny",
-    "difficulty": "medium",
-    "type": "open",
-    "options": null,
-    "tags": [
-      "friends",
-      "season 5",
-      "romance",
-      "apartments"
-    ],
-    "color": "#FF9800"
-  },
-  {
     "id": "friends-965",
     "question": "Who helps Joey break up with Katie by kicking her?",
     "answer": "Rachel",
@@ -14363,8 +11207,8 @@
     "options": null,
     "tags": [
       "friends",
-      "season 5",
-      "romance"
+      "romance",
+      "season 4"
     ],
     "color": "#FF9800"
   },
@@ -14468,20 +11312,6 @@
     "color": "#FF9800"
   },
   {
-    "id": "friends-974",
-    "question": "Phoebe's doctor is obsessed with what Happy Days character?",
-    "answer": "Fonzie",
-    "difficulty": "hard",
-    "type": "open",
-    "options": null,
-    "tags": [
-      "friends",
-      "season 5",
-      "family"
-    ],
-    "color": "#F44336"
-  },
-  {
     "id": "friends-975",
     "question": "Which two characters get married at a Las Vegas chapel in season 5?",
     "answer": "Ross and Rachel",
@@ -14527,34 +11357,6 @@
     "color": "#FF9800"
   },
   {
-    "id": "friends-978",
-    "question": "What famous character did Phoebe's delivery doctor love?",
-    "answer": "Fonzie",
-    "difficulty": "hard",
-    "type": "open",
-    "options": null,
-    "tags": [
-      "friends",
-      "season 5",
-      "family"
-    ],
-    "color": "#F44336"
-  },
-  {
-    "id": "friends-979",
-    "question": "Where does the group plan a trip to because they feel bad Phoebe couldn't go to London?",
-    "answer": "Atlantic City",
-    "difficulty": "medium",
-    "type": "open",
-    "options": null,
-    "tags": [
-      "friends",
-      "season 5",
-      "travel"
-    ],
-    "color": "#FF9800"
-  },
-  {
     "id": "friends-980",
     "question": "What does Chandler give Monica for Valentine's Day in season 5?",
     "answer": "A mix tape (actually from Janice)",
@@ -14593,25 +11395,10 @@
     "options": null,
     "tags": [
       "friends",
-      "season 5",
-      "romance"
+      "romance",
+      "season 4"
     ],
     "color": "#FF9800"
-  },
-  {
-    "id": "friends-983",
-    "question": "What does Monica buy Chandler for Christmas in season 5?",
-    "answer": "A water purifier",
-    "difficulty": "hard",
-    "type": "open",
-    "options": null,
-    "tags": [
-      "friends",
-      "season 5",
-      "holidays",
-      "relationships"
-    ],
-    "color": "#F44336"
   },
   {
     "id": "friends-984",
@@ -14627,50 +11414,6 @@
       "holidays"
     ],
     "color": "#F44336"
-  },
-  {
-    "id": "friends-985",
-    "question": "What does Ross dress up as to teach Ben about Hanukkah in season 5?",
-    "answer": "The Holiday Armadillo",
-    "difficulty": "easy",
-    "type": "open",
-    "options": null,
-    "tags": [
-      "friends",
-      "season 5",
-      "holidays",
-      "family"
-    ],
-    "color": "#4CAF50"
-  },
-  {
-    "id": "friends-986",
-    "question": "What does Monica inherit when her Aunt Sylvia dies?",
-    "answer": "A dollhouse",
-    "difficulty": "hard",
-    "type": "open",
-    "options": null,
-    "tags": [
-      "friends",
-      "season 5",
-      "family"
-    ],
-    "color": "#F44336"
-  },
-  {
-    "id": "friends-987",
-    "question": "What does Rachel's English trifle accidentally contain?",
-    "answer": "A layer of beef",
-    "difficulty": "medium",
-    "type": "open",
-    "options": null,
-    "tags": [
-      "friends",
-      "season 5",
-      "food",
-      "holidays"
-    ],
-    "color": "#FF9800"
   },
   {
     "id": "friends-988",
@@ -14715,34 +11458,6 @@
       "friendships"
     ],
     "color": "#4CAF50"
-  },
-  {
-    "id": "friends-991",
-    "question": "What does Rachel claim is her favorite movie?",
-    "answer": "Dangerous Liaisons",
-    "difficulty": "medium",
-    "type": "open",
-    "options": null,
-    "tags": [
-      "friends",
-      "season 5",
-      "friendships"
-    ],
-    "color": "#FF9800"
-  },
-  {
-    "id": "friends-992",
-    "question": "What is Rachel's actual favorite movie?",
-    "answer": "Weekend at Bernie's",
-    "difficulty": "medium",
-    "type": "open",
-    "options": null,
-    "tags": [
-      "friends",
-      "season 5",
-      "friendships"
-    ],
-    "color": "#FF9800"
   },
   {
     "id": "friends-993",
@@ -14815,21 +11530,6 @@
     "color": "#F44336"
   },
   {
-    "id": "friends-998",
-    "question": "Why does Chandler hate Thanksgiving?",
-    "answer": "His parents divorced on Thanksgiving",
-    "difficulty": "medium",
-    "type": "open",
-    "options": null,
-    "tags": [
-      "friends",
-      "season 5",
-      "holidays",
-      "family"
-    ],
-    "color": "#FF9800"
-  },
-  {
     "id": "friends-999",
     "question": "What year is Chandler's worst Thanksgiving?",
     "answer": "1978 (when he was 9)",
@@ -14890,20 +11590,6 @@
     "id": "friends-1003",
     "question": "What does Chandler find when he gets home in season 5?",
     "answer": "A cheesecake that wasn't meant for him",
-    "difficulty": "medium",
-    "type": "open",
-    "options": null,
-    "tags": [
-      "friends",
-      "season 5",
-      "food"
-    ],
-    "color": "#FF9800"
-  },
-  {
-    "id": "friends-1004",
-    "question": "What does Joey do when he finds out about the cheesecake?",
-    "answer": "Eat it all",
     "difficulty": "medium",
     "type": "open",
     "options": null,
@@ -15013,20 +11699,6 @@
     "color": "#F44336"
   },
   {
-    "id": "friends-1012",
-    "question": "What does Rachel do when she finds out the cheesecake was for Mrs. Braverman?",
-    "answer": "Eat some anyway",
-    "difficulty": "hard",
-    "type": "open",
-    "options": null,
-    "tags": [
-      "friends",
-      "season 5",
-      "food"
-    ],
-    "color": "#F44336"
-  },
-  {
     "id": "friends-1013",
     "question": "What does Monica do when she finds out the cheesecake was for Mrs. Braverman?",
     "answer": "Be more angry",
@@ -15063,8 +11735,7 @@
     "options": null,
     "tags": [
       "friends",
-      "season 5",
-      "food"
+      "season 5"
     ],
     "color": "#F44336"
   },
@@ -15077,8 +11748,7 @@
     "options": null,
     "tags": [
       "friends",
-      "season 5",
-      "food"
+      "season 5"
     ],
     "color": "#F44336"
   },
@@ -15091,8 +11761,7 @@
     "options": null,
     "tags": [
       "friends",
-      "season 5",
-      "food"
+      "season 5"
     ],
     "color": "#F44336"
   },
@@ -15105,8 +11774,7 @@
     "options": null,
     "tags": [
       "friends",
-      "season 5",
-      "food"
+      "season 5"
     ],
     "color": "#F44336"
   },
@@ -15119,8 +11787,7 @@
     "options": null,
     "tags": [
       "friends",
-      "season 5",
-      "food"
+      "season 5"
     ],
     "color": "#F44336"
   },
@@ -15296,20 +11963,6 @@
     "color": "#FF9800"
   },
   {
-    "id": "friends-1032",
-    "question": "Who played Rachel's sister Jill?",
-    "answer": "Reese Witherspoon",
-    "difficulty": "medium",
-    "type": "open",
-    "options": null,
-    "tags": [
-      "friends",
-      "season 6",
-      "family"
-    ],
-    "color": "#FF9800"
-  },
-  {
     "id": "friends-1033",
     "question": "Who said 'It was very sad when the guy stopped drawing the deer'?",
     "answer": "Chandler",
@@ -15346,8 +11999,7 @@
     "options": null,
     "tags": [
       "friends",
-      "season 6",
-      "food"
+      "season 6"
     ],
     "color": "#F44336"
   },
@@ -15364,21 +12016,6 @@
       "romance"
     ],
     "color": "#F44336"
-  },
-  {
-    "id": "friends-1037",
-    "question": "What was the name of the student that Ross dates?",
-    "answer": "Elizabeth",
-    "difficulty": "medium",
-    "type": "open",
-    "options": null,
-    "tags": [
-      "friends",
-      "season 6",
-      "romance",
-      "jobs"
-    ],
-    "color": "#FF9800"
   },
   {
     "id": "friends-1038",
@@ -15557,8 +12194,7 @@
     "options": null,
     "tags": [
       "friends",
-      "season 6",
-      "food"
+      "season 6"
     ],
     "color": "#F44336"
   },
@@ -15961,9 +12597,9 @@
     "options": null,
     "tags": [
       "friends",
-      "season 6",
       "romance",
-      "friendships"
+      "friendships",
+      "season 10"
     ],
     "color": "#FF9800"
   },
@@ -15976,9 +12612,9 @@
     "options": null,
     "tags": [
       "friends",
-      "season 6",
       "romance",
-      "friendships"
+      "friendships",
+      "season 10"
     ],
     "color": "#FF9800"
   },
@@ -15991,9 +12627,9 @@
     "options": null,
     "tags": [
       "friends",
-      "season 6",
       "romance",
-      "friendships"
+      "friendships",
+      "season 10"
     ],
     "color": "#FF9800"
   },
@@ -16006,9 +12642,9 @@
     "options": null,
     "tags": [
       "friends",
-      "season 6",
       "romance",
-      "family"
+      "family",
+      "season 10"
     ],
     "color": "#FF9800"
   },
@@ -16049,9 +12685,9 @@
     "options": null,
     "tags": [
       "friends",
-      "season 6",
       "romance",
-      "friendships"
+      "friendships",
+      "season 10"
     ],
     "color": "#FF9800"
   },
@@ -16064,9 +12700,9 @@
     "options": null,
     "tags": [
       "friends",
-      "season 6",
       "romance",
-      "friendships"
+      "friendships",
+      "season 10"
     ],
     "color": "#FF9800"
   },
@@ -16079,9 +12715,9 @@
     "options": null,
     "tags": [
       "friends",
-      "season 6",
       "romance",
-      "friendships"
+      "friendships",
+      "season 10"
     ],
     "color": "#FF9800"
   },
@@ -16094,9 +12730,9 @@
     "options": null,
     "tags": [
       "friends",
-      "season 6",
       "romance",
-      "family"
+      "family",
+      "season 10"
     ],
     "color": "#FF9800"
   },
@@ -16262,21 +12898,6 @@
     "color": "#FF9800"
   },
   {
-    "id": "friends-1099",
-    "question": "What does Monica do when she finds out about the engagement?",
-    "answer": "Start planning",
-    "difficulty": "medium",
-    "type": "open",
-    "options": null,
-    "tags": [
-      "friends",
-      "season 6",
-      "weddings",
-      "family"
-    ],
-    "color": "#FF9800"
-  },
-  {
     "id": "friends-1100",
     "question": "What does Ross do when he finds out about the engagement?",
     "answer": "Feel happy",
@@ -16363,21 +12984,6 @@
       "season 6",
       "weddings",
       "family"
-    ],
-    "color": "#FF9800"
-  },
-  {
-    "id": "friends-1106",
-    "question": "What does Ross do when Rachel feels conflicted?",
-    "answer": "Wait patiently",
-    "difficulty": "medium",
-    "type": "open",
-    "options": null,
-    "tags": [
-      "friends",
-      "season 6",
-      "weddings",
-      "romance"
     ],
     "color": "#FF9800"
   },
@@ -16510,8 +13116,7 @@
     "tags": [
       "friends",
       "season 7",
-      "family",
-      "food"
+      "family"
     ],
     "color": "#FF9800"
   },
@@ -16572,20 +13177,6 @@
     "color": "#FF9800"
   },
   {
-    "id": "friends-1120",
-    "question": "Who played Joey's date Erin in season 7?",
-    "answer": "Kristin Davis",
-    "difficulty": "medium",
-    "type": "open",
-    "options": null,
-    "tags": [
-      "friends",
-      "season 7",
-      "romance"
-    ],
-    "color": "#FF9800"
-  },
-  {
     "id": "friends-1121",
     "question": "What doesn't Ross like in season 7?",
     "answer": "Ice cream",
@@ -16594,8 +13185,7 @@
     "options": null,
     "tags": [
       "friends",
-      "season 7",
-      "food"
+      "season 7"
     ],
     "color": "#FF9800"
   },
@@ -16623,7 +13213,6 @@
     "tags": [
       "friends",
       "season 7",
-      "food",
       "holidays"
     ],
     "color": "#FF9800"
@@ -16637,8 +13226,7 @@
     "options": null,
     "tags": [
       "friends",
-      "season 7",
-      "pets"
+      "season 7"
     ],
     "color": "#FF9800"
   },
@@ -16707,8 +13295,8 @@
     "options": null,
     "tags": [
       "friends",
-      "season 7",
-      "jobs"
+      "jobs",
+      "season 9"
     ],
     "color": "#FF9800"
   },
@@ -16854,20 +13442,6 @@
     "color": "#F44336"
   },
   {
-    "id": "friends-1140",
-    "question": "What was the name of Joey's armchair that Rachel broke?",
-    "answer": "Rosita",
-    "difficulty": "medium",
-    "type": "open",
-    "options": null,
-    "tags": [
-      "friends",
-      "season 7",
-      "apartments"
-    ],
-    "color": "#FF9800"
-  },
-  {
     "id": "friends-1141",
     "question": "What musical instrument does Ross try to learn at Monica's wedding?",
     "answer": "The bagpipes",
@@ -16897,20 +13471,6 @@
     "color": "#FF9800"
   },
   {
-    "id": "friends-1143",
-    "question": "Which actress played Chandler's drag artist father?",
-    "answer": "Kathleen Turner",
-    "difficulty": "medium",
-    "type": "open",
-    "options": null,
-    "tags": [
-      "friends",
-      "season 7",
-      "family"
-    ],
-    "color": "#FF9800"
-  },
-  {
     "id": "friends-1144",
     "question": "What was the stage name of Chandler's drag artist father?",
     "answer": "Helena Handbasket",
@@ -16927,7 +13487,7 @@
   {
     "id": "friends-1145",
     "question": "Which friend became an internet-ordained minister to marry Chandler and Monica?",
-    "answer": "Joey",
+    "answer": "Chandler",
     "difficulty": "medium",
     "type": "open",
     "options": null,
@@ -16938,35 +13498,6 @@
       "friendships"
     ],
     "color": "#FF9800"
-  },
-  {
-    "id": "friends-1146",
-    "question": "What is the name of the store where the cheesecakes are from?",
-    "answer": "Mama's Little Bakery",
-    "difficulty": "medium",
-    "type": "open",
-    "options": null,
-    "tags": [
-      "friends",
-      "season 7",
-      "food"
-    ],
-    "color": "#FF9800"
-  },
-  {
-    "id": "friends-1147",
-    "question": "As what animal does Ross dress up to teach Ben about Hanukkah?",
-    "answer": "The Holiday Armadillo",
-    "difficulty": "easy",
-    "type": "open",
-    "options": null,
-    "tags": [
-      "friends",
-      "season 7",
-      "holidays",
-      "family"
-    ],
-    "color": "#4CAF50"
   },
   {
     "id": "friends-1148",
@@ -17011,20 +13542,6 @@
     "color": "#F44336"
   },
   {
-    "id": "friends-1151",
-    "question": "Who was Monica and Ross's cousin played by Denise Richards?",
-    "answer": "Cassie",
-    "difficulty": "hard",
-    "type": "open",
-    "options": null,
-    "tags": [
-      "friends",
-      "season 7",
-      "family"
-    ],
-    "color": "#F44336"
-  },
-  {
     "id": "friends-1152",
     "question": "Chandler dumped who when he was 15 at camp?",
     "answer": "Julie",
@@ -17062,7 +13579,6 @@
     "tags": [
       "friends",
       "season 7",
-      "food",
       "family"
     ],
     "color": "#F44336"
@@ -17108,21 +13624,6 @@
       "romance"
     ],
     "color": "#F44336"
-  },
-  {
-    "id": "friends-1158",
-    "question": "What does Phoebe think her grandmother's cookie recipe came from?",
-    "answer": "Her grandmother's grandmother",
-    "difficulty": "medium",
-    "type": "open",
-    "options": null,
-    "tags": [
-      "friends",
-      "season 7",
-      "food",
-      "family"
-    ],
-    "color": "#FF9800"
   },
   {
     "id": "friends-1159",
@@ -17317,22 +13818,8 @@
     "options": null,
     "tags": [
       "friends",
-      "season 7",
-      "weddings"
-    ],
-    "color": "#FF9800"
-  },
-  {
-    "id": "friends-1173",
-    "question": "What does Joey do when he finds out about Rachel's dirty books?",
-    "answer": "Read them",
-    "difficulty": "medium",
-    "type": "open",
-    "options": null,
-    "tags": [
-      "friends",
-      "season 7",
-      "friendships"
+      "weddings",
+      "season 6"
     ],
     "color": "#FF9800"
   },
@@ -17373,8 +13860,8 @@
     "options": null,
     "tags": [
       "friends",
-      "season 7",
-      "romance"
+      "romance",
+      "season 6"
     ],
     "color": "#FF9800"
   },
@@ -17387,22 +13874,7 @@
     "options": null,
     "tags": [
       "friends",
-      "season 7",
-      "food"
-    ],
-    "color": "#FF9800"
-  },
-  {
-    "id": "friends-1178",
-    "question": "What does Joey do when he finds out about the tarantula?",
-    "answer": "Be scared",
-    "difficulty": "medium",
-    "type": "open",
-    "options": null,
-    "tags": [
-      "friends",
-      "season 7",
-      "pets"
+      "season 7"
     ],
     "color": "#FF9800"
   },
@@ -17471,8 +13943,8 @@
     "options": null,
     "tags": [
       "friends",
-      "season 7",
-      "romance"
+      "romance",
+      "season 9"
     ],
     "color": "#F44336"
   },
@@ -17723,9 +14195,9 @@
     "options": null,
     "tags": [
       "friends",
-      "season 7",
       "weddings",
-      "music"
+      "music",
+      "season 9"
     ],
     "color": "#FF9800"
   },
@@ -17856,8 +14328,7 @@
     "options": null,
     "tags": [
       "friends",
-      "season 8",
-      "food"
+      "season 8"
     ],
     "color": "#F44336"
   },
@@ -17905,20 +14376,6 @@
     "color": "#F44336"
   },
   {
-    "id": "friends-1213",
-    "question": "Was Joey's proposal in the season finale an accident?",
-    "answer": "Yes (he was picking up the ring box)",
-    "difficulty": "medium",
-    "type": "open",
-    "options": null,
-    "tags": [
-      "friends",
-      "season 8",
-      "romance"
-    ],
-    "color": "#FF9800"
-  },
-  {
     "id": "friends-1214",
     "question": "Which character was discovered to be pregnant in season 8?",
     "answer": "Rachel",
@@ -17962,21 +14419,6 @@
     "color": "#FF9800"
   },
   {
-    "id": "friends-1217",
-    "question": "What does Ross do when Rachel tells him she's pregnant?",
-    "answer": "Stare into space looking shocked",
-    "difficulty": "medium",
-    "type": "open",
-    "options": null,
-    "tags": [
-      "friends",
-      "season 8",
-      "family",
-      "romance"
-    ],
-    "color": "#FF9800"
-  },
-  {
     "id": "friends-1218",
     "question": "What was the name of Ursula's fiance in the Halloween Party episode?",
     "answer": "Eric",
@@ -18013,9 +14455,9 @@
     "options": null,
     "tags": [
       "friends",
-      "season 8",
       "jobs",
-      "friendships"
+      "friendships",
+      "season 9"
     ],
     "color": "#F44336"
   },
@@ -18092,20 +14534,6 @@
     "color": "#F44336"
   },
   {
-    "id": "friends-1226",
-    "question": "In the one with the baby shower, what game show is Joey auditioning for?",
-    "answer": "Bamboozled",
-    "difficulty": "medium",
-    "type": "open",
-    "options": null,
-    "tags": [
-      "friends",
-      "season 8",
-      "jobs"
-    ],
-    "color": "#FF9800"
-  },
-  {
     "id": "friends-1227",
     "question": "Who else is freaked out when Joey tells Rachel he loves her?",
     "answer": "Gunther",
@@ -18114,8 +14542,8 @@
     "options": null,
     "tags": [
       "friends",
-      "season 8",
-      "romance"
+      "romance",
+      "season 7"
     ],
     "color": "#F44336"
   },
@@ -18198,8 +14626,8 @@
     "options": null,
     "tags": [
       "friends",
-      "season 8",
-      "family"
+      "family",
+      "season 9"
     ],
     "color": "#FF9800"
   },
@@ -18218,37 +14646,9 @@
     "color": "#4CAF50"
   },
   {
-    "id": "friends-1235",
-    "question": "What does Chandler do when he finds out about the baby?",
-    "answer": "Offer advice",
-    "difficulty": "medium",
-    "type": "open",
-    "options": null,
-    "tags": [
-      "friends",
-      "season 8",
-      "family"
-    ],
-    "color": "#FF9800"
-  },
-  {
     "id": "friends-1236",
     "question": "What does Joey do when he finds out about the baby?",
     "answer": "Be supportive",
-    "difficulty": "medium",
-    "type": "open",
-    "options": null,
-    "tags": [
-      "friends",
-      "season 8",
-      "family"
-    ],
-    "color": "#FF9800"
-  },
-  {
-    "id": "friends-1237",
-    "question": "What does Monica do when she finds out about the baby?",
-    "answer": "Start planning",
     "difficulty": "medium",
     "type": "open",
     "options": null,
@@ -18386,90 +14786,6 @@
     "color": "#FF9800"
   },
   {
-    "id": "friends-1247",
-    "question": "What does Phoebe do when she sees Ross and Rachel together?",
-    "answer": "Feel happy",
-    "difficulty": "medium",
-    "type": "open",
-    "options": null,
-    "tags": [
-      "friends",
-      "season 8",
-      "family"
-    ],
-    "color": "#FF9800"
-  },
-  {
-    "id": "friends-1248",
-    "question": "What does Chandler do when he sees Ross and Rachel together?",
-    "answer": "Make a joke",
-    "difficulty": "medium",
-    "type": "open",
-    "options": null,
-    "tags": [
-      "friends",
-      "season 8",
-      "family"
-    ],
-    "color": "#FF9800"
-  },
-  {
-    "id": "friends-1249",
-    "question": "What does Joey do when he sees Ross and Rachel together?",
-    "answer": "Be happy for them",
-    "difficulty": "medium",
-    "type": "open",
-    "options": null,
-    "tags": [
-      "friends",
-      "season 8",
-      "family"
-    ],
-    "color": "#FF9800"
-  },
-  {
-    "id": "friends-1250",
-    "question": "What does Monica do when she sees Ross and Rachel together?",
-    "answer": "Feel happy",
-    "difficulty": "medium",
-    "type": "open",
-    "options": null,
-    "tags": [
-      "friends",
-      "season 8",
-      "family"
-    ],
-    "color": "#FF9800"
-  },
-  {
-    "id": "friends-1251",
-    "question": "What does Ross do when everyone is happy for him and Rachel?",
-    "answer": "Feel loved",
-    "difficulty": "medium",
-    "type": "open",
-    "options": null,
-    "tags": [
-      "friends",
-      "season 8",
-      "family"
-    ],
-    "color": "#FF9800"
-  },
-  {
-    "id": "friends-1252",
-    "question": "What does Rachel do when everyone is happy for her and Ross?",
-    "answer": "Feel loved",
-    "difficulty": "medium",
-    "type": "open",
-    "options": null,
-    "tags": [
-      "friends",
-      "season 8",
-      "family"
-    ],
-    "color": "#FF9800"
-  },
-  {
     "id": "friends-1253",
     "question": "What does Phoebe do when she finds out the baby is a girl?",
     "answer": "Be excited",
@@ -18548,64 +14864,8 @@
     "options": null,
     "tags": [
       "friends",
-      "season 8",
-      "family"
-    ],
-    "color": "#FF9800"
-  },
-  {
-    "id": "friends-1259",
-    "question": "What does Phoebe do when she sees how happy Ross and Rachel are?",
-    "answer": "Smile",
-    "difficulty": "medium",
-    "type": "open",
-    "options": null,
-    "tags": [
-      "friends",
-      "season 8",
-      "family"
-    ],
-    "color": "#FF9800"
-  },
-  {
-    "id": "friends-1260",
-    "question": "What does Chandler do when he sees how happy Ross and Rachel are?",
-    "answer": "Make a sarcastic comment",
-    "difficulty": "medium",
-    "type": "open",
-    "options": null,
-    "tags": [
-      "friends",
-      "season 8",
-      "family"
-    ],
-    "color": "#FF9800"
-  },
-  {
-    "id": "friends-1261",
-    "question": "What does Joey do when he sees how happy Ross and Rachel are?",
-    "answer": "Smile",
-    "difficulty": "medium",
-    "type": "open",
-    "options": null,
-    "tags": [
-      "friends",
-      "season 8",
-      "family"
-    ],
-    "color": "#FF9800"
-  },
-  {
-    "id": "friends-1262",
-    "question": "What does Monica do when she sees how happy Ross and Rachel are?",
-    "answer": "Feel happy",
-    "difficulty": "medium",
-    "type": "open",
-    "options": null,
-    "tags": [
-      "friends",
-      "season 8",
-      "family"
+      "family",
+      "season 9"
     ],
     "color": "#FF9800"
   },
@@ -18674,8 +14934,8 @@
     "options": null,
     "tags": [
       "friends",
-      "season 8",
-      "family"
+      "family",
+      "season 9"
     ],
     "color": "#FF9800"
   },
@@ -18792,20 +15052,6 @@
     "color": "#FF9800"
   },
   {
-    "id": "friends-1276",
-    "question": "What does Ross do when everyone is supportive?",
-    "answer": "Feel loved",
-    "difficulty": "medium",
-    "type": "open",
-    "options": null,
-    "tags": [
-      "friends",
-      "season 8",
-      "family"
-    ],
-    "color": "#FF9800"
-  },
-  {
     "id": "friends-1277",
     "question": "What does Rachel do when everyone is supportive?",
     "answer": "Feel loved",
@@ -18898,8 +15144,8 @@
     "options": null,
     "tags": [
       "friends",
-      "season 8",
-      "family"
+      "family",
+      "season 9"
     ],
     "color": "#FF9800"
   },
@@ -19044,34 +15290,6 @@
     "color": "#FF9800"
   },
   {
-    "id": "friends-1294",
-    "question": "What does Ross do when everyone is smiling?",
-    "answer": "Feel grateful",
-    "difficulty": "medium",
-    "type": "open",
-    "options": null,
-    "tags": [
-      "friends",
-      "season 8",
-      "family"
-    ],
-    "color": "#FF9800"
-  },
-  {
-    "id": "friends-1295",
-    "question": "What does Rachel do when everyone is smiling?",
-    "answer": "Feel grateful",
-    "difficulty": "medium",
-    "type": "open",
-    "options": null,
-    "tags": [
-      "friends",
-      "season 8",
-      "family"
-    ],
-    "color": "#FF9800"
-  },
-  {
     "id": "friends-1296",
     "question": "What does Phoebe do when she finds out the baby's name?",
     "answer": "Be happy",
@@ -19150,8 +15368,8 @@
     "options": null,
     "tags": [
       "friends",
-      "season 8",
-      "family"
+      "family",
+      "season 9"
     ],
     "color": "#FF9800"
   },
@@ -19230,21 +15448,6 @@
     "color": "#F44336"
   },
   {
-    "id": "friends-1307",
-    "question": "What is the name of Joey's favorite stuffed animal he can't bear to part with?",
-    "answer": "Hugsy",
-    "difficulty": "medium",
-    "type": "open",
-    "options": null,
-    "tags": [
-      "friends",
-      "season 9",
-      "pets",
-      "family"
-    ],
-    "color": "#FF9800"
-  },
-  {
     "id": "friends-1308",
     "question": "What is the first word spoken by Emma?",
     "answer": "Gleba",
@@ -19270,35 +15473,6 @@
       "season 9",
       "romance",
       "jobs"
-    ],
-    "color": "#FF9800"
-  },
-  {
-    "id": "friends-1310",
-    "question": "Where does Chandler have to move because of his job?",
-    "answer": "Tulsa, Oklahoma",
-    "difficulty": "medium",
-    "type": "open",
-    "options": null,
-    "tags": [
-      "friends",
-      "season 9",
-      "jobs",
-      "travel"
-    ],
-    "color": "#FF9800"
-  },
-  {
-    "id": "friends-1311",
-    "question": "What's the name of Rachel's sister played by Christina Applegate?",
-    "answer": "Amy",
-    "difficulty": "medium",
-    "type": "open",
-    "options": null,
-    "tags": [
-      "friends",
-      "season 9",
-      "family"
     ],
     "color": "#FF9800"
   },
@@ -19359,20 +15533,6 @@
       "travel"
     ],
     "color": "#FF9800"
-  },
-  {
-    "id": "friends-1316",
-    "question": "What's the name of Joey's bedtime penguin?",
-    "answer": "Hugsy",
-    "difficulty": "easy",
-    "type": "open",
-    "options": null,
-    "tags": [
-      "friends",
-      "season 9",
-      "pets"
-    ],
-    "color": "#4CAF50"
   },
   {
     "id": "friends-1317",
@@ -19464,21 +15624,6 @@
     "color": "#FF9800"
   },
   {
-    "id": "friends-1323",
-    "question": "What does Rachel do when she finds out about the move to Tulsa?",
-    "answer": "Support Monica",
-    "difficulty": "medium",
-    "type": "open",
-    "options": null,
-    "tags": [
-      "friends",
-      "season 9",
-      "jobs",
-      "friendships"
-    ],
-    "color": "#FF9800"
-  },
-  {
     "id": "friends-1324",
     "question": "What does Chandler do when Monica visits him in Tulsa?",
     "answer": "Be surprised",
@@ -19542,21 +15687,6 @@
     "id": "friends-1328",
     "question": "What does Ross do when he finds out Chandler is in Tulsa?",
     "answer": "Feel bad for Monica",
-    "difficulty": "medium",
-    "type": "open",
-    "options": null,
-    "tags": [
-      "friends",
-      "season 9",
-      "jobs",
-      "friendships"
-    ],
-    "color": "#FF9800"
-  },
-  {
-    "id": "friends-1329",
-    "question": "What does Rachel do when she finds out Chandler is in Tulsa?",
-    "answer": "Support Monica",
     "difficulty": "medium",
     "type": "open",
     "options": null,
@@ -20086,111 +16216,6 @@
     "color": "#4CAF50"
   },
   {
-    "id": "friends-1366",
-    "question": "What does Chandler do when he finds out about the engagement?",
-    "answer": "Be happy",
-    "difficulty": "medium",
-    "type": "open",
-    "options": null,
-    "tags": [
-      "friends",
-      "season 9",
-      "romance",
-      "weddings"
-    ],
-    "color": "#FF9800"
-  },
-  {
-    "id": "friends-1367",
-    "question": "What does Monica do when she finds out about the engagement?",
-    "answer": "Start planning",
-    "difficulty": "medium",
-    "type": "open",
-    "options": null,
-    "tags": [
-      "friends",
-      "season 9",
-      "romance",
-      "weddings"
-    ],
-    "color": "#FF9800"
-  },
-  {
-    "id": "friends-1368",
-    "question": "What does Joey do when he finds out about the engagement?",
-    "answer": "Be happy for them",
-    "difficulty": "medium",
-    "type": "open",
-    "options": null,
-    "tags": [
-      "friends",
-      "season 9",
-      "romance",
-      "weddings"
-    ],
-    "color": "#FF9800"
-  },
-  {
-    "id": "friends-1369",
-    "question": "What does Ross do when he finds out about the engagement?",
-    "answer": "Be supportive",
-    "difficulty": "medium",
-    "type": "open",
-    "options": null,
-    "tags": [
-      "friends",
-      "season 9",
-      "romance",
-      "weddings"
-    ],
-    "color": "#FF9800"
-  },
-  {
-    "id": "friends-1370",
-    "question": "What does Rachel do when she finds out about the engagement?",
-    "answer": "Be excited",
-    "difficulty": "medium",
-    "type": "open",
-    "options": null,
-    "tags": [
-      "friends",
-      "season 9",
-      "romance",
-      "weddings"
-    ],
-    "color": "#FF9800"
-  },
-  {
-    "id": "friends-1371",
-    "question": "What does Chandler do when he finds out about the wedding plans?",
-    "answer": "Offer advice",
-    "difficulty": "medium",
-    "type": "open",
-    "options": null,
-    "tags": [
-      "friends",
-      "season 9",
-      "romance",
-      "weddings"
-    ],
-    "color": "#FF9800"
-  },
-  {
-    "id": "friends-1372",
-    "question": "What does Monica do when she finds out about the wedding plans?",
-    "answer": "Take over planning",
-    "difficulty": "medium",
-    "type": "open",
-    "options": null,
-    "tags": [
-      "friends",
-      "season 9",
-      "romance",
-      "weddings"
-    ],
-    "color": "#FF9800"
-  },
-  {
     "id": "friends-1373",
     "question": "What does Joey do when he finds out about the wedding plans?",
     "answer": "Be excited",
@@ -20244,24 +16269,9 @@
     "options": null,
     "tags": [
       "friends",
-      "season 9",
       "romance",
-      "weddings"
-    ],
-    "color": "#FF9800"
-  },
-  {
-    "id": "friends-1377",
-    "question": "What does Chandler do when he finds out Monica is planning the wedding?",
-    "answer": "Be scared",
-    "difficulty": "medium",
-    "type": "open",
-    "options": null,
-    "tags": [
-      "friends",
-      "season 9",
-      "romance",
-      "weddings"
+      "weddings",
+      "season 6"
     ],
     "color": "#FF9800"
   },
@@ -20289,9 +16299,9 @@
     "options": null,
     "tags": [
       "friends",
-      "season 9",
       "romance",
-      "weddings"
+      "weddings",
+      "season 6"
     ],
     "color": "#FF9800"
   },
@@ -20304,9 +16314,9 @@
     "options": null,
     "tags": [
       "friends",
-      "season 9",
       "romance",
-      "weddings"
+      "weddings",
+      "season 6"
     ],
     "color": "#FF9800"
   },
@@ -20603,8 +16613,8 @@
     "options": null,
     "tags": [
       "friends",
-      "season 10",
-      "family"
+      "family",
+      "season 9"
     ],
     "color": "#4CAF50"
   },
@@ -20638,20 +16648,6 @@
     "color": "#FF9800"
   },
   {
-    "id": "friends-1403",
-    "question": "What did Phoebe do for a living in season 10?",
-    "answer": "Massage therapist",
-    "difficulty": "easy",
-    "type": "open",
-    "options": null,
-    "tags": [
-      "friends",
-      "season 10",
-      "jobs"
-    ],
-    "color": "#4CAF50"
-  },
-  {
     "id": "friends-1404",
     "question": "What was the name of the restaurant where Monica became head chef?",
     "answer": "Javu",
@@ -20678,20 +16674,6 @@
       "apartments"
     ],
     "color": "#FF9800"
-  },
-  {
-    "id": "friends-1406",
-    "question": "What did Ross and Rachel name their baby?",
-    "answer": "Emma",
-    "difficulty": "easy",
-    "type": "open",
-    "options": null,
-    "tags": [
-      "friends",
-      "season 10",
-      "family"
-    ],
-    "color": "#4CAF50"
   },
   {
     "id": "friends-1407",
@@ -20722,62 +16704,6 @@
     "color": "#4CAF50"
   },
   {
-    "id": "friends-1409",
-    "question": "What did Monica's grandmother leave her?",
-    "answer": "A dollhouse",
-    "difficulty": "hard",
-    "type": "open",
-    "options": null,
-    "tags": [
-      "friends",
-      "season 10",
-      "family"
-    ],
-    "color": "#F44336"
-  },
-  {
-    "id": "friends-1410",
-    "question": "What was the name of the guy who dumped Rachel at the altar?",
-    "answer": "Barry",
-    "difficulty": "easy",
-    "type": "open",
-    "options": null,
-    "tags": [
-      "friends",
-      "season 10",
-      "romance"
-    ],
-    "color": "#4CAF50"
-  },
-  {
-    "id": "friends-1411",
-    "question": "What did Phoebe's twin sister's name?",
-    "answer": "Ursula",
-    "difficulty": "easy",
-    "type": "open",
-    "options": null,
-    "tags": [
-      "friends",
-      "season 10",
-      "family"
-    ],
-    "color": "#4CAF50"
-  },
-  {
-    "id": "friends-1412",
-    "question": "What was Ross's daughter's name?",
-    "answer": "Emma",
-    "difficulty": "easy",
-    "type": "open",
-    "options": null,
-    "tags": [
-      "friends",
-      "season 10",
-      "family"
-    ],
-    "color": "#4CAF50"
-  },
-  {
     "id": "friends-1413",
     "question": "What did Chandler do when he was uncomfortable?",
     "answer": "Made jokes",
@@ -20788,20 +16714,6 @@
       "friends",
       "season 10",
       "friendships"
-    ],
-    "color": "#4CAF50"
-  },
-  {
-    "id": "friends-1414",
-    "question": "What was the name of Joey's stuffed penguin?",
-    "answer": "Hugsy",
-    "difficulty": "easy",
-    "type": "open",
-    "options": null,
-    "tags": [
-      "friends",
-      "season 10",
-      "pets"
     ],
     "color": "#4CAF50"
   },
@@ -20820,20 +16732,6 @@
     "color": "#FF9800"
   },
   {
-    "id": "friends-1416",
-    "question": "What was the name of the soap opera Joey acted on?",
-    "answer": "Days of Our Lives",
-    "difficulty": "easy",
-    "type": "open",
-    "options": null,
-    "tags": [
-      "friends",
-      "season 10",
-      "jobs"
-    ],
-    "color": "#4CAF50"
-  },
-  {
     "id": "friends-1417",
     "question": "What did Phoebe's scientist boyfriend's name?",
     "answer": "David",
@@ -20846,20 +16744,6 @@
       "romance"
     ],
     "color": "#FF9800"
-  },
-  {
-    "id": "friends-1418",
-    "question": "What did Monica's brother Ross do for a living?",
-    "answer": "Paleontologist",
-    "difficulty": "easy",
-    "type": "open",
-    "options": null,
-    "tags": [
-      "friends",
-      "season 10",
-      "jobs"
-    ],
-    "color": "#4CAF50"
   },
   {
     "id": "friends-1419",
@@ -20890,20 +16774,6 @@
     "color": "#F44336"
   },
   {
-    "id": "friends-1421",
-    "question": "What was the name of the woman Ross divorced?",
-    "answer": "Emily",
-    "difficulty": "easy",
-    "type": "open",
-    "options": null,
-    "tags": [
-      "friends",
-      "season 10",
-      "romance"
-    ],
-    "color": "#4CAF50"
-  },
-  {
     "id": "friends-1422",
     "question": "What did Joey's character do for a living on Days of Our Lives?",
     "answer": "Neurosurgeon",
@@ -20912,8 +16782,8 @@
     "options": null,
     "tags": [
       "friends",
-      "season 10",
-      "jobs"
+      "jobs",
+      "season 2"
     ],
     "color": "#F44336"
   },
@@ -20974,20 +16844,6 @@
     "color": "#FF9800"
   },
   {
-    "id": "friends-1427",
-    "question": "What was the name of Ross's monkey?",
-    "answer": "Marcel",
-    "difficulty": "easy",
-    "type": "open",
-    "options": null,
-    "tags": [
-      "friends",
-      "season 10",
-      "pets"
-    ],
-    "color": "#4CAF50"
-  },
-  {
     "id": "friends-1428",
     "question": "What did Chandler do for a job before becoming a statistical analyst?",
     "answer": "Transponster",
@@ -21026,20 +16882,6 @@
       "friends",
       "season 10",
       "friendships"
-    ],
-    "color": "#FF9800"
-  },
-  {
-    "id": "friends-1431",
-    "question": "What was the name of Monica's boyfriend who was an ophthalmologist?",
-    "answer": "Richard",
-    "difficulty": "medium",
-    "type": "open",
-    "options": null,
-    "tags": [
-      "friends",
-      "season 10",
-      "romance"
     ],
     "color": "#FF9800"
   },
@@ -21170,20 +17012,6 @@
     "color": "#FF9800"
   },
   {
-    "id": "friends-1441",
-    "question": "What was the name of the girl Ross dated who was a student?",
-    "answer": "Elizabeth",
-    "difficulty": "medium",
-    "type": "open",
-    "options": null,
-    "tags": [
-      "friends",
-      "season 10",
-      "romance"
-    ],
-    "color": "#FF9800"
-  },
-  {
     "id": "friends-1442",
     "question": "What did Phoebe do when she was in love?",
     "answer": "Sang love songs",
@@ -21252,20 +17080,6 @@
       "romance"
     ],
     "color": "#FF9800"
-  },
-  {
-    "id": "friends-1447",
-    "question": "What was the name of the girl who Ross married in London?",
-    "answer": "Emily",
-    "difficulty": "easy",
-    "type": "open",
-    "options": null,
-    "tags": [
-      "friends",
-      "season 10",
-      "romance"
-    ],
-    "color": "#4CAF50"
   },
   {
     "id": "friends-1448",
@@ -21338,20 +17152,6 @@
     "color": "#FF9800"
   },
   {
-    "id": "friends-1453",
-    "question": "What was the name of Joey's character on the soap opera?",
-    "answer": "Dr. Drake Ramoray",
-    "difficulty": "easy",
-    "type": "open",
-    "options": null,
-    "tags": [
-      "friends",
-      "season 10",
-      "jobs"
-    ],
-    "color": "#4CAF50"
-  },
-  {
     "id": "friends-1454",
     "question": "What did Chandler do when he was happy?",
     "answer": "Made jokes",
@@ -21364,20 +17164,6 @@
       "friendships"
     ],
     "color": "#4CAF50"
-  },
-  {
-    "id": "friends-1455",
-    "question": "What was the name of Rachel's boss at Ralph Lauren?",
-    "answer": "Mr. Zelner",
-    "difficulty": "hard",
-    "type": "open",
-    "options": null,
-    "tags": [
-      "friends",
-      "season 10",
-      "jobs"
-    ],
-    "color": "#F44336"
   },
   {
     "id": "friends-1456",
@@ -21422,20 +17208,6 @@
     "color": "#FF9800"
   },
   {
-    "id": "friends-1459",
-    "question": "What was the name of Monica's boyfriend who was a doctor?",
-    "answer": "Richard",
-    "difficulty": "medium",
-    "type": "open",
-    "options": null,
-    "tags": [
-      "friends",
-      "season 10",
-      "romance"
-    ],
-    "color": "#FF9800"
-  },
-  {
     "id": "friends-1460",
     "question": "What did Joey do when he was scared?",
     "answer": "Ate food",
@@ -21448,20 +17220,6 @@
       "friendships"
     ],
     "color": "#FF9800"
-  },
-  {
-    "id": "friends-1461",
-    "question": "What was the name of the girl who Ross dated in Paris?",
-    "answer": "Emily",
-    "difficulty": "hard",
-    "type": "open",
-    "options": null,
-    "tags": [
-      "friends",
-      "season 10",
-      "romance"
-    ],
-    "color": "#F44336"
   },
   {
     "id": "friends-1462",
@@ -21506,20 +17264,6 @@
     "color": "#4CAF50"
   },
   {
-    "id": "friends-1465",
-    "question": "What was the name of the girl who Joey dated who was an actress?",
-    "answer": "Kathy",
-    "difficulty": "medium",
-    "type": "open",
-    "options": null,
-    "tags": [
-      "friends",
-      "season 10",
-      "romance"
-    ],
-    "color": "#FF9800"
-  },
-  {
     "id": "friends-1466",
     "question": "What did Monica do when she was hungry?",
     "answer": "Cooked everything",
@@ -21548,48 +17292,6 @@
     "color": "#4CAF50"
   },
   {
-    "id": "friends-1468",
-    "question": "What did Phoebe do when she was in love?",
-    "answer": "Wrote songs",
-    "difficulty": "medium",
-    "type": "open",
-    "options": null,
-    "tags": [
-      "friends",
-      "season 10",
-      "romance"
-    ],
-    "color": "#FF9800"
-  },
-  {
-    "id": "friends-1469",
-    "question": "What was the name of the girl who Ross dated who was a student?",
-    "answer": "Elizabeth",
-    "difficulty": "medium",
-    "type": "open",
-    "options": null,
-    "tags": [
-      "friends",
-      "season 10",
-      "romance"
-    ],
-    "color": "#FF9800"
-  },
-  {
-    "id": "friends-1470",
-    "question": "What did Joey do when he was in love?",
-    "answer": "Became romantic",
-    "difficulty": "medium",
-    "type": "open",
-    "options": null,
-    "tags": [
-      "friends",
-      "season 10",
-      "romance"
-    ],
-    "color": "#FF9800"
-  },
-  {
     "id": "friends-1471",
     "question": "What was the name of the apartment building?",
     "answer": "The one with the orange couch",
@@ -21604,328 +17306,6 @@
     "color": "#4CAF50"
   },
   {
-    "id": "friends-1472",
-    "question": "What did Rachel do when she was bored?",
-    "answer": "Shopped",
-    "difficulty": "medium",
-    "type": "open",
-    "options": null,
-    "tags": [
-      "friends",
-      "season 10",
-      "friendships"
-    ],
-    "color": "#FF9800"
-  },
-  {
-    "id": "friends-1473",
-    "question": "What was the name of Ross's monkey?",
-    "answer": "Marcel",
-    "difficulty": "easy",
-    "type": "open",
-    "options": null,
-    "tags": [
-      "friends",
-      "season 10",
-      "pets"
-    ],
-    "color": "#4CAF50"
-  },
-  {
-    "id": "friends-1474",
-    "question": "What did Chandler do when he was nervous?",
-    "answer": "Made jokes",
-    "difficulty": "easy",
-    "type": "open",
-    "options": null,
-    "tags": [
-      "friends",
-      "season 10",
-      "friendships"
-    ],
-    "color": "#4CAF50"
-  },
-  {
-    "id": "friends-1475",
-    "question": "What was the name of Monica's restaurant?",
-    "answer": "Javu",
-    "difficulty": "hard",
-    "type": "open",
-    "options": null,
-    "tags": [
-      "friends",
-      "season 10",
-      "jobs"
-    ],
-    "color": "#F44336"
-  },
-  {
-    "id": "friends-1476",
-    "question": "What did Phoebe do when she was stressed?",
-    "answer": "Played guitar",
-    "difficulty": "medium",
-    "type": "open",
-    "options": null,
-    "tags": [
-      "friends",
-      "season 10",
-      "friendships"
-    ],
-    "color": "#FF9800"
-  },
-  {
-    "id": "friends-1477",
-    "question": "What was the name of the girl who left Barry at the altar?",
-    "answer": "Rachel",
-    "difficulty": "easy",
-    "type": "open",
-    "options": null,
-    "tags": [
-      "friends",
-      "season 10",
-      "romance"
-    ],
-    "color": "#4CAF50"
-  },
-  {
-    "id": "friends-1478",
-    "question": "What did Joey do when he was hungry?",
-    "answer": "Ate everything",
-    "difficulty": "easy",
-    "type": "open",
-    "options": null,
-    "tags": [
-      "friends",
-      "season 10",
-      "friendships"
-    ],
-    "color": "#4CAF50"
-  },
-  {
-    "id": "friends-1479",
-    "question": "What was the name of Ross's daughter?",
-    "answer": "Emma",
-    "difficulty": "easy",
-    "type": "open",
-    "options": null,
-    "tags": [
-      "friends",
-      "season 10",
-      "family"
-    ],
-    "color": "#4CAF50"
-  },
-  {
-    "id": "friends-1480",
-    "question": "What did Monica do when she was stressed?",
-    "answer": "Cleaned",
-    "difficulty": "easy",
-    "type": "open",
-    "options": null,
-    "tags": [
-      "friends",
-      "season 10",
-      "friendships"
-    ],
-    "color": "#4CAF50"
-  },
-  {
-    "id": "friends-1481",
-    "question": "What was the name of the soap opera Joey acted on?",
-    "answer": "Days of Our Lives",
-    "difficulty": "easy",
-    "type": "open",
-    "options": null,
-    "tags": [
-      "friends",
-      "season 10",
-      "jobs"
-    ],
-    "color": "#4CAF50"
-  },
-  {
-    "id": "friends-1482",
-    "question": "What did Chandler do when he was uncomfortable?",
-    "answer": "Made jokes",
-    "difficulty": "easy",
-    "type": "open",
-    "options": null,
-    "tags": [
-      "friends",
-      "season 10",
-      "friendships"
-    ],
-    "color": "#4CAF50"
-  },
-  {
-    "id": "friends-1483",
-    "question": "What was the name of Rachel's sister?",
-    "answer": "Jill",
-    "difficulty": "medium",
-    "type": "open",
-    "options": null,
-    "tags": [
-      "friends",
-      "season 10",
-      "family"
-    ],
-    "color": "#FF9800"
-  },
-  {
-    "id": "friends-1484",
-    "question": "What did Phoebe do when she was angry?",
-    "answer": "Sang",
-    "difficulty": "medium",
-    "type": "open",
-    "options": null,
-    "tags": [
-      "friends",
-      "season 10",
-      "friendships"
-    ],
-    "color": "#FF9800"
-  },
-  {
-    "id": "friends-1485",
-    "question": "What was the name of Ross's ex-wife?",
-    "answer": "Carol",
-    "difficulty": "easy",
-    "type": "open",
-    "options": null,
-    "tags": [
-      "friends",
-      "season 10",
-      "romance"
-    ],
-    "color": "#4CAF50"
-  },
-  {
-    "id": "friends-1486",
-    "question": "What did Joey do when he was scared?",
-    "answer": "Ate",
-    "difficulty": "medium",
-    "type": "open",
-    "options": null,
-    "tags": [
-      "friends",
-      "season 10",
-      "friendships"
-    ],
-    "color": "#FF9800"
-  },
-  {
-    "id": "friends-1487",
-    "question": "What was the name of the girl Ross married in Vegas?",
-    "answer": "Rachel",
-    "difficulty": "easy",
-    "type": "open",
-    "options": null,
-    "tags": [
-      "friends",
-      "season 10",
-      "romance"
-    ],
-    "color": "#4CAF50"
-  },
-  {
-    "id": "friends-1488",
-    "question": "What did Rachel do when she was sad?",
-    "answer": "Ate",
-    "difficulty": "medium",
-    "type": "open",
-    "options": null,
-    "tags": [
-      "friends",
-      "season 10",
-      "friendships"
-    ],
-    "color": "#FF9800"
-  },
-  {
-    "id": "friends-1489",
-    "question": "What was the name of Monica's boyfriend who was a doctor?",
-    "answer": "Richard",
-    "difficulty": "medium",
-    "type": "open",
-    "options": null,
-    "tags": [
-      "friends",
-      "season 10",
-      "romance"
-    ],
-    "color": "#FF9800"
-  },
-  {
-    "id": "friends-1490",
-    "question": "What did Chandler do when he was embarrassed?",
-    "answer": "Joked",
-    "difficulty": "easy",
-    "type": "open",
-    "options": null,
-    "tags": [
-      "friends",
-      "season 10",
-      "friendships"
-    ],
-    "color": "#4CAF50"
-  },
-  {
-    "id": "friends-1491",
-    "question": "What was the name of the girl Joey dated who was a nurse?",
-    "answer": "Katie",
-    "difficulty": "hard",
-    "type": "open",
-    "options": null,
-    "tags": [
-      "friends",
-      "season 10",
-      "romance"
-    ],
-    "color": "#F44336"
-  },
-  {
-    "id": "friends-1492",
-    "question": "What did Monica do when she was hungry?",
-    "answer": "Cooked",
-    "difficulty": "medium",
-    "type": "open",
-    "options": null,
-    "tags": [
-      "friends",
-      "season 10",
-      "friendships"
-    ],
-    "color": "#FF9800"
-  },
-  {
-    "id": "friends-1493",
-    "question": "What was the name of Ross's son?",
-    "answer": "Ben",
-    "difficulty": "easy",
-    "type": "open",
-    "options": null,
-    "tags": [
-      "friends",
-      "season 10",
-      "family"
-    ],
-    "color": "#4CAF50"
-  },
-  {
-    "id": "friends-1494",
-    "question": "What did Phoebe do when she was confused?",
-    "answer": "Asked questions",
-    "difficulty": "medium",
-    "type": "open",
-    "options": null,
-    "tags": [
-      "friends",
-      "season 10",
-      "friendships"
-    ],
-    "color": "#FF9800"
-  },
-  {
     "id": "friends-1495",
     "question": "What was the name of the coffee shop?",
     "answer": "Central Perk",
@@ -21938,61 +17318,5 @@
       "food"
     ],
     "color": "#4CAF50"
-  },
-  {
-    "id": "friends-1496",
-    "question": "What did Joey do when he was in love?",
-    "answer": "Became a gentleman",
-    "difficulty": "medium",
-    "type": "open",
-    "options": null,
-    "tags": [
-      "friends",
-      "season 10",
-      "romance"
-    ],
-    "color": "#FF9800"
-  },
-  {
-    "id": "friends-1497",
-    "question": "What was the name of Rachel's boss?",
-    "answer": "Mr. Zelner",
-    "difficulty": "hard",
-    "type": "open",
-    "options": null,
-    "tags": [
-      "friends",
-      "season 10",
-      "jobs"
-    ],
-    "color": "#F44336"
-  },
-  {
-    "id": "friends-1498",
-    "question": "What did Ross do when he was angry?",
-    "answer": "Became possessive",
-    "difficulty": "medium",
-    "type": "open",
-    "options": null,
-    "tags": [
-      "friends",
-      "season 10",
-      "friendships"
-    ],
-    "color": "#FF9800"
-  },
-  {
-    "id": "friends-1499",
-    "question": "What was the name of the girl Joey dated who was an actress?",
-    "answer": "Kathy",
-    "difficulty": "medium",
-    "type": "open",
-    "options": null,
-    "tags": [
-      "friends",
-      "season 10",
-      "romance"
-    ],
-    "color": "#FF9800"
   }
 ]
