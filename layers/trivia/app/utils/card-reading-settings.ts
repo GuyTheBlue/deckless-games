@@ -46,7 +46,8 @@
  * difficulty applied), and per-slot counts ride along so a filtered slot that
  * cannot fill every card shows as short.
  */
-import type { Question, QuestionDifficulty } from '../../../../app/types/game'
+import type { GameType, PlayerOrder, Question, QuestionDifficulty } from '../../../../app/types/game'
+import { normalisePlayerOrder } from './free-play'
 import {
   DEFAULT_QUESTIONS_PER_CARD,
   DEFAULT_TURNS,
@@ -85,8 +86,33 @@ export const MAX_DECK_DESCRIPTION = 120
 
 export type PlayerMode = 'solo' | 'group'
 
+/** The two game types of Card Reading Trivia. */
+export const GAME_TYPES: readonly GameType[] = ['one-for-one', 'free-play']
+
+/** Clean a game type: anything unknown is the classic One for One flow. */
+export function normaliseGameType(value: unknown): GameType {
+  return value === 'free-play' ? 'free-play' : 'one-for-one'
+}
+
+/** "ONE FOR ONE" / "FREE PLAY" — the game type as the UI labels it. */
+export function gameTypeLabel(gameType: GameType): string {
+  return gameType === 'free-play' ? 'FREE PLAY' : 'ONE FOR ONE'
+}
+
 /** Everything the card-reading game remembers between sessions. */
 export interface CardReadingSettings {
+  /**
+   * Which game type the deck is played with:
+   *  - 'one-for-one' (default) — one card per turn, one question per card
+   *  - 'free-play' — one card in the middle, reader reads as many questions as
+   *    they like, manual turn switching, per-player stats
+   */
+  gameType: GameType
+  /**
+   * The order Free Play walks when a turn is ended (default = seat order,
+   * ascending / descending = names A→Z / Z→A). Preselects the next answerer.
+   */
+  playerOrder: PlayerOrder
   /** X — how many questions sit on each card. */
   questionsPerCard: number
   /** N — how many turns (cards) to deal. One turn = one card. */
@@ -146,6 +172,8 @@ function clampMinInt(value: unknown, min: number, fallback: number): number {
 /** Factory for a fresh set of defaults (new arrays every call — never shared). */
 export function defaultCardReadingSettings(): CardReadingSettings {
   return {
+    gameType: 'one-for-one',
+    playerOrder: 'default',
     questionsPerCard: DEFAULT_QUESTIONS_PER_CARD,
     turns: DEFAULT_TURNS,
     difficulty: 'all',
@@ -179,6 +207,8 @@ export function normaliseCardReadingSettings(input: unknown): CardReadingSetting
     : clampInt(source.playerCount, 2, MAX_PLAYERS, 2)
 
   return {
+    gameType: normaliseGameType(source.gameType),
+    playerOrder: normalisePlayerOrder(source.playerOrder),
     questionsPerCard: clampInt(source.questionsPerCard, MIN_QUESTIONS_PER_CARD, MAX_QUESTIONS_PER_CARD, defaults.questionsPerCard),
     turns: clampMinInt(source.turns, MIN_TURNS, defaults.turns),
     difficulty,

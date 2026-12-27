@@ -390,6 +390,21 @@ describe('card-reading/Navigator.vue', () => {
     expect(jump[4]?.attributes('aria-label')).toBe('Go to turn 5')
   })
 
+  it('compact mode drops the jump grid and counts the cards instead', () => {
+    const wrapper = mount(CardReadingNavigator, {
+      props: { cards, currentIndex: 1, compact: true },
+      global
+    })
+
+    // No grid of every card spread across the table.
+    expect(wrapper.findAll('.gg-qnav__dot-button')).toHaveLength(0)
+    expect(wrapper.find('.gg-qnav__jump').exists()).toBe(false)
+    expect(wrapper.text()).toContain('CARD 2 OF 5')
+    expect(wrapper.find('[data-card-count]').text()).toBe('5 CARDS IN THE DECK')
+    expect(wrapper.find('[aria-label="Previous turn"]').exists()).toBe(true)
+    expect(wrapper.find('[aria-label="Next turn"]').exists()).toBe(true)
+  })
+
   it('colours a turn dot from the slot colour its picked question sits in', () => {
     const coloured = [
       // Picked slot 2 (index 1) → colours[1].
@@ -433,5 +448,16 @@ describe('card-reading/Scoreboard.vue', () => {
     expect(wrapper.findAll('.gg-board__player')).toHaveLength(2)
     expect(wrapper.findAll('.gg-board__value').map(v => v.text())).toEqual(['5', '2', '3'])
     expect(wrapper.findAll('.gg-board__player-score').map(v => v.text().replace(/\s+/g, ''))).toEqual(['3/1', '2/1'])
+  })
+
+  it('large mode adds the bigger scoring board class, default stays small', () => {
+    const summary = { total: 10, correct: 5, wrong: 2, unanswered: 3 }
+    const tallies = [{ playerId: 'player-1', name: 'Alice', correct: 3, wrong: 1 }]
+
+    const large = mount(CardReadingScoreboard, { props: { summary, tallies, large: true }, global })
+    expect(large.find('.gg-board').classes()).toContain('gg-board--large')
+
+    const small = mount(CardReadingScoreboard, { props: { summary, tallies }, global })
+    expect(small.find('.gg-board').classes()).not.toContain('gg-board--large')
   })
 })
