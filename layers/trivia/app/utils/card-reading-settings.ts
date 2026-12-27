@@ -471,6 +471,16 @@ export function forecastPackText(forecast: PackForecast): string {
   return `${forecast.available} ÷ ${forecast.questionsPerCard} = ${forecast.potentialCards} POTENTIAL CARDS (MAX ${forecast.maxTurns} TURNS)`
 }
 
+/** "6 CARDS · 36 QUESTIONS · MAX 121 TURNS" — what the deck will actually deal. */
+export function forecastSummaryText(
+  forecast: Pick<PackForecast, 'cardsDealt' | 'questionsUsed' | 'maxTurns'>
+): string {
+  const cards = forecast.cardsDealt
+  const questions = forecast.questionsUsed
+  const turns = forecast.maxTurns
+  return `${cards} CARD${cards === 1 ? '' : 'S'} · ${questions} QUESTION${questions === 1 ? '' : 'S'} · MAX ${turns} TURN${turns === 1 ? '' : 'S'}`
+}
+
 /** "Q1: FRIENDS · 632 MATCH" — the per-slot availability line. */
 export function slotAvailabilityText(slot: SlotAvailability): string {
   const filter = slot.tags.length > 0 ? slot.tags.join(' + ').toUpperCase() : 'ANY QUESTION'

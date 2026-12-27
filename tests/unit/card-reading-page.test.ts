@@ -10,23 +10,20 @@ import { nextTick } from 'vue'
 import { mountSuspended } from '@nuxt/test-utils/runtime'
 import CardReadingPage from '../../app/pages/game/card-reading.vue'
 
-/** Press a deck card's settings cog (which selects that deck for the table). */
-async function selectDeck(wrapper: Awaited<ReturnType<typeof mountSuspended>>, deckId: string) {
-  const card = wrapper.find(`[data-deck="${deckId}"]`)
-  expect(card.exists()).toBe(true)
-  const cog = card.findAll('button').find(b => (b.attributes('aria-label') ?? '').startsWith('Deck settings for'))
-  expect(cog).toBeTruthy()
-  await cog!.trigger('click')
-  await nextTick()
-}
-
 describe('card-reading page — active deck', () => {
   it('drops the active deck when the player leaves the page', async () => {
     const wrapper = await mountSuspended(CardReadingPage)
     await nextTick()
 
-    await selectDeck(wrapper, 'friends-6')
-    expect(wrapper.find('[data-active-deck]').text()).toContain('ACTIVE: FRIENDS TRIVIA 6')
+    // The page opens on the template picker — no deck is active yet.
+    expect(wrapper.find('.gg-pick').exists()).toBe(true)
+    expect(wrapper.find('.gg-deck').exists()).toBe(false)
+
+    // Picking a template opens its deck card: that deck is now the active one.
+    await wrapper.find('[aria-label="Open Friends Trivia 6"]').trigger('click')
+    await nextTick()
+    expect(wrapper.find('.gg-deck').attributes('data-deck-card')).toBe('friends-6')
+    expect(wrapper.find('[data-section="title"]').text()).toContain('FRIENDS TRIVIA 6')
 
     // Leaving the page: client-side navigation unmounts it.
     wrapper.unmount()
@@ -35,7 +32,9 @@ describe('card-reading page — active deck', () => {
     const returned = await mountSuspended(CardReadingPage)
     await nextTick()
 
-    expect(returned.find('[data-active-deck]').text()).toContain('ACTIVE: CUSTOM SET-UP')
-    expect(returned.find('.gg-cset__deck-card--active').exists()).toBe(false)
+    // Coming back starts at the templates again — no stale deck pre-selected.
+    expect(returned.find('.gg-pick').exists()).toBe(true)
+    expect(returned.find('.gg-deck').exists()).toBe(false)
+    expect(returned.find('.gg-pick__card--active').exists()).toBe(false)
   })
 })
