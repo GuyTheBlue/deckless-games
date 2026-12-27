@@ -42,27 +42,29 @@ describe('card-reading game', () => {
     expect(html).toContain('2+ PLAYERS')
     expect(html).toContain('REVEAL')
     expect(html).toContain('DEAL THE CARDS')
-    // Deck selection flow: quick-pick game type → deck cards (name,
-    // description, tags, settings cog, PLAY). The real bank is 1404 questions;
-    // 6 per card × 6 turns default.
+    // Deck selection flow: straight to the deck cards (no game-type step) —
+    // name, description, tags, settings cog, PLAY. The real bank is 1404
+    // questions; 6 per card × 6 turns default.
     expect(html).toContain('PICK A DECK')
-    expect(html).toContain('GAME TYPE')
     expect(html).toContain('DECKS')
+    expect(html).not.toContain('GAME TYPE')
     expect(html).toContain('FRIENDS TRIVIA 6')
+    expect(html).toContain('FRIENDS TRIVIA — MULTIPLE CHOICE')
     expect(html).toContain('HARD DEFAULT')
     expect(html).toContain('Deck settings for Friends Trivia 6')
     expect(html).toContain('Play Friends Trivia 6')
+    expect(html).toContain('Play Friends Trivia — Multiple Choice')
     expect(html).toContain('6 CARDS · 36 QUESTIONS')
   })
 
-  it('is linked from the landing menu', async (ctx) => {
+  it('is linked from the landing menu as the one game', async (ctx) => {
     if (!serverUp) return ctx.skip()
 
     const html = await (await fetch(`${BASE_URL}/`)).text()
 
-    expect(html).toContain('Friends Card Reading')
+    expect(html).toContain('Card Reading Trivia')
     expect(html).toContain('/game/card-reading')
-    // The original trivia mode stays on the menu too.
-    expect(html).toContain('/game/friends-trivia')
+    // The multiple-choice page is a deck/preset now — no menu card of its own.
+    expect(html).not.toContain('/game/friends-trivia')
   })
 })

@@ -24,7 +24,7 @@ beforeAll(async () => {
 })
 
 describe('landing page', () => {
-  it('serves the retro landing page', async (ctx) => {
+  it('serves the retro landing page with ONE game: Card Reading Trivia', async (ctx) => {
     if (!serverUp) return ctx.skip()
 
     const res = await fetch(`${BASE_URL}/`)
@@ -33,12 +33,16 @@ describe('landing page', () => {
     expect(res.status).toBe(200)
     expect(html).toContain('GUY')
     expect(html).toContain('Gsquared Productions')
-    expect(html).toContain('Friends Trivia')
-    expect(html).toContain('/game/friends-trivia')
+    expect(html).toContain('Card Reading Trivia')
+    expect(html).toContain('/game/card-reading')
+    // One game on the menu — the multiple-choice page is reached as a deck, not a menu card.
+    expect(html).not.toContain('/game/friends-trivia')
     // The menu and hero must actually RENDER, not resolve to empty placeholders
     // (Nuxt prefixes component names by directory — a misnamed tag renders nothing).
     expect(html).toContain('SELECT GAME')
     expect(html).toContain('PRESS START')
+    // One menu card only (the class appears once in the rendered markup).
+    expect(html.match(/class="gg-menu__card/g) ?? []).toHaveLength(1)
   })
 
   it('links a web app manifest and theme colour', async (ctx) => {
@@ -50,7 +54,7 @@ describe('landing page', () => {
     expect(html).toContain('theme-color')
   })
 
-  it('serves the trivia play page', async (ctx) => {
+  it('serves the multiple-choice trivia page (reached as a deck, not a menu card)', async (ctx) => {
     if (!serverUp) return ctx.skip()
 
     const res = await fetch(`${BASE_URL}/game/friends-trivia`)

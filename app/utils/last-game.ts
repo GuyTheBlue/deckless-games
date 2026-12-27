@@ -9,7 +9,7 @@
  * full storage just means CONTINUE stays hidden, the games still work.
  */
 import type { GameSummary } from '~/types/game'
-import { availableGames } from './games'
+import { playableGames } from './games'
 
 /** localStorage key — route of the last game the player had open. */
 export const LAST_GAME_KEY = 'guy-games:last-game'
@@ -28,7 +28,7 @@ export function readLastGame(storage: Storage, features: Record<string, boolean>
   try {
     const stored = storage.getItem(LAST_GAME_KEY)
     if (!stored) return null
-    return isGameRoute(stored, availableGames(features)) ? stored : null
+    return isGameRoute(stored, playableGames(features)) ? stored : null
   }
   catch {
     // Storage can throw (private mode, disabled cookies) — no CONTINUE button.
@@ -39,7 +39,7 @@ export function readLastGame(storage: Storage, features: Record<string, boolean>
 /** Remember `route` as the last game played. Non-game routes are ignored. */
 export function writeLastGame(storage: Storage, route: string, features: Record<string, boolean> = {}): void {
   try {
-    if (!isGameRoute(route, availableGames(features))) return
+    if (!isGameRoute(route, playableGames(features))) return
     storage.setItem(LAST_GAME_KEY, route)
   }
   catch {

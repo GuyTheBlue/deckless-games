@@ -170,6 +170,69 @@ export function slotColourAt(colours: readonly string[] | undefined, slotIndex: 
   return isHexColour(value) ? value : defaultSlotColour(slotIndex)
 }
 
+/* -------------------------------------------------------------------------- */
+/* Players — one seat per person at the table: a name and a colour            */
+/* -------------------------------------------------------------------------- */
+
+/** Longest player name the UI accepts. */
+export const MAX_PLAYER_NAME = 16
+
+/** Clean one player name: trimmed, whitespace collapsed, capped; non-strings become ''. */
+export function normalisePlayerName(value: unknown): string {
+  if (typeof value !== 'string') return ''
+  return value.trim().replace(/\s+/g, ' ').slice(0, MAX_PLAYER_NAME)
+}
+
+/**
+ * Clean a per-player name list: each seat's name trimmed and capped, missing
+ * seats become '' (unnamed — the UI falls back to "Player N"), so the result
+ * is always `players` strings.
+ */
+export function normalisePlayerNames(
+  input: readonly unknown[] | null | undefined,
+  players: number = MAX_PLAYERS
+): string[] {
+  const count = Math.max(1, Math.trunc(Number.isFinite(players) ? players : MAX_PLAYERS))
+  const source = Array.isArray(input) ? input : []
+  return Array.from({ length: count }, (_, index) => normalisePlayerName(source[index]))
+}
+
+/** The name for player `index` (0-based): the stored name, or "Player N" when unnamed. */
+export function playerNameAt(playerNames: readonly string[] | undefined, playerIndex: number): string {
+  const at = Math.max(0, Math.trunc(Number.isFinite(playerIndex) ? playerIndex : 0))
+  const stored = normalisePlayerName(playerNames?.[at])
+  return stored || `Player ${at + 1}`
+}
+
+/** The default colour for player `index` (0-based): palette order, wrapping. */
+export function defaultPlayerColour(playerIndex: number): string {
+  return defaultSlotColour(playerIndex)
+}
+
+/** Default colours for `players` seats (index 0 = player 1). */
+export function defaultPlayerColours(players: number = MAX_PLAYERS): string[] {
+  return defaultSlotColours(players)
+}
+
+/** Clean per-player colours: bad entries fall back to the palette colour, missing ones filled in. */
+export function normalisePlayerColours(
+  input: readonly unknown[] | null | undefined,
+  players: number = MAX_PLAYERS
+): string[] {
+  return normaliseSlotColours(input, players)
+}
+
+/** The colour for player `index` (0-based) off a player-colour list. */
+export function playerColourAt(colours: readonly string[] | undefined, playerIndex: number): string {
+  return slotColourAt(colours, playerIndex)
+}
+
+/** "1 PLAYER" / "4 PLAYERS" — the seat count as the deck card shows it. */
+export function playerCountText(count: number): string {
+  const seats = Math.max(1, Math.trunc(Number.isFinite(count) ? count : 1))
+  return `${seats} PLAYER${seats === 1 ? '' : 'S'}`
+}
+
 /** Everything the setup screen hands to `createCardReadingSession`. */
 export interface CardReadingOptions {
   gameId?: string

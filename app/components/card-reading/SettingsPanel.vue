@@ -1,7 +1,6 @@
 <script setup lang="ts">
-import { MAX_QUESTIONS_PER_CARD, MAX_SLOT_TITLE, SLOT_PALETTE, defaultSlotColour, isHexColour, normaliseSlotTitle } from '~~/layers/trivia/app/utils/card-reading'
+import { MAX_QUESTIONS_PER_CARD, MAX_SLOT_TITLE, SLOT_PALETTE, defaultSlotColour, isHexColour, normaliseSlotTitle, playerCountText } from '~~/layers/trivia/app/utils/card-reading'
 import {
-  ANY_GAME_TYPE,
   DECK_SORTS,
   MAX_DECK_DESCRIPTION,
   MAX_DECK_NAME,
@@ -9,6 +8,7 @@ import {
   MIN_TURNS,
   customDeckNameTaken,
   defaultDeckNameTaken,
+  deckPlayerCount,
   deckSummary,
   deckTags,
   filterDecks,
@@ -16,7 +16,6 @@ import {
   forecastPackForSlots,
   forecastPackText,
   forecastUsageText,
-  gameTypesForSeries,
   normaliseDeckDescription,
   normaliseDeckName
 } from '~~/layers/trivia/app/utils/card-reading-settings'
@@ -26,21 +25,25 @@ import type {
   DeckForm,
   DeckSort,
   PackForecast,
+  PlayerSettings,
   SlotPackForecast
 } from '~~/layers/trivia/app/utils/card-reading-settings'
 import { TAG_CATEGORY_LABELS, normaliseTags, tagCatalog, tagCategory } from '~~/layers/trivia/app/utils/question-tags'
 import type { TagCategory } from '~~/layers/trivia/app/utils/question-tags'
 import type { Question } from '~/types/game'
 
-// Deck picker + deck editor for the card-reading game type, built out of Nuxt
-// UI components (UButton / UInput / USelect / UCard / UBadge / UModal).
+// Deck picker + deck editor for the card-reading game, built out of Nuxt UI
+// components (UButton / UInput / USelect / UCard / UBadge / UModal).
 //
-// The flow is a two-stage screen:
-//   1. DECKS — quick-pick the game type (buttons, not a dropdown), then a
-//      filterable + sortable grid of deck cards. Each card shows the deck's
-//      name, description, data-set tags and a settings cog (opens the deck's
-//      settings). PLAY starts the game with that deck. Hard defaults can be
-//      copied, custom decks can be deleted. NEW DECK starts one from scratch.
+// There is ONE game. Decks are just configurations of it — no game-type step:
+// the flow opens straight on the deck cards.
+//   1. DECKS — a filterable + sortable grid of deck cards, narrowed by TAG
+//      (never by a game type). Each card shows the deck's name, description,
+//      data-set tags, a PLAYER CHIP (👤 seat count — opens the players overlay:
+//      count, names, colours, saved with the deck) and a settings cog (opens
+//      the deck's settings). PLAY starts the game with that deck. Hard defaults
+//      can be copied, custom decks can be deleted. NEW DECK starts one from
+//      scratch.
 //   2. EDITOR — the deck's settings (name, description, questions per card,
 //      turns, difficulty, colour + tag filter + title per question slot, pack
 //      forecast). A HARD DEFAULT is read-only: it can only be copied. A CUSTOM
@@ -149,8 +152,8 @@ const MODAL_UI = {
 
 /** Deck picker, or the editor for the selected deck. */
 const stage = ref<'decks' | 'editor'>('decks')
-/** Game type (series) the deck list is narrowed to. */
-const gameType = ref<string>(ANY_GAME_TYPE)
+/** Tag the deck list is narrowed to (null = every deck). */
+const tagFilter = ref<string | null>(null)
 const search = ref('')
 const sort = ref<DeckSort>('default-first')
 
@@ -161,15 +164,16 @@ const DIFFICULTIES: { value: CardReadingSettings['difficulty'], label: string }[
   { value: 'hard', label: 'HARD' }
 ]
 
-/** Game types for the quick picker: "All Games" + one per series in the bank + "Mixed Trivia". */
-const gameTypes = computed(() => {
-  const series = props.questions.length > 0 ? tagCatalog(props.questions).byCategory.series : []
-  return gameTypesForSeries(series)
+/** Every tag a deck in the list carries — the tag filter chips (never a game type). */
+const deckTagOptions = computed(() => {
+  const seen = new Set<string>()
+  for (const deck of props.decks) for (const tag of deckTags(deck)) seen.add(tag)
+  return [...seen].sort()
 })
 
-/** The deck list after game-type filter, search and sort. */
+/** The deck list after tag filter, search and sort. */
 const visibleDecks = computed(() => filterDecks(props.decks, {
-  gameType: gameType.value,
+  tag: tagFilter.value,
   search: search.value,
   sort: sort.value
 }))
@@ -271,6 +275,44 @@ function askOverwrite() {
 function askDelete(deck: CardReadingDeck) {
   if (deck.isDefault) return
   confirmDialog.value = { open: true, kind: 'delete', id: deck.id, name: deck.name }
+}
+
+/* -------------------------------------------------------------------------- */
+/* Players overlay — the deck card's player chip (count, names, colours)       */
+/* Separate from the settings cog: the cog is deck settings, this is the table */
+/* -------------------------------------------------------------------------- */
+
+const playerDialog = ref<{ open: boolean, deckId: string | null }>({ open: false, deckId: null })
+
+/** The deck whose player chip was pressed (null = the table's own players). */
+const playerDialogDeck = computed(() => props.decks.find(deck => deck.id === playerDialog.value.deckId) ?? null)
+
+/** Seed the dialog from the deck the chip belongs to (falls back to the table). */
+const playerDialogSettings = computed<CardReadingSettings>(() => playerDialogDeck.value?.settings ?? props.settings)
+
+/** The deck card's player chip: shows the seat count, opens the players overlay. */
+function deckPlayerText(deck: CardReadingDeck): string {
+  return playerCountText(deckPlayerCount(deck))
+}
+
+function openPlayers(deck: CardReadingDeck) {
+  // Selecting the deck first keeps the table and the dialog on the same seats.
+  if (deck.id !== props.activeDeckId) emit('apply-deck', deck.id)
+  playerDialog.value = { open: true, deckId: deck.id }
+}
+
+/**
+ * SAVE on the players overlay: the seat count, names and colours become the
+ * table's settings. A custom deck keeps them — they are written back into the
+ * deck in place. A hard default can never be altered, so the table detaches
+ * from it instead (the setup screen's deck settle handles that).
+ */
+function savePlayers(players: PlayerSettings) {
+  const deck = playerDialogDeck.value
+  emit('change', players)
+  if (deck && !deck.isDefault) {
+    emit('update-deck', deck.id, { name: deck.name, description: deck.description })
+  }
 }
 
 function confirmYes() {
@@ -514,36 +556,38 @@ function moveSlot(from: number, to: number) {
 
 <template>
   <section class="gg-cset" aria-label="Card-reading decks">
-    <!-- STAGE 1 — game type quick pick + deck cards -->
+    <!-- STAGE 1 — deck cards (no game-type step: decks are just configurations) -->
     <template v-if="stage === 'decks'">
-      <div class="gg-cset__block gg-cset__gametype">
-        <span class="gg-cset__label font-pixel">1 · GAME TYPE</span>
-        <div class="gg-cset__choices" role="group" aria-label="Game type">
-          <UButton
-            v-for="option in gameTypes"
-            :key="option.id"
-            class="gg-cset__gametype-option font-pixel"
-            :data-gametype="option.id"
-            :ui="{ base: gameType === option.id ? BTN_PRIMARY : BTN_OUTLINE }"
-            :label="option.label.toUpperCase()"
-            :aria-pressed="gameType === option.id"
-            @click="gameType = option.id"
-          />
-        </div>
-        <p class="gg-cset__hint">
-          PICK A GAME TYPE, THEN A DECK. MIXED DECKS DEAL FROM EVERY GAME.
-        </p>
-      </div>
-
       <div class="gg-cset__block gg-cset__decks">
         <div class="gg-cset__decks-head">
-          <span class="gg-cset__label font-pixel">2 · DECKS</span>
+          <span class="gg-cset__label font-pixel">1 · DECKS</span>
           <UButton
             class="gg-cset__deck-new font-pixel"
             :ui="{ base: BTN_PRIMARY }"
             label="NEW DECK"
             aria-label="New deck"
             @click="openNameDialog('new')"
+          />
+        </div>
+
+        <div v-if="deckTagOptions.length > 1" class="gg-cset__tagfilter" role="group" aria-label="Filter decks by tag">
+          <UButton
+            class="gg-cset__tagfilter-chip font-pixel"
+            data-deck-tag-filter="all"
+            :ui="{ base: tagFilter === null ? BTN_PRIMARY : BTN_OUTLINE }"
+            label="ALL"
+            :aria-pressed="tagFilter === null"
+            @click="tagFilter = null"
+          />
+          <UButton
+            v-for="tag in deckTagOptions"
+            :key="tag"
+            class="gg-cset__tagfilter-chip font-pixel"
+            :data-deck-tag-filter="tag"
+            :ui="{ base: tagFilter === tag ? BTN_PRIMARY : BTN_OUTLINE }"
+            :label="tag.toUpperCase()"
+            :aria-pressed="tagFilter === tag"
+            @click="tagFilter = tagFilter === tag ? null : tag"
           />
         </div>
 
@@ -609,6 +653,11 @@ function moveSlot(from: number, to: number) {
                 <p v-if="deck.description" class="gg-cset__deck-desc font-pixel">
                   {{ deck.description }}
                 </p>
+                <p v-if="deck.mode === 'multiple-choice'" class="gg-cset__deck-mode-wrap">
+                  <UBadge class="gg-cset__deck-mode" :ui="BADGE_TAG_UI">
+                    MULTIPLE CHOICE PAGE
+                  </UBadge>
+                </p>
                 <p class="gg-cset__deck-tags">
                   <UBadge
                     v-for="tag in deckTags(deck)"
@@ -635,6 +684,13 @@ function moveSlot(from: number, to: number) {
                     label="PLAY"
                     :aria-label="`Play ${deck.name}`"
                     @click="playDeck(deck)"
+                  />
+                  <UButton
+                    class="gg-cset__players font-pixel"
+                    :ui="{ base: BTN_OUTLINE }"
+                    :label="`👤 ${deckPlayerText(deck)}`"
+                    :aria-label="`Players for ${deck.name}`"
+                    @click="openPlayers(deck)"
                   />
                   <UButton
                     class="gg-cset__cog font-pixel"
@@ -969,7 +1025,7 @@ function moveSlot(from: number, to: number) {
           />
         </template>
         <template v-else-if="!locked">
-          <span class="gg-cset__label font-pixel">3 · SAVE</span>
+          <span class="gg-cset__label font-pixel">2 · SAVE</span>
           <UButton
             class="gg-cset__save-new font-pixel"
             :ui="{ base: BTN_PRIMARY }"
@@ -1054,6 +1110,14 @@ function moveSlot(from: number, to: number) {
       </template>
     </UModal>
 
+    <!-- PLAYERS OVERLAY — the deck card's player chip: count, names, colours -->
+    <CardReadingPlayersDialog
+      v-model:open="playerDialog.open"
+      :settings="playerDialogSettings"
+      :deck-name="playerDialogDeck?.name ?? ''"
+      @save="savePlayers"
+    />
+
     <!-- CONFIRM DIALOG — overwrite / delete a deck -->
     <UModal v-model:open="confirmDialog.open" :ui="MODAL_UI">
       <template #header>
@@ -1132,6 +1196,17 @@ function moveSlot(from: number, to: number) {
   display: flex;
   flex-direction: column;
   gap: 0.5rem;
+}
+
+/* Tag chips narrow the deck list — tags, never a game type. */
+.gg-cset__tagfilter {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.gg-cset__deck-mode-wrap {
+  margin-top: 0.4rem;
 }
 
 .gg-cset__current {
@@ -1222,6 +1297,11 @@ function moveSlot(from: number, to: number) {
 
 .gg-cset__play {
   flex: 1 1 auto;
+}
+
+.gg-cset__players {
+  white-space: nowrap;
+  border-style: dashed;
 }
 
 .gg-cset__cog {

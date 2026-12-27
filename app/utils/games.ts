@@ -1,26 +1,27 @@
 /**
- * Games registry — the landing menu reads this list.
+ * Games registry — the landing menu reads GAMES.
+ *
+ * There is ONE game: Card Reading Trivia. Decks are just configurations of it
+ * (name, tags, settings), not separate game types.
+ *
+ * OFF_MENU_GAMES holds playable routes that are NOT on the landing menu: the
+ * multiple-choice Friends trivia page is reached as a deck/preset of the game
+ * (the "Friends Trivia — Multiple Choice" deck), never as a menu card.
  *
  * Every entry names the `feature` (layer) it belongs to, so a disabled layer
- * disappears from the menu instead of leaving a dead link. Native to the app
- * shell, but a new game is one entry here plus its layer.
+ * disappears from the menu (and 404s as a route) instead of leaving a dead link.
  */
 import type { GameSummary } from '~/types/game'
 
+/** The classic multiple-choice Friends trivia page — reached from a deck. */
+export const MULTIPLE_CHOICE_ROUTE = '/game/friends-trivia'
+
+/** The one game on the landing menu. */
 export const GAMES: GameSummary[] = [
-  {
-    id: 'friends-trivia',
-    feature: 'trivia',
-    title: 'Friends Trivia',
-    tagline: '727 questions straight out of Central Perk. Read the card, call the answer.',
-    players: '1-6 players',
-    accent: '#ffd93d',
-    route: '/game/friends-trivia'
-  },
   {
     id: 'card-reading',
     feature: 'trivia',
-    title: 'Friends Card Reading',
+    title: 'Card Reading Trivia',
     tagline: 'One player reads the question aloud, the table calls the answer. Reveal it, mark it right or wrong, jump between cards as you please.',
     players: '1-6 players',
     accent: '#35e0ff',
@@ -28,11 +29,29 @@ export const GAMES: GameSummary[] = [
   }
 ]
 
-/** Games whose layer is enabled in this build. */
+/** Playable routes that stay off the landing menu (reached through a deck). */
+export const OFF_MENU_GAMES: GameSummary[] = [
+  {
+    id: 'friends-trivia',
+    feature: 'trivia',
+    title: 'Friends Trivia — Multiple Choice',
+    tagline: 'The classic multiple-choice Friends quiz, played from the Multiple Choice deck.',
+    players: '1-6 players',
+    accent: '#ffd93d',
+    route: MULTIPLE_CHOICE_ROUTE
+  }
+]
+
+/** Games whose layer is enabled in this build — this is what the landing menu shows. */
 export function availableGames(features: Record<string, boolean> = {}): GameSummary[] {
   return GAMES.filter(game => features[game.feature] !== false)
 }
 
+/** Every playable game route (menu + off-menu), for route lookups and CONTINUE. */
+export function playableGames(features: Record<string, boolean> = {}): GameSummary[] {
+  return [...GAMES, ...OFF_MENU_GAMES].filter(game => features[game.feature] !== false)
+}
+
 export function findGame(id: string, features: Record<string, boolean> = {}): GameSummary | undefined {
-  return availableGames(features).find(game => game.id === id)
+  return playableGames(features).find(game => game.id === id)
 }

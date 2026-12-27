@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { LAST_GAME_KEY, isGameRoute, readLastGame, writeLastGame } from '../../app/utils/last-game'
-import { availableGames } from '../../app/utils/games'
+import { playableGames } from '../../app/utils/games'
 
 function memoryStorage(seed: Record<string, string> = {}): Storage {
   const data = new Map<string, string>(Object.entries(seed))
@@ -25,8 +25,9 @@ function brokenStorage(): Storage {
 
 describe('last-game memory (nav CONTINUE)', () => {
   it('recognises real game routes only', () => {
-    const games = availableGames({ trivia: true })
+    const games = playableGames({ trivia: true })
     expect(isGameRoute('/game/card-reading', games)).toBe(true)
+    // The multiple-choice page is still a playable route (reached through a deck).
     expect(isGameRoute('/game/friends-trivia', games)).toBe(true)
     expect(isGameRoute('/', games)).toBe(false)
     expect(isGameRoute('/game/nope', games)).toBe(false)
