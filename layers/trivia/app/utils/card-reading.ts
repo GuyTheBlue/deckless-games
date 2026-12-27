@@ -41,7 +41,8 @@ import type {
   QuestionDifficulty,
   ReaderMode
 } from '../../../../app/types/game'
-import { filterQuestions, pickQuestions } from './trivia-engine'
+import { normaliseTags, slotPool } from './question-tags'
+import { shuffle } from './trivia-engine'
 
 export const DEFAULT_QUESTIONS_PER_CARD = 6
 export const DEFAULT_TURNS = 6
@@ -104,6 +105,25 @@ export function normaliseSlotColours(
   })
 }
 
+/**
+ * Clean a per-slot tag assignment list: each slot's tags are normalised
+ * (lowercase, trimmed, deduped), missing slots become `[]` (no filter = all
+ * questions), so the result is always `slots` tag arrays.
+ */
+export function normaliseSlotTags(
+  input: readonly (readonly unknown[])[] | null | undefined,
+  slots: number = MAX_QUESTIONS_PER_CARD
+): string[][] {
+  const count = Math.max(1, Math.trunc(Number.isFinite(slots) ? slots : MAX_QUESTIONS_PER_CARD))
+  const source = Array.isArray(input) ? input : []
+  return Array.from({ length: count }, (_, index) => normaliseTags(source[index] as readonly unknown[] | undefined))
+}
+
+/** The tag filter for one question slot (0-based) off a slot-tag list. */
+export function slotTagsAt(slotTags: readonly (readonly string[])[] | undefined, slotIndex: number): string[] {
+  return normaliseTags(slotTags?.[slotIndex])
+}
+
 /** The colour for one question slot (0-based) off a colour list. */
 export function slotColourAt(colours: readonly string[] | undefined, slotIndex: number): string {
   const value = colours?.[slotIndex]
@@ -120,6 +140,12 @@ export interface CardReadingOptions {
   turns?: number
   /** Colour per question slot, index 0 = slot 1 (Q1). Defaults to SLOT_PALETTE. */
   colours?: string[]
+  /**
+   * Tag filter per question slot, index 0 = slot 1 (Q1). A slot only deals
+   * questions carrying ALL its tags (empty list = no filter, any question).
+   * Colours and tags travel together as the slot definition.
+   */
+  slotTags?: string[][]
   players?: { name: string }[]
   /** Index of the player who reads first. */
   readerIndex?: number
@@ -200,9 +226,13 @@ function scoreCards(cards: readonly Card[]): ScoreSummary {
 }
 
 /**
- * Deal a fresh card-reading session: filter the bank, pick
- * (questions per card) × (turns) distinct questions, cut them into one card
- * per turn, seat the players. Every card starts with no question picked.
+ * Deal a fresh card-reading session: one card per turn, `questionsPerCard`
+ * questions on each card. Every slot draws from its own tag-filtered pool
+ * (AND logic across the slot's tags, plus the deck difficulty) so a slot
+ * assigned ["friends","season 1"] only ever deals Friends S1 questions and a
+ * slot with no tags deals from the whole (mixed) bank. No question is dealt
+ * twice. When a slot's pool runs dry the card stops there and the deal stops —
+ * a filtered slot never gets a question that does not match its tags.
  */
 export function createCardReadingSession(
   bank: readonly Question[],
@@ -212,17 +242,34 @@ export function createCardReadingSession(
   const perCard = clampInt(options.questionsPerCard ?? DEFAULT_QUESTIONS_PER_CARD, 1, MAX_QUESTIONS_PER_CARD)
   const turnsWanted = clampInt(options.turns ?? DEFAULT_TURNS, 1, MAX_TURNS)
   const players = normalisePlayers(options.players)
+  const difficulty = options.difficulty ?? 'all'
+  const slotTags = normaliseSlotTags(options.slotTags, perCard)
 
-  const pool = filterQuestions(bank, { difficulty: options.difficulty ?? 'all' })
-  const picked = pickQuestions(pool, perCard * turnsWanted, options.rng)
+  // One shuffled pool per question slot (slot N only hears from its own tags).
+  const pools = slotTags.map(tags => shuffle(slotPool(bank, tags, difficulty), options.rng))
+  const used = new Set<string>()
 
   // One card per turn: X questions on each card, so N turns = N cards.
   const cards: Card[] = []
-  for (let start = 0; start < picked.length; start += perCard) {
-    const slice = picked.slice(start, start + perCard)
+  for (let turn = 0; turn < turnsWanted; turn++) {
+    const questions: CardQuestion[] = []
+    for (let slot = 0; slot < perCard; slot++) {
+      const pool = pools[slot] ?? []
+      let picked: Question | undefined
+      while (pool.length > 0 && !picked) {
+        const candidate = pool.shift() as Question
+        if (!used.has(candidate.id)) picked = candidate
+      }
+      // A slot with nothing left to deal ends the card — slot positions stay
+      // aligned with their colour and tag filter.
+      if (!picked) break
+      used.add(picked.id)
+      questions.push(createCardQuestion(picked))
+    }
+    if (questions.length === 0) break
     cards.push({
       id: `card-${cards.length + 1}`,
-      questions: slice.map(createCardQuestion),
+      questions,
       pickedQuestionIndex: null
     })
   }
@@ -236,6 +283,8 @@ export function createCardReadingSession(
     // Colour per question slot (index 0 = Q1): frozen into the session so a
     // settings change mid-game does not repaint the deck in play.
     colours: normaliseSlotColours(options.colours, perCard),
+    // Tag filter per question slot — the slot identity frozen with the deal.
+    slotTags,
     currentIndex: 0,
     score: 0,
     status: cards.length > 0 ? 'playing' : 'finished',

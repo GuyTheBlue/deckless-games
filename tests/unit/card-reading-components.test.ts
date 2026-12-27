@@ -8,10 +8,11 @@ import CardReadingSettingsPanel from '../../app/components/card-reading/Settings
 import UiPixelPanel from '../../app/components/ui/PixelPanel.vue'
 import { SLOT_PALETTE } from '../../layers/trivia/app/utils/card-reading'
 import {
+  defaultCardReadingPresets,
   defaultCardReadingSettings,
   normaliseCardReadingSettings
 } from '../../layers/trivia/app/utils/card-reading-settings'
-import type { Card, CardMark, CardQuestion } from '../../app/types/game'
+import type { Card, CardMark, CardQuestion, Question, QuestionDifficulty, QuestionType } from '../../app/types/game'
 
 const global = { components: { UiPixelPanel, CardReadingSettingsPanel } }
 
@@ -76,7 +77,9 @@ describe('card-reading/Setup.vue', () => {
       difficulty: 'all',
       questionsPerCard: 6,
       turns: 6,
-      colours: defaultCardReadingSettings().colours.slice(0, 6)
+      colours: defaultCardReadingSettings().colours.slice(0, 6),
+      // One tag filter per question slot; no tags = any question.
+      slotTags: [[], [], [], [], [], []]
     })
   })
 
@@ -543,6 +546,285 @@ describe('card-reading/SettingsPanel.vue', () => {
 
     expect(wrapper.text()).toContain('DECK WILL BE SHORT')
     expect(wrapper.find('[data-forecast="pack"]').text()).toBe('10 ÷ 6 = 1 POTENTIAL CARDS IN THIS PACK')
+  })
+})
+
+/** Synthetic mixed bank for the tag-filter UI tests. */
+function mixedQuestionBank(): Question[] {
+  const make = (
+    id: string,
+    tags: string[],
+    difficulty: QuestionDifficulty = 'easy',
+    type: QuestionType = 'open'
+  ): Question => ({
+    id,
+    question: `Question ${id}?`,
+    answer: `Answer ${id}`,
+    difficulty,
+    type,
+    options: type === 'multiple-choice' ? ['A', 'B', 'C', `Answer ${id}`] : null,
+    tags,
+    color: '#4CAF50'
+  })
+
+  return [
+    make('f1', ['friends', 'season 1']),
+    make('f2', ['friends', 'season 1'], 'hard', 'multiple-choice'),
+    make('f3', ['friends', 'season 2'], 'medium'),
+    make('b1', ['bbt', 'season 1'], 'easy', 'multiple-choice'),
+    make('b2', ['bbt', 'season 1'], 'hard'),
+    make('b3', ['bbt', 'season 2'], 'medium', 'multiple-choice')
+  ]
+}
+
+describe('card-reading/SettingsPanel.vue — presets, tag filters, drag reorder', () => {
+  const bank = mixedQuestionBank()
+
+  it('offers the built-in presets in the selector and emits apply-preset', async () => {
+    const wrapper = mount(CardReadingSettingsPanel, {
+      props: {
+        settings: defaultCardReadingSettings(),
+        available: bank.length,
+        presets: defaultCardReadingPresets(),
+        activePresetId: 'friends-6'
+      },
+      global
+    })
+
+    const select = wrapper.find('#gg-cset-preset')
+    const options = wrapper.findAll('option').map(option => option.text())
+    expect(options).toContain('FRIENDS TRIVIA 6')
+    expect(options).toContain('FRIENDS TRIVIA 10')
+    expect(options).toContain('MIXED TRIVIA 6')
+    expect((select.element as HTMLSelectElement).value).toBe('friends-6')
+
+    await select.setValue('mixed-6')
+    expect(wrapper.emitted('apply-preset')).toEqual([['mixed-6']])
+  })
+
+  it('saves the current settings under a typed preset name', async () => {
+    const wrapper = mount(CardReadingSettingsPanel, {
+      props: { settings: defaultCardReadingSettings(), available: bank.length, presets: defaultCardReadingPresets() },
+      global
+    })
+
+    await wrapper.find('#gg-cset-preset-name').setValue('Sunday Night')
+    await wrapper.find('.gg-cset__preset-save').trigger('click')
+
+    expect(wrapper.emitted('save-preset')).toEqual([['Sunday Night']])
+  })
+
+  it('offers DELETE PRESET only for a saved preset, not a built-in', async () => {
+    const custom = {
+      id: 'custom-mine',
+      name: 'Mine',
+      builtIn: false,
+      settings: defaultCardReadingSettings()
+    }
+    const withCustom = mount(CardReadingSettingsPanel, {
+      props: {
+        settings: defaultCardReadingSettings(),
+        available: bank.length,
+        presets: [...defaultCardReadingPresets(), custom],
+        activePresetId: 'custom-mine'
+      },
+      global
+    })
+    await withCustom.find('.gg-cset__preset-delete').trigger('click')
+    expect(withCustom.emitted('delete-preset')).toEqual([['custom-mine']])
+
+    const builtIn = mount(CardReadingSettingsPanel, {
+      props: {
+        settings: defaultCardReadingSettings(),
+        available: bank.length,
+        presets: defaultCardReadingPresets(),
+        activePresetId: 'friends-6'
+      },
+      global
+    })
+    expect(builtIn.find('.gg-cset__preset-delete').exists()).toBe(false)
+  })
+
+  it('assigns tags to a slot (multi-select, AND logic) and clears them again', async () => {
+    const wrapper = mount(CardReadingSettingsPanel, {
+      props: { settings: normaliseCardReadingSettings({ questionsPerCard: 2 }), available: bank.length, questions: bank },
+      global
+    })
+
+    // Tags offered come from the bank: series + difficulty + format categories.
+    expect(wrapper.text()).toContain('SERIES')
+    expect(wrapper.find('[aria-label="Slot 1 tag friends"]').exists()).toBe(true)
+    expect(wrapper.find('[aria-label="Slot 1 tag hard"]').exists()).toBe(true)
+    expect(wrapper.find('[aria-label="Slot 1 tag bbt"]').exists()).toBe(true)
+
+    await wrapper.find('[aria-label="Slot 1 tag friends"]').trigger('click')
+    let patch = wrapper.emitted('change')?.at(-1)?.[0] as { slotTags: string[][] }
+    expect(patch.slotTags[0]).toEqual(['friends'])
+
+    // Slot 2 has its own filter — toggling it does not touch slot 1.
+    await wrapper.find('[aria-label="Slot 2 tag bbt"]').trigger('click')
+    patch = wrapper.emitted('change')?.at(-1)?.[0] as { slotTags: string[][] }
+    expect(patch.slotTags[0]).toEqual([])
+    expect(patch.slotTags[1]).toEqual(['bbt'])
+  })
+
+  it('shows the slot tag filter on the summary and removes a tag when tapped again', async () => {
+    const settings = normaliseCardReadingSettings({
+      questionsPerCard: 1,
+      slotTags: [['friends', 'season 1']]
+    })
+    const wrapper = mount(CardReadingSettingsPanel, {
+      props: { settings, available: bank.length, questions: bank },
+      global
+    })
+
+    expect(wrapper.find('.gg-cset__tagpick-summary').text()).toBe('TAGS: FRIENDS + SEASON 1')
+    expect(wrapper.find('[aria-label="Slot 1 tag friends"]').attributes('aria-pressed')).toBe('true')
+
+    await wrapper.find('[aria-label="Slot 1 tag friends"]').trigger('click')
+    const patch = wrapper.emitted('change')?.at(-1)?.[0] as { slotTags: string[][] }
+    expect(patch.slotTags[0]).toEqual(['season 1'])
+  })
+
+  it('counts each slot off the bank and forecasts with the combined filters', () => {
+    const settings = normaliseCardReadingSettings({
+      questionsPerCard: 2,
+      turns: 1,
+      slotTags: [['friends'], ['bbt']]
+    })
+    const wrapper = mount(CardReadingSettingsPanel, {
+      props: { settings, available: bank.length, questions: bank },
+      global
+    })
+
+    const counts = wrapper.findAll('.gg-cset__slot-count').map(node => node.text())
+    expect(counts).toEqual(['3 MATCHES', '3 MATCHES'])
+    // Union of friends + bbt = all 6 questions; 2 × 1 = 2 used.
+    expect(wrapper.find('[data-forecast="usage"]').text()).toBe('USING 2 × 1 = 2 QUESTIONS OUT OF 6 AVAILABLE')
+    expect(wrapper.find('[data-forecast="pack"]').text()).toBe('6 ÷ 2 = 3 POTENTIAL CARDS IN THIS PACK')
+  })
+
+  it('reorders slots by drag-and-drop (dragstart → drop)', async () => {
+    const wrapper = mount(CardReadingSettingsPanel, {
+      props: { settings: normaliseCardReadingSettings({ questionsPerCard: 3 }), available: bank.length, questions: bank },
+      global
+    })
+
+    const slots = wrapper.findAll('.gg-cset__slot')
+    expect(slots).toHaveLength(3)
+
+    await slots[0]?.trigger('dragstart')
+    await slots[2]?.trigger('drop')
+
+    expect(wrapper.emitted('reorder')).toEqual([[0, 2]])
+  })
+
+  it('reorders slots with the move buttons (touch/keyboard fallback) and clamps the ends', async () => {
+    const wrapper = mount(CardReadingSettingsPanel, {
+      props: { settings: normaliseCardReadingSettings({ questionsPerCard: 3 }), available: bank.length, questions: bank },
+      global
+    })
+
+    await wrapper.find('[aria-label="Move slot 1 later"]').trigger('click')
+    await wrapper.find('[aria-label="Move slot 3 earlier"]').trigger('click')
+    expect(wrapper.emitted('reorder')).toEqual([[0, 1], [2, 1]])
+
+    expect(wrapper.find('[aria-label="Move slot 1 earlier"]').attributes('disabled')).toBeDefined()
+    expect(wrapper.find('[aria-label="Move slot 3 later"]').attributes('disabled')).toBeDefined()
+  })
+})
+
+describe('card-reading/Setup.vue — presets, tags, draggable slots', () => {
+  const bank = mixedQuestionBank()
+
+  it('applies a preset from the selector: deck, slot colours and tag filters all load', async () => {
+    const wrapper = mount(CardReadingSetup, {
+      props: { counts: { all: 6, easy: 2, medium: 2, hard: 2 }, questions: bank, presets: defaultCardReadingPresets() },
+      global
+    })
+    await wrapper.find('.gg-setup__settings-toggle').trigger('click')
+
+    await wrapper.find('#gg-cset-preset').setValue('friends-10')
+
+    expect(wrapper.emitted('preset-applied')).toEqual([['friends-10']])
+    const emitted = wrapper.emitted('update:settings')?.at(-1)?.[0] as { questionsPerCard: number, slotTags: string[][] }
+    expect(emitted.questionsPerCard).toBe(10)
+    expect(emitted.slotTags.slice(0, 10)).toEqual(Array.from({ length: 10 }, () => ['friends']))
+    expect(wrapper.findAll('.gg-cset__slot')).toHaveLength(10)
+  })
+
+  it('emits save-preset and delete-preset from the settings panel', async () => {
+    const wrapper = mount(CardReadingSetup, {
+      props: {
+        counts: { all: 6, easy: 2, medium: 2, hard: 2 },
+        questions: bank,
+        presets: [...defaultCardReadingPresets(), { id: 'custom-mine', name: 'Mine', builtIn: false, settings: defaultCardReadingSettings() }],
+        activePresetId: 'custom-mine'
+      },
+      global
+    })
+    await wrapper.find('.gg-setup__settings-toggle').trigger('click')
+
+    await wrapper.find('#gg-cset-preset-name').setValue('Mine')
+    await wrapper.find('.gg-cset__preset-save').trigger('click')
+    expect(wrapper.emitted('save-preset')).toEqual([['Mine']])
+
+    await wrapper.find('.gg-cset__preset-delete').trigger('click')
+    expect(wrapper.emitted('delete-preset')).toEqual([['custom-mine']])
+  })
+
+  it('moves a slot with its colour and tag filter when reordered', async () => {
+    const settings = normaliseCardReadingSettings({
+      questionsPerCard: 2,
+      colours: ['#111111', '#222222'],
+      slotTags: [['friends'], ['bbt']]
+    })
+    const wrapper = mount(CardReadingSetup, {
+      props: { counts: { all: 6, easy: 2, medium: 2, hard: 2 }, settings, questions: bank },
+      global
+    })
+    await wrapper.find('.gg-setup__settings-toggle').trigger('click')
+
+    await wrapper.find('[aria-label="Move slot 1 later"]').trigger('click')
+
+    const emitted = wrapper.emitted('update:settings')?.at(-1)?.[0] as { colours: string[], slotTags: string[][] }
+    expect(emitted.colours.slice(0, 2)).toEqual(['#222222', '#111111'])
+    expect(emitted.slotTags.slice(0, 2)).toEqual([['bbt'], ['friends']])
+    // A hand-edit takes the table off any saved preset.
+    expect(wrapper.emitted('preset-applied')?.at(-1)).toEqual([null])
+  })
+
+  it('carries the slot tag filters into the start payload', async () => {
+    const settings = normaliseCardReadingSettings({
+      questionsPerCard: 2,
+      turns: 1,
+      slotTags: [['friends', 'season 1'], ['bbt']]
+    })
+    const wrapper = mount(CardReadingSetup, {
+      props: { counts: { all: 6, easy: 2, medium: 2, hard: 2 }, settings, questions: bank },
+      global
+    })
+
+    await wrapper.find('form').trigger('submit')
+
+    const payload = wrapper.emitted('start')?.[0]?.[0] as { slotTags: string[][] }
+    expect(payload.slotTags).toEqual([['friends', 'season 1'], ['bbt']])
+  })
+
+  it('forecasts with the tag filters when the bank is given', async () => {
+    const settings = normaliseCardReadingSettings({
+      questionsPerCard: 2,
+      turns: 2,
+      slotTags: [['friends'], ['bbt']]
+    })
+    const wrapper = mount(CardReadingSetup, {
+      props: { counts: { all: 6, easy: 2, medium: 2, hard: 2 }, settings, questions: bank },
+      global
+    })
+
+    expect(wrapper.text()).toContain('2 CARDS · 4 QUESTIONS')
+    await wrapper.find('.gg-setup__settings-toggle').trigger('click')
+    expect(wrapper.find('[data-forecast="usage"]').text()).toBe('USING 2 × 2 = 4 QUESTIONS OUT OF 6 AVAILABLE')
   })
 })
 

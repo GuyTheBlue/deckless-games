@@ -29,6 +29,8 @@ export interface CardReadingConfig {
   turns: number
   /** Colour per question slot, index 0 = slot 1 (Q1). */
   colours?: string[]
+  /** Tag filter per question slot, index 0 = slot 1 (Q1); [] = any question. */
+  slotTags?: string[][]
   players: { name: string }[]
   readerMode: ReaderMode
 }
@@ -74,6 +76,7 @@ export function useCardReading() {
       questionsPerCard: options.questionsPerCard ?? DEFAULT_QUESTIONS_PER_CARD,
       turns: options.turns ?? DEFAULT_TURNS,
       colours: options.colours,
+      slotTags: options.slotTags,
       players: options.players.length > 0 ? options.players : [{ name: 'Player 1' }],
       readerMode: options.readerMode ?? 'rotate'
     }

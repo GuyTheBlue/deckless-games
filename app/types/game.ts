@@ -89,6 +89,12 @@ export interface GameSession {
    * question per card and leaves it out.
    */
   colours?: string[]
+  /**
+   * Tag filter per question slot, index 0 = slot 1 (Q1), frozen into the
+   * session at deal time. A slot only deals questions carrying ALL its tags
+   * (empty list = no filter). Card-reading only; trivia mode leaves it out.
+   */
+  slotTags?: string[][]
 }
 
 /** Optional question filter accepted by the trivia engine. */
