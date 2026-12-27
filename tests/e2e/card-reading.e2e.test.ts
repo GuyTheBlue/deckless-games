@@ -48,6 +48,10 @@ describe('card-reading game', () => {
     expect(html).toContain('PICK A DECK')
     expect(html).toContain('DECKS')
     expect(html).not.toContain('GAME TYPE')
+    // Play style: Free Play sits alongside One for One.
+    expect(html).toContain('PLAY STYLE')
+    expect(html).toContain('ONE FOR ONE')
+    expect(html).toContain('FREE PLAY')
     expect(html).toContain('FRIENDS TRIVIA 6')
     expect(html).toContain('FRIENDS TRIVIA — MULTIPLE CHOICE')
     expect(html).toContain('HARD DEFAULT')

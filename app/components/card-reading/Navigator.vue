@@ -12,6 +12,12 @@ const props = defineProps<{
   currentIndex: number
   /** Colour per question slot, index 0 = slot 1 (Q1). */
   colours?: string[]
+  /**
+   * Compact mode: no jump grid — just prev/next and the card count ("CARD 2
+   * OF 6" + "6 CARDS IN THE DECK"). The play page uses it so the deck is not
+   * spread out across the table.
+   */
+  compact?: boolean
 }>()
 
 const emit = defineEmits<{
@@ -56,7 +62,7 @@ function labelFor(index: number): string {
 </script>
 
 <template>
-  <nav class="gg-qnav" aria-label="Turn navigation">
+  <nav class="gg-qnav" :class="{ 'gg-qnav--compact': compact }" aria-label="Turn navigation">
     <div class="gg-qnav__controls">
       <button
         type="button"
@@ -69,7 +75,8 @@ function labelFor(index: number): string {
       </button>
 
       <p class="gg-qnav__counter font-pixel" aria-live="polite">
-        TURN {{ currentIndex + 1 }} OF {{ total }}
+        <template v-if="compact">CARD {{ currentIndex + 1 }} OF {{ total }}</template>
+        <template v-else>TURN {{ currentIndex + 1 }} OF {{ total }}</template>
       </p>
 
       <button
@@ -83,7 +90,11 @@ function labelFor(index: number): string {
       </button>
     </div>
 
-    <div class="gg-qnav__jump">
+    <p v-if="compact" class="gg-qnav__count font-pixel" data-card-count>
+      {{ total }} CARD{{ total === 1 ? '' : 'S' }} IN THE DECK
+    </p>
+
+    <div v-else class="gg-qnav__jump">
       <ul class="gg-qnav__grid">
         <li v-for="(card, index) in cards" :key="card.id">
           <button
@@ -150,6 +161,15 @@ function labelFor(index: number): string {
   letter-spacing: 0.08em;
   text-align: center;
   color: var(--color-nes-white);
+}
+
+/* Compact mode — the deck count sits under the prev/next controls instead of
+   a grid of every card spread across the table. */
+.gg-qnav__count {
+  font-size: 8px;
+  letter-spacing: 0.1em;
+  text-align: center;
+  color: var(--color-nes-cyan);
 }
 
 .gg-qnav__jump {

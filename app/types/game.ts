@@ -59,6 +59,24 @@ export type CardMark = 'correct' | 'wrong' | null
 /** Does the reader role rotate every turn (card), or stay with one reader? */
 export type ReaderMode = 'rotate' | 'stay'
 
+/**
+ * Which way the card-reading game is played:
+ *  - 'one-for-one' — the classic flow: one card per turn, the reader picks ONE
+ *    question off it, marks it and the table moves to the next card.
+ *  - 'free-play'   — user-driven: a single card sits in the middle, the reader
+ *    reads as many questions off it as they like, any player answers, marks are
+ *    per question, turns switch manually by tapping a player icon.
+ */
+export type GameType = 'one-for-one' | 'free-play'
+
+/**
+ * The order the table walks when a Free Play turn is ended:
+ *  - 'default'    — seat order (the order players were entered at the table)
+ *  - 'ascending'  — names A → Z
+ *  - 'descending' — names Z → A
+ */
+export type PlayerOrder = 'default' | 'ascending' | 'descending'
+
 /** One run through a game's cards: N turns = N cards. */
 export interface GameSession {
   id: string

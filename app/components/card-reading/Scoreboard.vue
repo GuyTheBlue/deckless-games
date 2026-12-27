@@ -7,11 +7,13 @@ defineProps<{
   tallies: PlayerTally[]
   /** Player id currently reading — gets a READER tag. */
   readerId?: string | null
+  /** Bigger board: larger values and player lines (the play page's main score display). */
+  large?: boolean
 }>()
 </script>
 
 <template>
-  <UiPixelPanel as="section" accent="cyan" class="gg-board">
+  <UiPixelPanel as="section" accent="cyan" class="gg-board" :class="{ 'gg-board--large': large }">
     <h2 class="gg-board__heading font-pixel">
       SCOREBOARD
     </h2>
@@ -143,5 +145,37 @@ defineProps<{
   font-size: 7px;
   letter-spacing: 0.1em;
   color: color-mix(in srgb, var(--color-nes-white) 55%, transparent);
+}
+
+/* Bigger scoring board — the play page's main score display. */
+.gg-board--large {
+  gap: 1.1rem;
+  padding: 1.4rem 1.1rem;
+}
+
+.gg-board--large .gg-board__heading {
+  font-size: 10px;
+}
+
+.gg-board--large .gg-board__label {
+  font-size: 8px;
+}
+
+.gg-board--large .gg-board__value {
+  font-size: 1.6rem;
+}
+
+.gg-board--large .gg-board__player {
+  padding: 0.35rem 0;
+}
+
+.gg-board--large .gg-board__name,
+.gg-board--large .gg-board__player-score {
+  font-size: 11px;
+}
+
+.gg-board--large .gg-board__tag {
+  font-size: 7px;
+  padding: 0.2rem 0.35rem;
 }
 </style>

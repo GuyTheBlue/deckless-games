@@ -1,15 +1,23 @@
 <script setup lang="ts">
+import type { GameType } from '~/types/game'
 import type { CardReadingConfig } from '~/composables/useCardReading'
+import { activePlayerColours } from '~~/layers/trivia/app/utils/card-reading-settings'
 import type { CardReadingSettings } from '~/composables/useCardReadingSettings'
 
-// Card-reading game mode — the physical trivia board game model: pick a card
-// (one turn), pick ONE question off it, read it aloud, reveal the answer, mark
-// that question correct/wrong, then move to the next card. One mark per turn.
-// Free navigation — every card stays reachable and every mark stays editable.
+// Card-reading game mode, played one of two ways (the PLAY STYLE setting,
+// saved with the deck):
+//   ONE FOR ONE — the physical trivia board game model: one card per turn, the
+//   reader picks ONE question off it, reads it aloud, reveals the answer, marks
+//   it correct/wrong, then moves to the next card. Every mark stays editable.
+//   FREE PLAY — user-driven: ONE card sits in the middle, the reader reads as
+//   many questions off it as they like, any player answers, marks are per
+//   question, turns switch by tapping a player icon, stats per player and a
+//   reshuffle at the end of the deck.
 // Setup → play → results, with the session held in useState so a trip back to
-// the menu does not lose the deck. Game-type settings (questions per card,
-// turns, difficulty, player count, colour per question slot) are shared across
-// every card-reading game and persisted in localStorage.
+// the menu does not lose the deck. Game-type settings (play style, player
+// order, questions per card, turns, difficulty, player count, colour per
+// question slot) are shared across every card-reading game and persisted in
+// localStorage.
 const config = useRuntimeConfig()
 
 if (config.public.features.trivia === false) {
@@ -41,7 +49,6 @@ const {
   complete,
   reader,
   answerer,
-  turn,
   start,
   playAgain,
   goTo,
@@ -53,13 +60,19 @@ const {
   finish,
   clear
 } = useCardReading()
+const freePlay = useFreePlay()
+
+/** Which way the table is playing right now (null = no session in flight). */
+const playing = useState<GameType | null>('gg-card-reading-playing-type', () => null)
 
 // Re-entering the page with a live session resumes play; a cold load starts
 // at setup (also what SSR renders, so the setup screen is crawlable).
-const showSetup = ref(!session.value)
+const showSetup = ref(!playing.value)
 
 const phase = computed<'setup' | 'play' | 'over'>(() => {
-  if (showSetup.value || !session.value) return 'setup'
+  if (showSetup.value || !playing.value) return 'setup'
+  if (playing.value === 'free-play') return freePlay.session.value ? 'play' : 'setup'
+  if (!session.value) return 'setup'
   if (session.value.status === 'finished') return 'over'
   return 'play'
 })
@@ -77,14 +90,42 @@ const answererName = computed(() => {
 })
 
 const subtitle = computed(() => {
-  if (phase.value === 'setup' || !session.value) return 'READ IT OUT LOUD · REVEAL · MARK IT'
+  if (phase.value === 'setup' || !playing.value) return 'READ IT OUT LOUD · REVEAL · MARK IT'
+  if (playing.value === 'free-play') {
+    const live = freePlay.session.value
+    if (!live) return 'FREE PLAY'
+    if (live.status === 'finished') return 'FREE PLAY · DECK COMPLETE'
+    const seats = live.players.length === 1 ? 'SOLO' : `${live.players.length} PLAYERS`
+    return `${seats} · FREE PLAY · CARD ${live.currentIndex + 1} OF ${live.cards.length}`
+  }
+  if (!session.value) return 'READ IT OUT LOUD · REVEAL · MARK IT'
   if (phase.value === 'over') return 'FINAL SCORE'
   const seats = session.value.players.length === 1 ? 'SOLO' : `${session.value.players.length} PLAYERS`
-  return session.value.turns > 1 ? `${seats} · TURN ${turn.value} OF ${session.value.turns}` : seats
+  return `${seats} · CARD ${session.value.currentIndex + 1} OF ${session.value.cards.length}`
 })
 
 function onStart(payload: CardReadingConfig) {
-  start(payload)
+  const gameType = settings.value.gameType
+  playing.value = gameType
+  if (gameType === 'free-play') {
+    // Free Play keeps its own session slot; drop any stale One for One deal.
+    clear()
+    const colours = activePlayerColours(settings.value)
+    freePlay.start({
+      difficulty: payload.difficulty,
+      questionsPerCard: payload.questionsPerCard,
+      turns: payload.turns,
+      colours: payload.colours,
+      slotTags: payload.slotTags,
+      slotTitles: payload.slotTitles,
+      players: payload.players.map((player, index) => ({ name: player.name, colour: colours[index] })),
+      playerOrder: settings.value.playerOrder
+    })
+  }
+  else {
+    freePlay.clear()
+    start(payload)
+  }
   showSetup.value = false
 }
 
@@ -135,6 +176,8 @@ function onPlayAgain() {
 
 function onNewGame() {
   clear()
+  freePlay.clear()
+  playing.value = null
   showSetup.value = true
 }
 
@@ -179,7 +222,12 @@ useSeoMeta({
       @play-route="onPlayRoute"
     />
 
-    <div v-else-if="phase === 'play' && session && card" class="gg-cr__table">
+    <FreePlayBoard
+      v-else-if="phase === 'play' && playing === 'free-play'"
+      @new-game="onNewGame"
+    />
+
+    <div v-else-if="phase === 'play' && playing === 'one-for-one' && session && card" class="gg-cr__table">
       <div class="gg-cr__main">
         <CardReadingCard
           :card="card"
@@ -197,6 +245,7 @@ useSeoMeta({
         />
 
         <CardReadingNavigator
+          compact
           :cards="session.cards"
           :current-index="session.currentIndex"
           :colours="session.colours"
@@ -208,6 +257,7 @@ useSeoMeta({
 
       <aside class="gg-cr__side">
         <CardReadingScoreboard
+          large
           :summary="summary"
           :tallies="tallies"
           :reader-id="reader?.id ?? null"
@@ -415,7 +465,7 @@ useSeoMeta({
 
   .gg-cr__table {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) 17rem;
+    grid-template-columns: minmax(0, 1fr) 20rem;
     align-items: start;
     gap: 1.5rem;
   }
