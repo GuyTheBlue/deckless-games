@@ -9,9 +9,11 @@ import {
   readCardReadingSettings,
   readCustomPresets,
   moveSlot,
+  rekeyPresetId,
   saveCustomPreset,
   setSlotTags,
   setSlotTitle as setSlotTitleIn,
+  updateCustomPreset,
   writeCardReadingSettings
 } from '~~/layers/trivia/app/utils/card-reading-settings'
 import type {
@@ -99,6 +101,22 @@ export function useCardReadingSettings() {
     customPresets.value = deleteCustomPreset(window.localStorage, id)
   }
 
+  /**
+   * Save over one of the player's own presets IN PLACE (the "SAVE" action):
+   * same id, new name and the current settings. Built-ins are never stored,
+   * so an unknown id is a no-op — a default preset can only be copied.
+   */
+  function updatePreset(id: string, name?: string): string | null {
+    if (!import.meta.client) return null
+    const existing = customPresets.value.find(preset => preset.id === id)
+    if (!existing) return null
+    const wantedName = name ?? existing.name
+    // A rename re-keys the id to the new name's slug — report the id it ends up on.
+    const nextId = rekeyPresetId(customPresets.value, existing.id, wantedName)
+    customPresets.value = updateCustomPreset(window.localStorage, existing.id, wantedName, settings.value)
+    return nextId
+  }
+
   /** Apply a preset by id (built-in or saved) and persist the result. */
   function applyPresetById(id: string): CardReadingPreset | undefined {
     const preset = findPreset(presets.value, id)
@@ -129,6 +147,7 @@ export function useCardReadingSettings() {
     reorderSlots,
     savePreset,
     deletePreset,
+    updatePreset,
     applyPresetById,
     setDifficulty,
     setPlayerMode,
