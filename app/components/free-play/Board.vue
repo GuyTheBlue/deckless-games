@@ -9,6 +9,8 @@ import { nextAnswererIndex } from '~~/layers/trivia/app/utils/free-play'
 // end of the deck: the stats summary plus RESHUFFLE (same deck, same setup).
 const emit = defineEmits<{
   'new-game': []
+  /** Cancel the game in flight and go back to the landing page (deck stays saved). */
+  exit: []
 }>()
 
 const {
@@ -136,6 +138,16 @@ const answererName = computed(() => answerer.value?.name ?? 'You')
 
           <button type="button" class="gg-fpb__btn gg-fpb__btn--ghost font-pixel" @click="emit('new-game')">
             NEW GAME
+          </button>
+
+          <button
+            type="button"
+            class="gg-fpb__btn gg-fpb__btn--ghost font-pixel"
+            data-exit-game
+            aria-label="Exit game"
+            @click="emit('exit')"
+          >
+            EXIT
           </button>
         </aside>
       </div>
