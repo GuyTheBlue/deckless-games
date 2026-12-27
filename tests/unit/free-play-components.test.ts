@@ -1,0 +1,253 @@
+// @vitest-environment nuxt
+import { describe, expect, it } from 'vitest'
+import { mount } from '@vue/test-utils'
+import { mountSuspended } from '@nuxt/test-utils/runtime'
+import FreePlayPlayers from '../../app/components/free-play/Players.vue'
+import FreePlayCard from '../../app/components/free-play/Card.vue'
+import FreePlayStats from '../../app/components/free-play/Stats.vue'
+import CardReadingSetup from '../../app/components/card-reading/Setup.vue'
+import UiPixelPanel from '../../app/components/ui/PixelPanel.vue'
+import { defaultCardReadingDecks, defaultCardReadingSettings } from '../../layers/trivia/app/utils/card-reading-settings'
+import type { FreePlayCard as FreePlayCardType, FreePlayQuestion, FreePlayPlayer } from '../../layers/trivia/app/utils/free-play'
+
+const global = { components: { UiPixelPanel } }
+
+const PLAYERS: FreePlayPlayer[] = [
+  { id: 'player-1', name: 'Alice', colour: '#F44336' },
+  { id: 'player-2', name: 'Bob', colour: '#2196F3' },
+  { id: 'player-3', name: 'Cara', colour: '#4CAF50' }
+]
+
+function makeQuestion(id: string, overrides: Partial<FreePlayQuestion> = {}): FreePlayQuestion {
+  return {
+    question: {
+      id,
+      question: `Question ${id}?`,
+      answer: `Answer ${id}`,
+      difficulty: 'easy',
+      type: 'open',
+      options: null,
+      tags: ['friends'],
+      color: '#4CAF50'
+    },
+    revealed: false,
+    answerState: 'unanswered',
+    answeredBy: null,
+    ...overrides
+  }
+}
+
+function makeCard(id: string, questions: FreePlayQuestion[]): FreePlayCardType {
+  return { id, questions }
+}
+
+describe('free-play/Players.vue', () => {
+  it('shows a tile per player with answering / reading / next badges', () => {
+    const wrapper = mount(FreePlayPlayers, {
+      props: { players: PLAYERS, readerIndex: 0, answererIndex: 1, nextIndex: 2 },
+      global
+    })
+
+    const tiles = wrapper.findAll('.gg-fpplayer')
+    expect(tiles).toHaveLength(3)
+    expect(tiles[0]?.text()).toContain('Alice')
+    expect(tiles[0]?.text()).toContain('READING')
+    expect(tiles[1]?.text()).toContain('ANSWERING')
+    expect(tiles[2]?.text()).toContain('NEXT')
+    // Each tile paints the player's own colour.
+    expect(tiles[0]?.attributes('style')).toContain('#F44336')
+    expect(wrapper.find('[data-player-answerer="1"]').attributes('aria-pressed')).toBe('true')
+  })
+
+  it('taps a player tile to switch the answerer and READ to hand over the card', async () => {
+    const wrapper = mount(FreePlayPlayers, {
+      props: { players: PLAYERS, readerIndex: 0, answererIndex: 1, nextIndex: 2 },
+      global
+    })
+
+    await wrapper.find('[data-player-answerer="2"]').trigger('click')
+    expect(wrapper.emitted('answerer')).toEqual([[2]])
+
+    await wrapper.find('[data-player-reader="1"]').trigger('click')
+    expect(wrapper.emitted('reader')).toEqual([[1]])
+  })
+})
+
+describe('free-play/Card.vue', () => {
+  const baseProps = {
+    questionIndex: 1,
+    cardIndex: 0,
+    cardsTotal: 3,
+    readerName: 'Alice',
+    answererName: 'Bob'
+  }
+
+  it('shows the question counter, the card counter and the reader/answerer line', () => {
+    const card = makeCard('c1', [makeQuestion('q1'), makeQuestion('q2'), makeQuestion('q3')])
+    const wrapper = mount(FreePlayCard, { props: { ...baseProps, card }, global })
+
+    const text = wrapper.text()
+    expect(wrapper.find('[data-question-counter]').text()).toBe('QUESTION 2 OF 3 ON THIS CARD')
+    expect(text).toContain('CARD 1 OF 3')
+    expect(text).toContain('READER: Alice · ANSWERING: Bob')
+    expect(text).toContain('Q2 / 3')
+    expect(text).toContain('Question q2?')
+  })
+
+  it('marks every dot with its own verdict and highlights the question in play', () => {
+    const card = makeCard('c1', [
+      makeQuestion('q1', { answerState: 'correct', answeredBy: 'player-1' }),
+      makeQuestion('q2', { answerState: 'incorrect', answeredBy: 'player-2', revealed: true }),
+      makeQuestion('q3')
+    ])
+    const wrapper = mount(FreePlayCard, { props: { ...baseProps, card }, global })
+
+    const dots = wrapper.findAll('.gg-fpcard__q')
+    expect(dots).toHaveLength(3)
+    expect(dots[0]?.classes()).toContain('gg-fpcard__q--correct')
+    expect(dots[1]?.classes()).toContain('gg-fpcard__q--current')
+    expect(dots[1]?.classes()).toContain('gg-fpcard__q--wrong')
+    expect(dots[2]?.classes()).not.toContain('gg-fpcard__q--correct')
+    expect(dots[1]?.attributes('aria-pressed')).toBe('true')
+
+    // The active mark is pressed for the question in play (wrong).
+    expect(wrapper.find('[data-mark="wrong"]').attributes('aria-pressed')).toBe('true')
+    expect(wrapper.find('[data-mark="correct"]').attributes('aria-pressed')).toBe('false')
+  })
+
+  it('walks questions and cards through the pager and emits picks', async () => {
+    const card = makeCard('c1', [makeQuestion('q1'), makeQuestion('q2')])
+    const wrapper = mount(FreePlayCard, { props: { ...baseProps, card, questionIndex: 0 }, global })
+
+    expect(wrapper.find('[aria-label="Previous question"]').attributes('disabled')).toBeDefined()
+    await wrapper.find('[aria-label="Next question"]').trigger('click')
+    expect(wrapper.emitted('next-question')).toHaveLength(1)
+
+    await wrapper.findAll('.gg-fpcard__q')[0]?.trigger('click')
+    expect(wrapper.emitted('pick-question')).toEqual([[0]])
+
+    const last = mount(FreePlayCard, { props: { ...baseProps, card, questionIndex: 1 }, global })
+    expect(last.find('[aria-label="Next question"]').attributes('disabled')).toBeDefined()
+    await last.find('[aria-label="Previous question"]').trigger('click')
+    expect(last.emitted('prev-question')).toHaveLength(1)
+  })
+
+  it('reveals the answer and emits the verdict for the question in play', async () => {
+    const card = makeCard('c1', [makeQuestion('q1')])
+    const hidden = mount(FreePlayCard, { props: { ...baseProps, card, questionIndex: 0 }, global })
+    expect(hidden.text()).not.toContain('Answer q1')
+    await hidden.findAll('button').find(button => button.text().includes('REVEAL ANSWER'))!.trigger('click')
+    expect(hidden.emitted('reveal')).toHaveLength(1)
+
+    const shown = mount(FreePlayCard, {
+      props: { ...baseProps, card: makeCard('c1', [makeQuestion('q1', { revealed: true })]), questionIndex: 0 },
+      global
+    })
+    expect(shown.text()).toContain('Answer q1')
+    await shown.find('[data-mark="correct"]').trigger('click')
+    await shown.find('[data-mark="wrong"]').trigger('click')
+    expect(shown.emitted('mark')).toEqual([['correct'], ['wrong']])
+
+    const correct = mount(FreePlayCard, {
+      props: {
+        ...baseProps,
+        card: makeCard('c1', [makeQuestion('q1', { revealed: true, answerState: 'correct', answeredBy: 'player-1' })]),
+        questionIndex: 0
+      },
+      global
+    })
+    await correct.find('[data-mark="correct"]').trigger('click')
+    expect(correct.emitted('mark')).toEqual([[null]])
+  })
+
+  it('paints slots from the slot colours and shows the slot title above the question', () => {
+    const card = makeCard('c1', [makeQuestion('q1'), makeQuestion('q2')])
+    const wrapper = mount(FreePlayCard, {
+      props: { ...baseProps, card, questionIndex: 1, colours: ['#F44336', '#2196F3'], titles: ['Season 1', 'Hard'] },
+      global
+    })
+
+    const dots = wrapper.findAll('.gg-fpcard__q')
+    expect(dots[0]?.attributes('style')).toContain('#F44336')
+    expect(dots[1]?.attributes('style')).toContain('#2196F3')
+    expect(wrapper.find('.gg-fpcard__qtitle').text()).toBe('Hard')
+    expect(wrapper.text()).not.toContain('Season 1')
+  })
+})
+
+describe('free-play/Stats.vue', () => {
+  it('shows deck totals plus correct / wrong / total per player', () => {
+    const wrapper = mount(FreePlayStats, {
+      props: {
+        stats: [
+          { playerId: 'player-1', name: 'Alice', colour: '#F44336', asked: 2, correct: 1, wrong: 1, total: 2 },
+          { playerId: 'player-2', name: 'Bob', colour: '#2196F3', asked: 1, correct: 1, wrong: 0, total: 1 }
+        ],
+        summary: { questions: 8, asked: 3, correct: 2, wrong: 1, unanswered: 5 },
+        readerId: 'player-1',
+        answererId: 'player-2',
+        heading: 'STATS SUMMARY'
+      },
+      global
+    })
+
+    const text = wrapper.text()
+    expect(text).toContain('STATS SUMMARY')
+    expect(wrapper.find('[data-total-correct]').text()).toBe('2')
+    expect(wrapper.find('[data-total-wrong]').text()).toBe('1')
+    expect(wrapper.find('[data-total-unanswered]').text()).toBe('5')
+    expect(text).toContain('READING')
+    expect(text).toContain('ANSWERING')
+
+    const rows = wrapper.findAll('.gg-fpstats__player')
+    expect(rows).toHaveLength(2)
+    expect(rows[0]?.find('[data-stat-correct]').text()).toBe('1')
+    expect(rows[0]?.find('[data-stat-wrong]').text()).toBe('1')
+    expect(rows[0]?.find('[data-stat-total]').text()).toBe('2')
+    expect(rows[1]?.find('[data-stat-total]').text()).toBe('1')
+  })
+})
+
+describe('card-reading/Setup.vue — play style', () => {
+  const counts = { all: 24, easy: 8, medium: 8, hard: 8 }
+
+  it('offers One for One and Free Play and emits the chosen game type', async () => {
+    const wrapper = await mountSuspended(CardReadingSetup, {
+      props: { counts, settings: defaultCardReadingSettings(), decks: defaultCardReadingDecks() }
+    })
+
+    expect(wrapper.text()).toContain('PLAY STYLE')
+    const freePlay = wrapper.find('[data-game-type="free-play"]')
+    expect(freePlay.exists()).toBe(true)
+    expect(wrapper.find('[data-game-type="one-for-one"]').classes()).toContain('gg-setup__choice--on')
+
+    await freePlay.trigger('click')
+    const patch = wrapper.emitted('update:settings')?.[0]?.[0] as Record<string, unknown>
+    expect(patch.gameType).toBe('free-play')
+    expect(wrapper.find('[data-game-type="free-play"]').classes()).toContain('gg-setup__choice--on')
+  })
+
+  it('reveals the player order choices in Free Play and emits the order', async () => {
+    const wrapper = await mountSuspended(CardReadingSetup, {
+      props: {
+        counts,
+        settings: { ...defaultCardReadingSettings(), gameType: 'free-play' },
+        decks: defaultCardReadingDecks()
+      }
+    })
+
+    expect(wrapper.text()).toContain('PLAYER ORDER')
+    await wrapper.find('[data-player-order="ascending"]').trigger('click')
+    const patch = wrapper.emitted('update:settings')?.[0]?.[0] as Record<string, unknown>
+    expect(patch.playerOrder).toBe('ascending')
+    expect(wrapper.find('[data-player-order="ascending"]').classes()).toContain('gg-setup__choice--on')
+  })
+})
+
+describe('Free Play card types', () => {
+  it('deals a card whose questions carry their own verdict and answerer', () => {
+    const card = makeCard('c1', [makeQuestion('q1', { answerState: 'correct', answeredBy: 'player-2' })])
+    expect(card.questions[0]?.answerState).toBe('correct')
+    expect(card.questions[0]?.answeredBy).toBe('player-2')
+  })
+})

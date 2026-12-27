@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { Question, QuestionDifficulty, ReaderMode } from '~/types/game'
+import type { GameType, PlayerOrder, Question, QuestionDifficulty, ReaderMode } from '~/types/game'
 import {
   MAX_PLAYERS,
   maxTurnsFor,
@@ -288,6 +288,22 @@ function deleteDeck(id: string) {
   emit('delete-deck', id)
 }
 
+/** Game type: "One for one" (the classic flow) or "Free Play" (user-driven). */
+function selectGameType(gameType: GameType) {
+  apply({ gameType })
+}
+
+/** Free Play turn order — who END TURN preselects next. */
+function selectPlayerOrder(playerOrder: PlayerOrder) {
+  apply({ playerOrder })
+}
+
+const PLAYER_ORDERS: { value: PlayerOrder, label: string }[] = [
+  { value: 'default', label: 'TABLE ORDER' },
+  { value: 'ascending', label: 'A → Z' },
+  { value: 'descending', label: 'Z → A' }
+]
+
 function selectMode(mode: 'solo' | 'group') {
   if (mode === 'solo') {
     apply({ playerMode: 'solo', playerCount: 1 })
@@ -461,6 +477,61 @@ watch(() => props.settings, (next) => {
               STAYS
             </button>
           </div>
+        </div>
+      </div>
+    </UiPixelPanel>
+
+    <UiPixelPanel accent="cyan" class="gg-setup__panel">
+      <h2 class="gg-setup__heading font-pixel">
+        PLAY STYLE
+      </h2>
+
+      <div class="gg-setup__choices" role="group" aria-label="Play style">
+        <button
+          type="button"
+          class="gg-setup__choice font-pixel"
+          data-game-type="one-for-one"
+          :class="{ 'gg-setup__choice--on': state.gameType === 'one-for-one' }"
+          :aria-pressed="state.gameType === 'one-for-one'"
+          @click="selectGameType('one-for-one')"
+        >
+          ONE FOR ONE
+        </button>
+        <button
+          type="button"
+          class="gg-setup__choice font-pixel"
+          data-game-type="free-play"
+          :class="{ 'gg-setup__choice--on': state.gameType === 'free-play' }"
+          :aria-pressed="state.gameType === 'free-play'"
+          @click="selectGameType('free-play')"
+        >
+          FREE PLAY
+        </button>
+      </div>
+
+      <p v-if="state.gameType === 'free-play'" class="gg-setup__hint">
+        CARD IN THE MIDDLE · READ AS MANY QUESTIONS AS YOU LIKE · ANYONE ANSWERS ·
+        TAP A PLAYER ICON TO SWITCH TURN · STATS PER PLAYER · RESHUFFLE AT THE END.
+      </p>
+      <p v-else class="gg-setup__hint">
+        EACH PLAYER GETS A CARD IN TURN · READ ONE QUESTION · REVEAL · MARK IT · NEXT CARD.
+      </p>
+
+      <div v-if="state.gameType === 'free-play'" class="gg-setup__block">
+        <span class="gg-setup__label font-pixel">PLAYER ORDER (WHO END TURN PRESELECTS NEXT)</span>
+        <div class="gg-setup__choices" role="group" aria-label="Player order">
+          <button
+            v-for="order in PLAYER_ORDERS"
+            :key="order.value"
+            type="button"
+            class="gg-setup__choice font-pixel"
+            :data-player-order="order.value"
+            :class="{ 'gg-setup__choice--on': state.playerOrder === order.value }"
+            :aria-pressed="state.playerOrder === order.value"
+            @click="selectPlayerOrder(order.value)"
+          >
+            {{ order.label }}
+          </button>
         </div>
       </div>
     </UiPixelPanel>

@@ -157,6 +157,17 @@ const tagFilter = ref<string | null>(null)
 const search = ref('')
 const sort = ref<DeckSort>('default-first')
 
+const GAME_TYPE_OPTIONS: { value: CardReadingSettings['gameType'], label: string }[] = [
+  { value: 'one-for-one', label: 'ONE FOR ONE' },
+  { value: 'free-play', label: 'FREE PLAY' }
+]
+
+const PLAYER_ORDER_OPTIONS: { value: CardReadingSettings['playerOrder'], label: string }[] = [
+  { value: 'default', label: 'TABLE ORDER' },
+  { value: 'ascending', label: 'A → Z' },
+  { value: 'descending', label: 'Z → A' }
+]
+
 const DIFFICULTIES: { value: CardReadingSettings['difficulty'], label: string }[] = [
   { value: 'all', label: 'ALL' },
   { value: 'easy', label: 'EASY' },
@@ -829,6 +840,42 @@ function moveSlot(from: number, to: number) {
         />
         <p class="gg-cset__hint" data-max-turns>
           ONE TURN = ONE CARD · MAX {{ maxTurns }} TURNS ({{ forecast.available }} ÷ {{ settings.questionsPerCard }})
+        </p>
+      </div>
+
+      <div class="gg-cset__block gg-cset__playstyle">
+        <span class="gg-cset__label font-pixel">PLAY STYLE</span>
+        <div class="gg-cset__choices" role="group" aria-label="Play style (settings)">
+          <UButton
+            v-for="option in GAME_TYPE_OPTIONS"
+            :key="option.value"
+            class="gg-cset__choice font-pixel"
+            :ui="{ base: settings.gameType === option.value ? BTN_PRIMARY : BTN_OUTLINE }"
+            :label="option.label"
+            :disabled="locked"
+            :aria-pressed="settings.gameType === option.value"
+            @click="emit('change', { gameType: option.value })"
+          />
+        </div>
+        <p class="gg-cset__hint">
+          ONE FOR ONE: ONE CARD PER TURN, ONE QUESTION PER CARD. FREE PLAY: CARD IN THE MIDDLE,
+          READ AS MANY QUESTIONS AS YOU LIKE, TAP A PLAYER ICON TO SWITCH TURN, STATS PER PLAYER.
+        </p>
+
+        <div v-if="settings.gameType === 'free-play'" class="gg-cset__choices" role="group" aria-label="Player order (settings)">
+          <UButton
+            v-for="order in PLAYER_ORDER_OPTIONS"
+            :key="order.value"
+            class="gg-cset__choice font-pixel"
+            :ui="{ base: settings.playerOrder === order.value ? BTN_PRIMARY : BTN_OUTLINE }"
+            :label="order.label"
+            :disabled="locked"
+            :aria-pressed="settings.playerOrder === order.value"
+            @click="emit('change', { playerOrder: order.value })"
+          />
+        </div>
+        <p v-if="settings.gameType === 'free-play'" class="gg-cset__hint">
+          PLAYER ORDER — WHO END TURN PRESELECTS NEXT.
         </p>
       </div>
 
