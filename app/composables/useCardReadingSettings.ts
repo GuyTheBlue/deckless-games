@@ -11,6 +11,7 @@ import {
   moveSlot,
   saveCustomPreset,
   setSlotTags,
+  setSlotTitle as setSlotTitleIn,
   writeCardReadingSettings
 } from '~~/layers/trivia/app/utils/card-reading-settings'
 import type {
@@ -71,7 +72,13 @@ export function useCardReadingSettings() {
     if (import.meta.client) writeCardReadingSettings(window.localStorage, settings.value)
   }
 
-  /** Drag-and-drop reorder: the slot (colour + tags) moves from `from` to `to`. */
+  /** Set the optional title (label) on one question slot (0-based) and persist. */
+  function setSlotTitle(slotIndex: number, title: string) {
+    settings.value = setSlotTitleIn(settings.value, slotIndex, title)
+    if (import.meta.client) writeCardReadingSettings(window.localStorage, settings.value)
+  }
+
+  /** Drag-and-drop reorder: the slot (colour + tags + title) moves from `from` to `to`. */
   function reorderSlots(from: number, to: number) {
     settings.value = moveSlot(settings.value, from, to)
     if (import.meta.client) writeCardReadingSettings(window.localStorage, settings.value)
@@ -118,6 +125,7 @@ export function useCardReadingSettings() {
     updateSettings,
     setSlotColour,
     setSlotTagFilter,
+    setSlotTitle,
     reorderSlots,
     savePreset,
     deletePreset,

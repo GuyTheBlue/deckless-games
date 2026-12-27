@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { MAX_QUESTIONS_PER_CARD, SLOT_PALETTE, defaultSlotColour, isHexColour } from '~~/layers/trivia/app/utils/card-reading'
+import { MAX_QUESTIONS_PER_CARD, MAX_SLOT_TITLE, SLOT_PALETTE, defaultSlotColour, isHexColour, normaliseSlotTitle } from '~~/layers/trivia/app/utils/card-reading'
 import {
   MIN_QUESTIONS_PER_CARD,
   MIN_TURNS,
@@ -64,6 +64,26 @@ const DIFFICULTIES: { value: CardReadingSettings['difficulty'], label: string }[
 /** One colour row per question slot on a card (Q1..QX). */
 const slotColours = computed(() => props.settings.colours.slice(0, props.settings.questionsPerCard))
 const slotTagFilters = computed(() => props.settings.slotTags.slice(0, props.settings.questionsPerCard))
+/** Optional label per question slot ('' = no title). A label only — never a filter. */
+const slotTitles = computed(() => props.settings.slotTitles.slice(0, props.settings.questionsPerCard))
+/** Uncommitted text of a title input that has focus (raw, not yet trimmed). */
+const titleDrafts = ref<Record<number, { raw: string, clean: string } | undefined>>({})
+
+// A draft only describes the title it was typed against. When the slot's
+// stored title changes underneath — a reorder, a preset load, a reset — the
+// draft is stale and must go, or the field would keep showing the old label.
+watch(slotTitles, (next) => {
+  let stale = false
+  const out = { ...titleDrafts.value }
+  for (const [key, draft] of Object.entries(titleDrafts.value)) {
+    const slot = Number(key)
+    if (draft && draft.clean !== (next[slot] ?? '')) {
+      out[slot] = undefined
+      stale = true
+    }
+  }
+  if (stale) titleDrafts.value = out
+})
 
 const hasBank = computed(() => props.questions.length > 0)
 
@@ -168,6 +188,32 @@ function clearSlotTags(slot: number) {
   while (all.length < MAX_QUESTIONS_PER_CARD) all.push([])
   all[slot] = []
   emit('change', { slotTags: all })
+}
+
+/** Set (or clear) the optional label on one question slot. A label only — never a filter. */
+function onSlotTitleInput(slot: number, event: Event) {
+  const raw = (event.target as HTMLInputElement).value
+  // Keep the raw text locally while the input has focus: the stored title is
+  // trimmed on every change, which would eat a space the moment it is typed
+  // ("Season " → "Season") and glue the next word on. The draft goes on blur.
+  titleDrafts.value = { ...titleDrafts.value, [slot]: { raw, clean: normaliseSlotTitle(raw) } }
+  const all = props.settings.slotTitles.slice()
+  while (all.length < MAX_QUESTIONS_PER_CARD) all.push('')
+  all[slot] = raw
+  emit('change', { slotTitles: all })
+}
+
+/** Drop the draft on blur so the input shows the normalised stored title again. */
+function onSlotTitleBlur(slot: number) {
+  if (!titleDrafts.value[slot]) return
+  titleDrafts.value = { ...titleDrafts.value, [slot]: undefined }
+}
+
+/** What the title input displays: the raw draft while typing, else the stored title. */
+function slotTitleValue(slot: number): string {
+  const stored = slotTitles.value[slot] ?? ''
+  const draft = titleDrafts.value[slot]
+  return draft && draft.clean === stored ? draft.raw : stored
 }
 
 /* Drag-and-drop slot reorder: the slot (colour + tags) moves as one unit. */
@@ -330,7 +376,7 @@ function deleteActivePreset() {
       <span class="gg-cset__label font-pixel">COLOUR PER QUESTION SLOT</span>
       <p class="gg-cset__hint">
         SLOT 1 = RED = Q1, SLOT 2 = BLUE = Q2 — THE COLOUR SHOWS AGAINST THE SLOT NUMBER ON THE CARD.
-        DRAG A SLOT BY ITS HANDLE TO REORDER IT: COLOUR AND TAG FILTER MOVE TOGETHER.
+        DRAG A SLOT BY ITS HANDLE TO REORDER IT: TITLE, COLOUR AND TAG FILTER MOVE TOGETHER.
       </p>
 
       <ul class="gg-cset__slots">
@@ -378,6 +424,18 @@ function deleteActivePreset() {
             :value="colour"
             :aria-label="`Custom colour for slot ${slot + 1}`"
             @change="onColourInput(slot, $event)"
+          >
+
+          <input
+            class="gg-cset__title-input font-pixel"
+            type="text"
+            :value="slotTitleValue(slot)"
+            :placeholder="`TITLE FOR Q${slot + 1} (OPTIONAL)`"
+            :aria-label="`Slot ${slot + 1} title`"
+            :maxlength="MAX_SLOT_TITLE"
+            autocomplete="off"
+            @input="onSlotTitleInput(slot, $event)"
+            @blur="onSlotTitleBlur(slot)"
           >
 
           <details class="gg-cset__tagpick">
@@ -650,6 +708,28 @@ function deleteActivePreset() {
   background: transparent;
   border: 2px solid var(--color-nes-cyan);
   cursor: pointer;
+}
+
+/* Optional label for the slot (e.g. "Season 1-2") — a label, never a filter. */
+.gg-cset__title-input {
+  flex: 1 1 100%;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0.4rem 0.5rem;
+  font-size: 9px;
+  letter-spacing: 0.06em;
+  color: var(--color-nes-yellow);
+  background: var(--color-nes-black);
+  border: 2px solid color-mix(in srgb, var(--color-nes-cyan) 45%, transparent);
+}
+
+.gg-cset__title-input::placeholder {
+  color: color-mix(in srgb, var(--color-nes-white) 45%, transparent);
+}
+
+.gg-cset__title-input:focus-visible {
+  outline: 2px solid var(--color-nes-yellow);
+  outline-offset: 2px;
 }
 
 .gg-cset__tagpick {

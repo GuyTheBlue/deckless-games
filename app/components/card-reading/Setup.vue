@@ -22,8 +22,8 @@ import type { CardReadingPreset, CardReadingSettings, SlotPackForecast } from '~
 // turns, difficulty, player count, slot colours, slot tag filters, presets)
 // handed in by the page, which persists them in localStorage — so the table is
 // set up the same way next time. The settings panel holds the full set:
-// preset selector, number inputs, colour + tag filter per question slot
-// (drag to reorder), the pack forecast and a reset back to defaults.
+// preset selector, number inputs, colour + tag filter + optional title per
+// question slot (drag to reorder), the pack forecast and a reset to defaults.
 export interface CardReadingSetupPayload {
   players: { name: string }[]
   readerMode: ReaderMode
@@ -36,6 +36,8 @@ export interface CardReadingSetupPayload {
   colours: string[]
   /** Tag filter per question slot, index 0 = slot 1 (Q1); [] = any question. */
   slotTags: string[][]
+  /** Optional title (label) per question slot, index 0 = slot 1 (Q1); '' = none. */
+  slotTitles: string[]
 }
 
 const props = withDefaults(defineProps<{
@@ -152,7 +154,12 @@ function syncSeats() {
 function apply(patch: Partial<CardReadingSettings>) {
   const next = withPackMaxTurns(normaliseCardReadingSettings({ ...state, ...patch }))
   Object.assign(state, next)
-  emit('update:settings', { ...next, colours: [...next.colours], slotTags: next.slotTags.map(tags => [...tags]) })
+  emit('update:settings', {
+    ...next,
+    colours: [...next.colours],
+    slotTags: next.slotTags.map(tags => [...tags]),
+    slotTitles: [...next.slotTitles]
+  })
   // Hand-editing the settings takes the table off any saved preset.
   emit('preset-applied', null)
 }
@@ -163,7 +170,12 @@ function applyPresetFromList(id: string) {
   if (!preset) return
   const next = withPackMaxTurns(applyPresetToSettings(state, preset))
   Object.assign(state, next)
-  emit('update:settings', { ...next, colours: [...next.colours], slotTags: next.slotTags.map(tags => [...tags]) })
+  emit('update:settings', {
+    ...next,
+    colours: [...next.colours],
+    slotTags: next.slotTags.map(tags => [...tags]),
+    slotTitles: [...next.slotTitles]
+  })
   emit('preset-applied', preset.id)
 }
 
@@ -171,7 +183,12 @@ function applyPresetFromList(id: string) {
 function reorderSlots(from: number, to: number) {
   const next = moveSlot(state, from, to)
   Object.assign(state, next)
-  emit('update:settings', { ...next, colours: [...next.colours], slotTags: next.slotTags.map(tags => [...tags]) })
+  emit('update:settings', {
+    ...next,
+    colours: [...next.colours],
+    slotTags: next.slotTags.map(tags => [...tags]),
+    slotTitles: [...next.slotTitles]
+  })
   emit('preset-applied', null)
 }
 
@@ -222,7 +239,12 @@ function resetAll() {
   seats.value = []
   nextSeatId = 1
   syncSeats()
-  emit('update:settings', { ...defaults, colours: [...defaults.colours], slotTags: defaults.slotTags.map(tags => [...tags]) })
+  emit('update:settings', {
+    ...defaults,
+    colours: [...defaults.colours],
+    slotTags: defaults.slotTags.map(tags => [...tags]),
+    slotTitles: [...defaults.slotTitles]
+  })
   emit('reset-settings')
   emit('preset-applied', null)
 }
@@ -239,7 +261,8 @@ function submit() {
     questionsPerCard: state.questionsPerCard,
     turns: state.turns,
     colours: state.colours.slice(0, state.questionsPerCard),
-    slotTags: state.slotTags.slice(0, state.questionsPerCard).map(tags => [...tags])
+    slotTags: state.slotTags.slice(0, state.questionsPerCard).map(tags => [...tags]),
+    slotTitles: state.slotTitles.slice(0, state.questionsPerCard)
   })
 }
 
