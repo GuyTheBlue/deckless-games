@@ -1,6 +1,33 @@
 <script setup lang="ts">
 // Retro top bar. The brand lives in HeroTitle; this is the persistent chrome.
+import { readLastGame, writeLastGame } from '~/utils/last-game'
+
 const route = useRoute()
+const config = useRuntimeConfig()
+
+// CONTINUE resumes the last game the player had open (localStorage), and hides
+// itself until there is one — the landing menu already holds the game cards,
+// so a fixed PLAY link was just redundant chrome.
+const lastGame = ref<string | null>(null)
+
+function syncLastGame() {
+  lastGame.value = readLastGame(window.localStorage, config.public.features)
+}
+
+function rememberGame(path: string) {
+  if (path.startsWith('/game/')) writeLastGame(window.localStorage, path, config.public.features)
+}
+
+onMounted(() => {
+  rememberGame(route.path)
+  syncLastGame()
+})
+
+watch(() => route.path, (path) => {
+  if (!import.meta.client) return
+  rememberGame(path)
+  syncLastGame()
+})
 </script>
 
 <template>
@@ -20,11 +47,12 @@ const route = useRoute()
           Menu
         </NuxtLink>
         <NuxtLink
-          to="/game/friends-trivia"
+          v-if="lastGame"
+          :to="lastGame"
           class="gg-nav__link font-pixel text-[9px] uppercase sm:text-[10px]"
           :class="route.path.startsWith('/game') ? 'gg-nav__link--active' : ''"
         >
-          Play
+          Continue
         </NuxtLink>
       </nav>
     </div>

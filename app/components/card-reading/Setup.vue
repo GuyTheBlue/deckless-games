@@ -2,7 +2,7 @@
 import type { Question, QuestionDifficulty, ReaderMode } from '~/types/game'
 import {
   MAX_QUESTIONS_PER_CARD,
-  MAX_TURNS
+  maxTurnsFor
 } from '~~/layers/trivia/app/utils/card-reading'
 import {
   MIN_QUESTIONS_PER_CARD,
@@ -116,10 +116,29 @@ const matching = computed(() => (slotForecast.value
   : props.counts[state.difficulty] ?? 0))
 /** Pack forecast: X × N used out of Z available; Z ÷ X potential cards (uncapped). */
 const forecast = computed(() => slotForecast.value ?? forecastPack(matching.value, state))
+/**
+ * The turns ceiling is not a constant: max turns = floor(matching questions ÷
+ * questions per card). Mix another dataset in and the ceiling rises with it.
+ */
+const maxTurns = computed(() => forecast.value.maxTurns)
 /** One card per turn: turns = cards, and each card holds `count` questions. */
 const cardCount = computed(() => forecast.value.cardsDealt)
 const questionCount = computed(() => forecast.value.questionsUsed)
 const deckShort = computed(() => forecast.value.deckShort)
+
+/** Max turns for a settings snapshot: floor(matching questions ÷ per card). */
+function maxTurnsOf(next: CardReadingSettings): number {
+  const available = props.questions.length > 0
+    ? forecastPackForSlots(props.questions, next).available
+    : props.counts[next.difficulty] ?? 0
+  return maxTurnsFor(available, next.questionsPerCard)
+}
+
+/** Pull turns down to what the pack can build: no artificial cap, just the pack's own ceiling. */
+function withPackMaxTurns(next: CardReadingSettings): CardReadingSettings {
+  const cap = maxTurnsOf(next)
+  return next.turns <= cap ? next : { ...next, turns: cap }
+}
 
 /** Keep the seat list long enough for the stored player count. */
 function syncSeats() {
@@ -131,7 +150,7 @@ function syncSeats() {
 
 /** Apply a settings patch locally and hand the whole set up to be persisted. */
 function apply(patch: Partial<CardReadingSettings>) {
-  const next = normaliseCardReadingSettings({ ...state, ...patch })
+  const next = withPackMaxTurns(normaliseCardReadingSettings({ ...state, ...patch }))
   Object.assign(state, next)
   emit('update:settings', { ...next, colours: [...next.colours], slotTags: next.slotTags.map(tags => [...tags]) })
   // Hand-editing the settings takes the table off any saved preset.
@@ -142,7 +161,7 @@ function apply(patch: Partial<CardReadingSettings>) {
 function applyPresetFromList(id: string) {
   const preset = findPreset(props.presets, id)
   if (!preset) return
-  const next = applyPresetToSettings(state, preset)
+  const next = withPackMaxTurns(applyPresetToSettings(state, preset))
   Object.assign(state, next)
   emit('update:settings', { ...next, colours: [...next.colours], slotTags: next.slotTags.map(tags => [...tags]) })
   emit('preset-applied', preset.id)
@@ -198,7 +217,7 @@ function nudgeTurns(delta: number) {
 
 /** Reset to defaults: local state, seats and the persisted copy. */
 function resetAll() {
-  const defaults = defaultCardReadingSettings()
+  const defaults = withPackMaxTurns(defaultCardReadingSettings())
   Object.assign(state, defaults)
   seats.value = []
   nextSeatId = 1
@@ -224,9 +243,10 @@ function submit() {
   })
 }
 
-// The page loads the stored settings after hydration — mirror them in.
+// The page loads the stored settings after hydration — mirror them in, pulled
+// down to the pack's own turn ceiling.
 watch(() => props.settings, (next) => {
-  Object.assign(state, normaliseCardReadingSettings(next))
+  Object.assign(state, withPackMaxTurns(normaliseCardReadingSettings(next)))
   syncSeats()
 })
 </script>
@@ -399,14 +419,14 @@ watch(() => props.settings, (next) => {
             type="button"
             class="gg-setup__step font-pixel"
             aria-label="More turns"
-            :disabled="turns >= MAX_TURNS"
+            :disabled="turns >= maxTurns"
             @click="nudgeTurns(1)"
           >
             +
           </button>
         </div>
         <p class="gg-setup__hint">
-          ONE TURN = ONE CARD
+          ONE TURN = ONE CARD · MAX {{ maxTurns }} TURNS ({{ matching }} ÷ {{ count }})
         </p>
       </div>
 
