@@ -53,6 +53,7 @@ import {
   writeCustomDecks
 } from '../../layers/trivia/app/utils/card-reading-settings'
 import { MAX_PLAYER_NAME, MAX_PLAYERS, MAX_SLOT_TITLE, SLOT_PALETTE, playerCountText } from '../../layers/trivia/app/utils/card-reading'
+import { filterQuestionsByTags } from '../../layers/trivia/app/utils/question-tags'
 import type { Question, QuestionDifficulty, QuestionType } from '../../app/types/game'
 
 /** In-memory Storage stand-in — the same shape window.localStorage gives. */
@@ -802,6 +803,20 @@ describe('one game, decks are configurations — no game-type level', () => {
     expect(mc?.isDefault).toBe(true)
     expect(mc?.description.length).toBeGreaterThan(0)
     expect(deckTags(mc!)).toEqual(['friends'])
+  })
+
+  it('the multiple-choice deck\'s slot filter carries the FORMAT tag — open questions never match it', () => {
+    const mc = findDeck(defaultCardReadingDecks(), 'friends-trivia-mc')!
+    expect(mc.settings.slotTags[0]).toEqual(['friends', 'multiple-choice'])
+
+    const bank: Question[] = [
+      { id: 'mc1', question: 'MC?', answer: 'A', difficulty: 'easy', type: 'multiple-choice', options: ['A', 'B'], tags: ['friends'], color: '#fff' },
+      { id: 'open1', question: 'Open?', answer: 'B', difficulty: 'easy', type: 'open', options: null, tags: ['friends'], color: '#fff' },
+      { id: 'mc2', question: 'MC BBT?', answer: 'A', difficulty: 'easy', type: 'multiple-choice', options: ['A', 'B'], tags: ['bbt'], color: '#fff' }
+    ]
+
+    expect(filterQuestionsByTags(bank, mc.settings.slotTags[0], 'all').map(q => q.id)).toEqual(['mc1'])
+    expect(forecastPackForSlots(bank, mc.settings).available).toBe(1)
   })
 })
 

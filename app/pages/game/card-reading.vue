@@ -33,6 +33,7 @@ const {
   updateSettings,
   resetSettings,
   saveDeck,
+  copyDeck,
   deleteDeck,
   updateDeck,
   selectDeck
@@ -158,10 +159,12 @@ function onNewDeck(form: { name: string, description: string }) {
   saveDeck(form)
 }
 
-/** COPY of a hard default: the setup screen already applied the default's settings. */
+/**
+ * COPY & EDIT (or DUPLICATE): a brand-new, independent deck built from the
+ * SOURCE deck's own settings + mode — never from the table's live settings.
+ */
 function onCopyDeck(sourceId: string, form: { name: string, description: string }) {
-  selectDeck(sourceId)
-  saveDeck(form)
+  copyDeck(sourceId, form)
 }
 
 function onDeleteDeck(id: string) {

@@ -711,7 +711,10 @@ export function defaultCardReadingDecks(): CardReadingDeck[] {
       settings: deckSettings({
         questionsPerCard: 1,
         turns: 10,
-        slotTags: repeatedSlotTags(1, ['friends'])
+        // The FORMAT tag is a slot tag like any other: the multiple-choice
+        // deck deals ONLY multiple-choice questions — open questions never
+        // leak into it.
+        slotTags: repeatedSlotTags(1, ['friends', 'multiple-choice'])
       })
     }
   ]

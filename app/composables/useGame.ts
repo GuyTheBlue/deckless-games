@@ -1,8 +1,11 @@
-import type { GameSession, QuestionDifficulty } from '~/types/game'
+import type { GameSession, QuestionDifficulty, QuestionType } from '~/types/game'
+import { gameQuestionType } from '~/utils/games'
 
 export interface StartGameOptions {
   count?: number
   difficulty?: QuestionDifficulty | 'all'
+  /** Question format to deal; defaults to what the game deals (see gameQuestionType). */
+  type?: QuestionType | 'all'
 }
 
 /**
@@ -21,9 +24,12 @@ export function useGame(gameId: string) {
   const isPlaying = computed(() => session.value?.status === 'playing')
   const isFinished = computed(() => session.value?.status === 'finished')
 
-  /** Deal a fresh session from the question bank. */
+  /** Deal a fresh session from the question bank (only this game's format). */
   function start(options: StartGameOptions = {}): GameSession {
-    const pool = filterQuestions({ difficulty: options.difficulty ?? 'all' })
+    const pool = filterQuestions({
+      difficulty: options.difficulty ?? 'all',
+      type: options.type ?? gameQuestionType(gameId)
+    })
     const picked = pickQuestions(pool, options.count ?? 10)
     session.value = createSession(gameId, picked)
     return session.value

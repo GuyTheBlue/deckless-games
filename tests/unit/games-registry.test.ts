@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { GAMES, MULTIPLE_CHOICE_ROUTE, OFF_MENU_GAMES, availableGames, findGame, playableGames } from '../../app/utils/games'
+import { GAMES, MULTIPLE_CHOICE_ROUTE, OFF_MENU_GAMES, availableGames, findGame, gameQuestionType, playableGames } from '../../app/utils/games'
 
 describe('games registry', () => {
   it('lists ONE game on the landing menu — Card Reading Trivia', () => {
@@ -31,5 +31,10 @@ describe('games registry', () => {
     expect(findGame('friends-trivia', { trivia: false })).toBeUndefined()
     expect(findGame('card-reading', { trivia: false })).toBeUndefined()
     expect(findGame('no-such-game', { trivia: true })).toBeUndefined()
+  })
+
+  it('says which question FORMAT each game deals — the multiple-choice page is MC only', () => {
+    expect(gameQuestionType('friends-trivia')).toBe('multiple-choice')
+    expect(gameQuestionType('card-reading')).toBe('all')
   })
 })
