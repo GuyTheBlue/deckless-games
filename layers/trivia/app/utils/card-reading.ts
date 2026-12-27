@@ -22,9 +22,10 @@
  * slot number. The colour list is game-type-level (see card-reading-settings)
  * and is frozen into the session at deal time.
  *
- * Defaults: 6 questions per card, 6 turns (6 cards). Turns top out at
- * MAX_TURNS = 50; the number of cards a pack can yield is not capped — that
- * is whatever the bank supports (see forecastPack in card-reading-settings).
+ * Defaults: 6 questions per card, 6 turns (6 cards). Turns are NOT capped by a
+ * constant: the pack decides the ceiling — max turns = floor(matching
+ * questions ÷ questions per card), see `maxTurnsFor`. Mix in another dataset
+ * (Friends + BBT) and the matching pool grows, so the ceiling grows with it.
  *
  * Nothing in here touches Vue or Nuxt, so it is unit tested directly
  * (tests/unit/card-reading-engine.test.ts). The shared types live in
@@ -48,7 +49,18 @@ export const DEFAULT_QUESTIONS_PER_CARD = 6
 export const DEFAULT_TURNS = 6
 export const MAX_PLAYERS = 6
 export const MAX_QUESTIONS_PER_CARD = 50
-export const MAX_TURNS = 50
+
+/**
+ * The natural ceiling on turns: floor(available questions ÷ questions per
+ * card). There is no artificial turn cap — mix another dataset in (Friends +
+ * BBT) and `available` grows, so the ceiling grows with it. Always at least 1
+ * so the turns stepper keeps a floor even on an empty bank.
+ */
+export function maxTurnsFor(available: number, questionsPerCard: number): number {
+  const bank = Math.max(0, Math.trunc(Number.isFinite(available) ? available : 0))
+  const perCard = Math.max(1, Math.trunc(Number.isFinite(questionsPerCard) ? questionsPerCard : DEFAULT_QUESTIONS_PER_CARD))
+  return Math.max(1, Math.floor(bank / perCard))
+}
 
 /** A named colour a question slot (Q1..QX) can be painted with. */
 export interface SlotColour {
@@ -240,13 +252,21 @@ export function createCardReadingSession(
 ): GameSession {
   const now = options.now ?? new Date()
   const perCard = clampInt(options.questionsPerCard ?? DEFAULT_QUESTIONS_PER_CARD, 1, MAX_QUESTIONS_PER_CARD)
-  const turnsWanted = clampInt(options.turns ?? DEFAULT_TURNS, 1, MAX_TURNS)
   const players = normalisePlayers(options.players)
   const difficulty = options.difficulty ?? 'all'
   const slotTags = normaliseSlotTags(options.slotTags, perCard)
 
   // One shuffled pool per question slot (slot N only hears from its own tags).
   const pools = slotTags.map(tags => shuffle(slotPool(bank, tags, difficulty), options.rng))
+
+  // Max turns is not a constant: floor(matching questions ÷ per card). The
+  // matching pool is the union of every slot's pool, so mixing datasets in
+  // (Friends + BBT) pushes the ceiling up with the bank.
+  const matching = new Set<string>()
+  for (const pool of pools) {
+    for (const question of pool) matching.add(question.id)
+  }
+  const turnsWanted = clampInt(options.turns ?? DEFAULT_TURNS, 1, maxTurnsFor(matching.size, perCard))
   const used = new Set<string>()
 
   // One card per turn: X questions on each card, so N turns = N cards.

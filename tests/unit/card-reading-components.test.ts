@@ -96,7 +96,7 @@ describe('card-reading/Setup.vue', () => {
     expect(wrapper.text()).toContain('COLOUR PER QUESTION SLOT')
     // 727 available ÷ 6 per card = 121 potential cards — the whole pack, no 10 cap.
     expect(wrapper.find('[data-forecast="usage"]').text()).toBe('USING 6 × 6 = 36 QUESTIONS OUT OF 727 AVAILABLE')
-    expect(wrapper.find('[data-forecast="pack"]').text()).toBe('727 ÷ 6 = 121 POTENTIAL CARDS IN THIS PACK')
+    expect(wrapper.find('[data-forecast="pack"]').text()).toBe('727 ÷ 6 = 121 POTENTIAL CARDS (MAX 121 TURNS)')
     expect(button(wrapper, 'RESET TO DEFAULTS').exists()).toBe(true)
   })
 
@@ -126,12 +126,23 @@ describe('card-reading/Setup.vue', () => {
     // 10 per card × 12 turns = 120 questions; 727 ÷ 10 = 72 potential cards.
     expect(wrapper.text()).toContain('12 CARDS · 120 QUESTIONS')
     expect(wrapper.find('[data-forecast="usage"]').text()).toBe('USING 10 × 12 = 120 QUESTIONS OUT OF 727 AVAILABLE')
-    expect(wrapper.find('[data-forecast="pack"]').text()).toBe('727 ÷ 10 = 72 POTENTIAL CARDS IN THIS PACK')
+    expect(wrapper.find('[data-forecast="pack"]').text()).toBe('727 ÷ 10 = 72 POTENTIAL CARDS (MAX 72 TURNS)')
     expect(wrapper.findAll('.gg-cset__slot')).toHaveLength(10)
 
     const emitted = wrapper.emitted('update:settings')?.at(-1)?.[0] as { questionsPerCard: number, turns: number }
     expect(emitted.questionsPerCard).toBe(10)
     expect(emitted.turns).toBe(12)
+  })
+
+  it('clamps turns down to what the pack can build', async () => {
+    const wrapper = mount(CardReadingSetup, { props: { counts: { all: 10, easy: 2, medium: 4, hard: 4 } }, global })
+    await wrapper.find('.gg-setup__settings-toggle').trigger('click')
+
+    // 10 questions ÷ 6 per card = 1 turn max; asking for 20 tops out there.
+    await wrapper.find('#gg-cset-turns').setValue('20')
+
+    const emitted = wrapper.emitted('update:settings')?.at(-1)?.[0] as { turns: number }
+    expect(emitted.turns).toBe(1)
   })
 
   it('resets every setting back to the defaults', async () => {
@@ -530,7 +541,7 @@ describe('card-reading/SettingsPanel.vue', () => {
     })
 
     expect(wrapper.find('[data-forecast="usage"]').text()).toBe('USING 5 × 3 = 15 QUESTIONS OUT OF 727 AVAILABLE')
-    expect(wrapper.find('[data-forecast="pack"]').text()).toBe('727 ÷ 5 = 145 POTENTIAL CARDS IN THIS PACK')
+    expect(wrapper.find('[data-forecast="pack"]').text()).toBe('727 ÷ 5 = 145 POTENTIAL CARDS (MAX 145 TURNS)')
     expect(wrapper.text()).not.toContain('DECK WILL BE SHORT')
 
     await wrapper.find('.gg-cset__reset').trigger('click')
@@ -545,7 +556,22 @@ describe('card-reading/SettingsPanel.vue', () => {
     })
 
     expect(wrapper.text()).toContain('DECK WILL BE SHORT')
-    expect(wrapper.find('[data-forecast="pack"]').text()).toBe('10 ÷ 6 = 1 POTENTIAL CARDS IN THIS PACK')
+    expect(wrapper.find('[data-forecast="pack"]').text()).toBe('10 ÷ 6 = 1 POTENTIAL CARDS (MAX 1 TURNS)')
+  })
+
+  it('caps the turns input at floor(available ÷ per card) — no fixed 50-turn cap', async () => {
+    const wrapper = mount(CardReadingSettingsPanel, {
+      props: { settings: normaliseCardReadingSettings({ questionsPerCard: 6, turns: 6 }), available: 727 },
+      global
+    })
+
+    expect(wrapper.find('#gg-cset-turns').attributes('max')).toBe('121')
+    expect(wrapper.find('[data-max-turns]').text()).toContain('MAX 121 TURNS')
+
+    // 2 per card → 363 turns, well past the old 50 ceiling: the pack sets the max.
+    await wrapper.setProps({ settings: normaliseCardReadingSettings({ questionsPerCard: 2, turns: 6 }) })
+    expect(wrapper.find('#gg-cset-turns').attributes('max')).toBe('363')
+    expect(wrapper.find('[data-max-turns]').text()).toContain('MAX 363 TURNS')
   })
 })
 
@@ -701,7 +727,7 @@ describe('card-reading/SettingsPanel.vue — presets, tag filters, drag reorder'
     expect(counts).toEqual(['3 MATCHES', '3 MATCHES'])
     // Union of friends + bbt = all 6 questions; 2 × 1 = 2 used.
     expect(wrapper.find('[data-forecast="usage"]').text()).toBe('USING 2 × 1 = 2 QUESTIONS OUT OF 6 AVAILABLE')
-    expect(wrapper.find('[data-forecast="pack"]').text()).toBe('6 ÷ 2 = 3 POTENTIAL CARDS IN THIS PACK')
+    expect(wrapper.find('[data-forecast="pack"]').text()).toBe('6 ÷ 2 = 3 POTENTIAL CARDS (MAX 3 TURNS)')
   })
 
   it('reorders slots by drag-and-drop (dragstart → drop)', async () => {

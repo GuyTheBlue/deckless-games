@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest'
 import {
   DEFAULT_QUESTIONS_PER_CARD,
   DEFAULT_TURNS,
-  MAX_TURNS,
   answererFor,
   clampCardIndex,
   clampPickIndex,
@@ -12,6 +11,7 @@ import {
   isDeckComplete,
   markOfCard,
   markOfQuestion,
+  maxTurnsFor,
   nextCard,
   normalisePlayers,
   pickQuestion,
@@ -184,12 +184,12 @@ describe('createCardReadingSession', () => {
     expect(session.status).toBe('playing')
   })
 
-  it('cuts the last card short when the bank runs out mid-deal', () => {
+  it('stops at floor(bank ÷ per card): leftover questions do not make another card', () => {
     const session = createCardReadingSession(BANK, { questionsPerCard: 5, turns: 3, rng: seeded(14) })
 
-    // 12 questions: 5 + 5 + 2 — three turns, three cards, last one short.
-    expect(session.cards.map(card => card.questions.length)).toEqual([5, 5, 2])
-    expect(session.turns).toBe(3)
+    // 12 questions ÷ 5 per card = 2 turns max. No third card off the 2 leftovers.
+    expect(session.cards.map(card => card.questions.length)).toEqual([5, 5])
+    expect(session.turns).toBe(2)
   })
 
   it('finishes straight away on an empty bank', () => {
@@ -209,9 +209,8 @@ describe('createCardReadingSession', () => {
       rng: seeded(5)
     })
 
-    // -5 clamps to 1 question per card, 99 clamps to MAX_TURNS (50); the
-    // 12-question bank only fills 12 cards of one question.
-    expect(MAX_TURNS).toBe(50)
+    // -5 clamps to 1 question per card; there is no turn cap any more — 99 is
+    // pulled down to floor(12 ÷ 1) = 12 by the 12-question bank itself.
     expect(session.questionsPerCard).toBe(1)
     expect(session.turns).toBe(12)
     expect(session.cards).toHaveLength(12)
@@ -219,6 +218,35 @@ describe('createCardReadingSession', () => {
     expect(session.players.map(p => p.name)).toEqual(['Alice', 'Bob'])
     expect(session.readerIndex).toBe(1)
     expect(session.readerMode).toBe('stay')
+  })
+
+  it('caps turns at floor(matching questions ÷ per card) — no artificial 50-turn cap', () => {
+    // 120 questions ÷ 2 per card = 60 turns: past the old 50 ceiling.
+    const solo = createCardReadingSession(makeQuestions(120), { questionsPerCard: 2, turns: 60, rng: seeded(2) })
+    expect(solo.turns).toBe(60)
+    expect(solo.cards).toHaveLength(60)
+
+    // 120 questions ÷ 2 per card = 60 max turns; asking for 999 tops out there.
+    const asked = createCardReadingSession(makeQuestions(120), { questionsPerCard: 2, turns: 999, rng: seeded(3) })
+    expect(asked.turns).toBe(60)
+    // 12 questions ÷ 5 per card = 2 full cards — the pack sets the ceiling.
+    const small = createCardReadingSession(BANK, { questionsPerCard: 5, turns: 40, rng: seeded(4) })
+    expect(small.turns).toBe(2)
+  })
+
+  it('mix another dataset in and the turn ceiling grows with the bank', () => {
+    const friends = makeQuestions(12)
+    const bbt = makeQuestions(18).map((q, i) => ({ ...q, id: `bbt-${i + 1}`, tags: ['bbt'] }))
+    const mixed = [...friends, ...bbt]
+
+    expect(maxTurnsFor(friends.length, 3)).toBe(4)
+    expect(maxTurnsFor(mixed.length, 3)).toBe(10)
+
+    const friendsOnly = createCardReadingSession(friends, { questionsPerCard: 3, turns: 99, rng: seeded(5) })
+    const both = createCardReadingSession(mixed, { questionsPerCard: 3, turns: 99, rng: seeded(5) })
+
+    expect(friendsOnly.turns).toBe(4)
+    expect(both.turns).toBe(10)
   })
 })
 

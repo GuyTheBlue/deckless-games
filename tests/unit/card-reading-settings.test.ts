@@ -95,7 +95,8 @@ describe('normaliseCardReadingSettings', () => {
     expect(normaliseCardReadingSettings({ questionsPerCard: 999 }).questionsPerCard).toBe(50)
     expect(normaliseCardReadingSettings({ questionsPerCard: '9' }).questionsPerCard).toBe(6)
     expect(normaliseCardReadingSettings({ turns: 0 }).turns).toBe(1)
-    expect(normaliseCardReadingSettings({ turns: 999 }).turns).toBe(50)
+    // No artificial turn cap in settings — the pack decides the ceiling at forecast/deal time.
+    expect(normaliseCardReadingSettings({ turns: 999 }).turns).toBe(999)
     expect(normaliseCardReadingSettings({ turns: Number.NaN }).turns).toBe(6)
   })
 
@@ -191,14 +192,17 @@ describe('forecastPack — pack forecasting', () => {
     expect(forecastPack(5, { questionsPerCard: 6, turns: 1 }).potentialCards).toBe(0)
   })
 
-  it('flags a short deck and reports how many cards the bank can actually fill', () => {
+  it('flags a short deck when the turns asked for outrun the bank', () => {
     const forecast = forecastPack(10, { questionsPerCard: 6, turns: 6 })
 
-    // 6 × 6 = 36 asked off a 10-question bank: 1 card of 6, 1 short card of 4.
-    expect(forecast.questionsUsed).toBe(36)
+    // 6 × 6 = 36 asked off a 10-question bank: the ceiling is floor(10 ÷ 6) = 1
+    // turn, so turns is pulled down to 1 and the request is flagged short.
     expect(forecast.deckShort).toBe(true)
+    expect(forecast.maxTurns).toBe(1)
+    expect(forecast.turns).toBe(1)
+    expect(forecast.questionsUsed).toBe(6)
     expect(forecast.potentialCards).toBe(1)
-    expect(forecast.cardsDealt).toBe(2)
+    expect(forecast.cardsDealt).toBe(1)
   })
 
   it('handles an empty bank without negatives', () => {
@@ -211,18 +215,26 @@ describe('forecastPack — pack forecasting', () => {
     expect(forecastPack(Number.NaN, { questionsPerCard: 6, turns: 6 }).potentialCards).toBe(0)
   })
 
-  it('clamps the settings it forecasts with', () => {
-    const forecast = forecastPack(727, { questionsPerCard: 0, turns: 999 })
+  it('caps turns at floor(available ÷ per card) — no fixed 50-turn cap', () => {
+    const forecast = forecastPack(727, { questionsPerCard: 1, turns: 999 })
 
     expect(forecast.questionsPerCard).toBe(1)
-    expect(forecast.turns).toBe(50)
+    expect(forecast.maxTurns).toBe(727)
+    expect(forecast.turns).toBe(727)
+    // Mixing datasets raises the ceiling: 727 + 300 = 1027 questions → 1027 turns at 1 per card.
+    expect(forecastPack(1027, { questionsPerCard: 1, turns: 999 }).maxTurns).toBe(1027)
+    // 727 ÷ 6 = 121 max turns at 6 per card, and asking for 500 tops out there.
+    const six = forecastPack(727, { questionsPerCard: 6, turns: 500 })
+    expect(six.maxTurns).toBe(121)
+    expect(six.turns).toBe(121)
+    expect(six.deckShort).toBe(true)
   })
 
   it('writes the two forecast lines the setup screen shows', () => {
     const forecast = forecastPack(727, { questionsPerCard: 6, turns: 6 })
 
     expect(forecastUsageText(forecast)).toBe('USING 6 × 6 = 36 QUESTIONS OUT OF 727 AVAILABLE')
-    expect(forecastPackText(forecast)).toBe('727 ÷ 6 = 121 POTENTIAL CARDS IN THIS PACK')
+    expect(forecastPackText(forecast)).toBe('727 ÷ 6 = 121 POTENTIAL CARDS (MAX 121 TURNS)')
   })
 })
 
