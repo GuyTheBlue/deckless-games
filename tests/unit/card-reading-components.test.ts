@@ -1,5 +1,6 @@
 // @vitest-environment nuxt
 import { describe, expect, it } from 'vitest'
+import { nextTick } from 'vue'
 import { mount } from '@vue/test-utils'
 import { mountSuspended } from '@nuxt/test-utils/runtime'
 import CardReadingSetup from '../../app/components/card-reading/Setup.vue'
@@ -53,17 +54,33 @@ function makeCard(
 describe('card-reading/Setup.vue', () => {
   const counts = { all: 727, easy: 182, medium: 240, hard: 305 }
 
-  it('starts in solo mode and emits a solo payload', async () => {
+  /** Pick a template and let the page's echo land, so the deck card opens. */
+  async function openTemplate(wrapper: Awaited<ReturnType<typeof mountSuspended>>, id: string, name: string) {
+    await wrapper.find(`[aria-label="Open ${name}"]`).trigger('click')
+    await wrapper.setProps({ activeDeckId: id })
+    await nextTick()
+  }
+
+  it('opens on the template picker — the deck card comes from picking a template', async () => {
     const wrapper = await mountSuspended(CardReadingSetup, {
       props: { counts, settings: defaultCardReadingSettings(), decks: defaultCardReadingDecks() }
     })
 
-    expect(wrapper.text()).toContain('1 PLAYER')
-    expect(wrapper.text()).toContain('PICK A DECK')
-    // Defaults: 6 questions per card × 6 turns = 6 cards, 36 questions.
-    expect(wrapper.find('[data-active-deck]').text()).toContain('6 CARDS · 36 QUESTIONS')
+    expect(wrapper.text()).toContain('PICK A TEMPLATE')
+    expect(wrapper.findAll('[data-deck]')).toHaveLength(4)
+    expect(wrapper.find('.gg-deck').exists()).toBe(false)
+  })
 
-    await wrapper.find('form').trigger('submit')
+  it('deals a picked template with a solo payload', async () => {
+    const wrapper = await mountSuspended(CardReadingSetup, {
+      props: { counts, settings: defaultCardReadingSettings(), decks: defaultCardReadingDecks() }
+    })
+
+    await openTemplate(wrapper, 'friends-6', 'Friends Trivia 6')
+    // 6 questions per card × 6 turns = 6 cards, 36 questions, every slot Friends.
+    expect(wrapper.find('[data-deck-summary]').text()).toContain('6 CARDS · 36 QUESTIONS')
+
+    await wrapper.find('[aria-label="Deal the cards"]').trigger('click')
 
     const payload = wrapper.emitted('start')?.[0]?.[0] as Record<string, unknown>
     expect(payload).toEqual({
@@ -73,57 +90,38 @@ describe('card-reading/Setup.vue', () => {
       questionsPerCard: 6,
       turns: 6,
       colours: defaultCardReadingSettings().colours.slice(0, 6),
-      // One tag filter per question slot; no tags = any question.
-      slotTags: [[], [], [], [], [], []],
+      // One tag filter per question slot; every slot of this template is Friends.
+      slotTags: Array.from({ length: 6 }, () => ['friends']),
       // One optional title per question slot; no title = no label.
       slotTitles: ['', '', '', '', '', '']
     })
   })
 
-  it('collects names in group mode and defaults blank ones', async () => {
+  it('deals the table\'s own seats in group mode, defaulting blank ones', async () => {
+    const settings = {
+      ...defaultCardReadingSettings(),
+      playerMode: 'group' as const,
+      playerCount: 3,
+      playerNames: ['Alice', '', 'Cara', '', '', '']
+    }
     const wrapper = await mountSuspended(CardReadingSetup, {
-      props: { counts, settings: defaultCardReadingSettings(), decks: defaultCardReadingDecks() }
+      props: { counts, settings, decks: defaultCardReadingDecks() }
     })
 
-    await button(wrapper, '2+ PLAYERS').trigger('click')
-    let inputs = wrapper.findAll('.gg-setup__input')
-    expect(inputs).toHaveLength(2)
-
-    await inputs[0]?.setValue('  Alice ')
-    await button(wrapper, 'ADD PLAYER').trigger('click')
-    inputs = wrapper.findAll('.gg-setup__input')
-    expect(inputs).toHaveLength(3)
-
-    await inputs[2]?.setValue('Cara')
-    await button(wrapper, 'STAYS').trigger('click')
-    await wrapper.find('form').trigger('submit')
+    await openTemplate(wrapper, 'friends-6', 'Friends Trivia 6')
+    await wrapper.find('[aria-label="Deal the cards"]').trigger('click')
 
     const payload = wrapper.emitted('start')?.[0]?.[0] as Record<string, unknown>
     expect(payload.players).toEqual([{ name: 'Alice' }, { name: 'Player 2' }, { name: 'Cara' }])
-    expect(payload.readerMode).toBe('stay')
   })
 
-  it('removes seats again and floors the table at two players', async () => {
-    const wrapper = await mountSuspended(CardReadingSetup, {
-      props: { counts, settings: defaultCardReadingSettings(), decks: defaultCardReadingDecks() }
-    })
-
-    await button(wrapper, '2+ PLAYERS').trigger('click')
-    expect(wrapper.findAll('.gg-setup__input')).toHaveLength(2)
-    // Two seats is the floor — no remove button until a third player is added.
-    expect(wrapper.find('[aria-label="Remove player 2"]').exists()).toBe(false)
-
-    await button(wrapper, 'ADD PLAYER').trigger('click')
-    expect(wrapper.findAll('.gg-setup__input')).toHaveLength(3)
-    await wrapper.find('[aria-label="Remove player 2"]').trigger('click')
-    expect(wrapper.findAll('.gg-setup__input')).toHaveLength(2)
-  })
-
-  it('warns when the questions to deal are more than the matching bank', async () => {
+  it('warns on the deck card when the questions to deal are more than the matching bank', async () => {
     const wrapper = await mountSuspended(CardReadingSetup, {
       props: { counts: { all: 3, easy: 1, medium: 1, hard: 1 }, settings: defaultCardReadingSettings(), decks: defaultCardReadingDecks() }
     })
-    expect(wrapper.text()).toContain('DECK WILL BE SHORT')
+
+    await openTemplate(wrapper, 'friends-6', 'Friends Trivia 6')
+    expect(wrapper.find('[data-deck-short]').text()).toContain('THIS DECK WILL BE SHORT')
   })
 })
 

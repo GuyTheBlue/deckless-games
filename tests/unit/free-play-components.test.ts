@@ -1,5 +1,6 @@
 // @vitest-environment nuxt
 import { describe, expect, it } from 'vitest'
+import { nextTick } from 'vue'
 import { mount } from '@vue/test-utils'
 import { mountSuspended } from '@nuxt/test-utils/runtime'
 import FreePlayPlayers from '../../app/components/free-play/Players.vue'
@@ -8,6 +9,7 @@ import FreePlayStats from '../../app/components/free-play/Stats.vue'
 import CardReadingSetup from '../../app/components/card-reading/Setup.vue'
 import UiPixelPanel from '../../app/components/ui/PixelPanel.vue'
 import { defaultCardReadingDecks, defaultCardReadingSettings } from '../../layers/trivia/app/utils/card-reading-settings'
+import type { CardReadingDeck } from '../../layers/trivia/app/utils/card-reading-settings'
 import type { FreePlayCard as FreePlayCardType, FreePlayQuestion, FreePlayPlayer } from '../../layers/trivia/app/utils/free-play'
 
 const global = { components: { UiPixelPanel } }
@@ -210,37 +212,68 @@ describe('free-play/Stats.vue', () => {
 
 describe('card-reading/Setup.vue — play style', () => {
   const counts = { all: 24, easy: 8, medium: 8, hard: 8 }
+  /** A saved deck: a hard default's GAME STYLE row is read-only. */
+  const mine: CardReadingDeck = {
+    id: 'custom-mine',
+    name: 'Mine',
+    description: '',
+    mode: 'card-reading',
+    isDefault: false,
+    settings: defaultCardReadingSettings(),
+    createdAt: 1,
+    updatedAt: 1
+  }
 
-  it('offers One for One and Free Play and emits the chosen game type', async () => {
+  /** Pick the custom deck, then open the GAME STYLE overlay. */
+  async function openStyle(settings = defaultCardReadingSettings()) {
     const wrapper = await mountSuspended(CardReadingSetup, {
-      props: { counts, settings: defaultCardReadingSettings(), decks: defaultCardReadingDecks() }
+      props: { counts, decks: [...defaultCardReadingDecks(), { ...mine, settings }] }
     })
+    await wrapper.find('[aria-label="Open Mine"]').trigger('click')
+    await wrapper.setProps({ activeDeckId: 'custom-mine' })
+    await wrapper.find('[data-section="style"]').trigger('click')
+    await nextTick()
+    return wrapper
+  }
 
-    expect(wrapper.text()).toContain('PLAY STYLE')
-    const freePlay = wrapper.find('[data-game-type="free-play"]')
-    expect(freePlay.exists()).toBe(true)
-    expect(wrapper.find('[data-game-type="one-for-one"]').classes()).toContain('gg-setup__choice--on')
+  /** The newest (teleported) control in the style dialog. */
+  function styleControl(selector: string): HTMLButtonElement {
+    const all = Array.from(document.querySelectorAll(selector))
+    const el = all[all.length - 1] as HTMLButtonElement | undefined
+    if (!el) throw new Error(`no style dialog control matching "${selector}"`)
+    return el
+  }
 
-    await freePlay.trigger('click')
-    const patch = wrapper.emitted('update:settings')?.[0]?.[0] as Record<string, unknown>
+  it('offers One for One and Free Play in the GAME STYLE overlay and emits the chosen type', async () => {
+    const wrapper = await openStyle()
+
+    expect(styleControl('[data-game-type="one-for-one"]').className).toContain('gg-sdlg__choice--on')
+    expect(styleControl('[data-game-type="free-play"]').className).not.toContain('gg-sdlg__choice--on')
+
+    styleControl('[data-game-type="free-play"]').click()
+    await nextTick()
+    expect(styleControl('[data-game-type="free-play"]').className).toContain('gg-sdlg__choice--on')
+
+    styleControl('.gg-sdlg__save').click()
+    await nextTick()
+
+    const patch = wrapper.emitted('update:settings')?.at(-1)?.[0] as Record<string, unknown>
     expect(patch.gameType).toBe('free-play')
-    expect(wrapper.find('[data-game-type="free-play"]').classes()).toContain('gg-setup__choice--on')
   })
 
   it('reveals the player order choices in Free Play and emits the order', async () => {
-    const wrapper = await mountSuspended(CardReadingSetup, {
-      props: {
-        counts,
-        settings: { ...defaultCardReadingSettings(), gameType: 'free-play' },
-        decks: defaultCardReadingDecks()
-      }
-    })
+    const wrapper = await openStyle({ ...defaultCardReadingSettings(), gameType: 'free-play' })
 
-    expect(wrapper.text()).toContain('PLAYER ORDER')
-    await wrapper.find('[data-player-order="ascending"]').trigger('click')
-    const patch = wrapper.emitted('update:settings')?.[0]?.[0] as Record<string, unknown>
+    expect(styleControl('[data-player-order="ascending"]')).toBeTruthy()
+    styleControl('[data-player-order="ascending"]').click()
+    await nextTick()
+    expect(styleControl('[data-player-order="ascending"]').className).toContain('gg-sdlg__choice--on')
+
+    styleControl('.gg-sdlg__save').click()
+    await nextTick()
+
+    const patch = wrapper.emitted('update:settings')?.at(-1)?.[0] as Record<string, unknown>
     expect(patch.playerOrder).toBe('ascending')
-    expect(wrapper.find('[data-player-order="ascending"]').classes()).toContain('gg-setup__choice--on')
   })
 })
 
