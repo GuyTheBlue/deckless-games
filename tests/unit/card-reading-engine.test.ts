@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   DEFAULT_QUESTIONS_PER_CARD,
   DEFAULT_TURNS,
+  MAX_SLOT_TITLE,
   answererFor,
   clampCardIndex,
   clampPickIndex,
@@ -692,5 +693,34 @@ describe('createCardReadingSession — slot tag assignment', () => {
       expect(card.questions[0]?.question.tags).toContain('friends')
       expect(card.questions[1]?.question.tags).toContain('bbt')
     }
+  })
+})
+
+describe('slot titles — a label per slot that never filters', () => {
+  const BANK_MIXED = mixedBank()
+
+  it('freezes the slot titles onto the session, cleaned and trimmed to the card', () => {
+    const session = createCardReadingSession(BANK_MIXED, {
+      questionsPerCard: 2,
+      turns: 1,
+      slotTitles: ['  Season   1-2 ', 'x'.repeat(MAX_SLOT_TITLE + 20), 'Not on this card'],
+      rng: seeded(31)
+    })
+
+    expect(session.slotTitles).toEqual(['Season 1-2', 'x'.repeat(MAX_SLOT_TITLE)])
+  })
+
+  it('deals the exact same deck with or without titles', () => {
+    const plain = createCardReadingSession(BANK_MIXED, { questionsPerCard: 2, turns: 2, rng: seeded(32) })
+    const titled = createCardReadingSession(BANK_MIXED, {
+      questionsPerCard: 2,
+      turns: 2,
+      slotTitles: ['Season 1-2', 'Hard Questions'],
+      rng: seeded(32)
+    })
+
+    const ids = (session: typeof plain) => session.cards.map(card => card.questions.map(entry => entry.question.id))
+    expect(ids(titled)).toEqual(ids(plain))
+    expect(titled.slotTitles).toEqual(['Season 1-2', 'Hard Questions'])
   })
 })

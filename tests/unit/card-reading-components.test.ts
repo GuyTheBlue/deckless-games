@@ -79,7 +79,9 @@ describe('card-reading/Setup.vue', () => {
       turns: 6,
       colours: defaultCardReadingSettings().colours.slice(0, 6),
       // One tag filter per question slot; no tags = any question.
-      slotTags: [[], [], [], [], [], []]
+      slotTags: [[], [], [], [], [], []],
+      // One optional title per question slot; no title = no label.
+      slotTitles: ['', '', '', '', '', '']
     })
   })
 
@@ -368,6 +370,33 @@ describe('card-reading/Card.vue', () => {
     expect(dots[2]?.attributes('style')).toContain('#4CAF50')
     // The dot still shows the slot number the colour maps to.
     expect(dots.map(dot => dot.text())).toEqual(['1', '2', '3'])
+  })
+
+  it('shows the picked question\'s slot title above the question, and nothing when unset', () => {
+    const card = makeCard('c1', [
+      makeCardQuestion('c1-q1'),
+      makeCardQuestion('c1-q2')
+    ], 1)
+
+    const titled = mount(CardReadingCard, {
+      props: { ...baseProps, card, titles: ['Season 1-2', 'Hard Questions'] },
+      global
+    })
+    expect(titled.find('.gg-rcard__qtitle').text()).toBe('Hard Questions')
+    // The label sits above the question text and is only the picked slot's title.
+    expect(titled.text()).toContain('Hard Questions')
+    expect(titled.text()).not.toContain('Season 1-2')
+
+    // No titles passed → no label element at all.
+    const untitled = mount(CardReadingCard, { props: { ...baseProps, card }, global })
+    expect(untitled.find('.gg-rcard__qtitle').exists()).toBe(false)
+
+    // Blank title → no label element either.
+    const blank = mount(CardReadingCard, {
+      props: { ...baseProps, card, titles: ['Season 1-2', ''] },
+      global
+    })
+    expect(blank.find('.gg-rcard__qtitle').exists()).toBe(false)
   })
 })
 
@@ -851,6 +880,110 @@ describe('card-reading/Setup.vue — presets, tags, draggable slots', () => {
     expect(wrapper.text()).toContain('2 CARDS · 4 QUESTIONS')
     await wrapper.find('.gg-setup__settings-toggle').trigger('click')
     expect(wrapper.find('[data-forecast="usage"]').text()).toBe('USING 2 × 2 = 4 QUESTIONS OUT OF 6 AVAILABLE')
+  })
+})
+
+describe('card-reading — question slot titles (optional label per slot)', () => {
+  const bank = mixedQuestionBank()
+
+  it('shows a title input on every slot row and emits change with the new title', async () => {
+    const wrapper = mount(CardReadingSettingsPanel, {
+      props: { settings: normaliseCardReadingSettings({ questionsPerCard: 2 }), available: bank.length, questions: bank },
+      global
+    })
+
+    const input = wrapper.find('[aria-label="Slot 1 title"]')
+    expect(input.exists()).toBe(true)
+    expect(wrapper.find('[aria-label="Slot 2 title"]').exists()).toBe(true)
+    expect((input.element as HTMLInputElement).value).toBe('')
+
+    await input.setValue('Season 1-2')
+
+    const patch = wrapper.emitted('change')?.at(-1)?.[0] as { slotTitles: string[] }
+    expect(patch.slotTitles.slice(0, 2)).toEqual(['Season 1-2', ''])
+  })
+
+  it('keeps a typed space while the field still has focus, then shows the trimmed title on blur', async () => {
+    const wrapper = mount(CardReadingSetup, {
+      props: { counts: { all: 6, easy: 2, medium: 2, hard: 2 }, questions: bank },
+      global
+    })
+    await wrapper.find('.gg-setup__settings-toggle').trigger('click')
+
+    const input = wrapper.find('[aria-label="Slot 1 title"]')
+    // Typing word-by-word: the space must survive until the next word lands.
+    await input.setValue('Season ')
+    expect((input.element as HTMLInputElement).value).toBe('Season ')
+    await input.setValue('Season 1-2')
+    expect((input.element as HTMLInputElement).value).toBe('Season 1-2')
+
+    const patch = wrapper.emitted('update:settings')?.at(-1)?.[0] as { slotTitles: string[] }
+    expect(patch.slotTitles[0]).toBe('Season 1-2')
+
+    // The stored title is clean; blur leaves the field showing it.
+    await input.trigger('blur')
+    expect((input.element as HTMLInputElement).value).toBe('Season 1-2')
+  })
+
+  it('does not keep a stale draft on screen after the slot is reordered', async () => {
+    const settings = normaliseCardReadingSettings({
+      questionsPerCard: 2,
+      slotTitles: ['Season 1-2', 'Hard Questions']
+    })
+    const wrapper = mount(CardReadingSetup, {
+      props: { counts: { all: 6, easy: 2, medium: 2, hard: 2 }, settings, questions: bank },
+      global
+    })
+    await wrapper.find('.gg-setup__settings-toggle').trigger('click')
+
+    await wrapper.find('[aria-label="Slot 1 title"]').setValue('Season 1-2 extra')
+    await wrapper.find('[aria-label="Move slot 1 later"]').trigger('click')
+
+    // Slot 1's title moved to slot 2; slot 1 now holds the old slot 2 title —
+    // the released draft must not stay stuck on the first field.
+    const inputs = wrapper.findAll('.gg-cset__title-input')
+    expect((inputs[0]?.element as HTMLInputElement).value).toBe('Hard Questions')
+    expect((inputs[1]?.element as HTMLInputElement).value).toBe('Season 1-2 extra')
+  })
+
+  it('shows the stored title in its slot input', () => {
+    const settings = normaliseCardReadingSettings({
+      questionsPerCard: 2,
+      slotTitles: ['Season 1-2', 'Hard Questions']
+    })
+    const wrapper = mount(CardReadingSettingsPanel, {
+      props: { settings, available: bank.length },
+      global
+    })
+
+    expect((wrapper.find('[aria-label="Slot 1 title"]').element as HTMLInputElement).value).toBe('Season 1-2')
+    expect((wrapper.find('[aria-label="Slot 2 title"]').element as HTMLInputElement).value).toBe('Hard Questions')
+  })
+
+  it('carries slot titles into the start payload, the settings update and a reorder', async () => {
+    const settings = normaliseCardReadingSettings({
+      questionsPerCard: 2,
+      turns: 1,
+      slotTitles: ['Season 1-2', 'Hard Questions']
+    })
+    const wrapper = mount(CardReadingSetup, {
+      props: { counts: { all: 6, easy: 2, medium: 2, hard: 2 }, settings, questions: bank },
+      global
+    })
+
+    await wrapper.find('form').trigger('submit')
+    const payload = wrapper.emitted('start')?.[0]?.[0] as { slotTitles: string[] }
+    expect(payload.slotTitles).toEqual(['Season 1-2', 'Hard Questions'])
+
+    await wrapper.find('.gg-setup__settings-toggle').trigger('click')
+    await wrapper.find('[aria-label="Slot 1 title"]').setValue('Mixed')
+    const patch = wrapper.emitted('update:settings')?.at(-1)?.[0] as { slotTitles: string[] }
+    expect(patch.slotTitles.slice(0, 2)).toEqual(['Mixed', 'Hard Questions'])
+
+    // Drag-free reorder (move buttons) takes the title with its slot.
+    await wrapper.find('[aria-label="Move slot 1 later"]').trigger('click')
+    const moved = wrapper.emitted('update:settings')?.at(-1)?.[0] as { slotTitles: string[] }
+    expect(moved.slotTitles.slice(0, 2)).toEqual(['Hard Questions', 'Mixed'])
   })
 })
 

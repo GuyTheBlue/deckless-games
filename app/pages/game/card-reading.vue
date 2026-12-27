@@ -157,6 +157,7 @@ useSeoMeta({
           :reader-name="reader?.name ?? 'You'"
           :answerer-name="answererName"
           :colours="session.colours"
+          :titles="session.slotTitles"
           @reveal="reveal(true)"
           @hide="reveal(false)"
           @mark="setVerdict"
