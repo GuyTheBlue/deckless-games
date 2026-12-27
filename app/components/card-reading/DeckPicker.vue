@@ -52,6 +52,17 @@ const tagOptions = computed(() => {
 
 const visibleDecks = computed(() => filterDecks(props.decks, { tag: tagFilter.value, search: search.value }))
 
+/**
+ * The list in two clearly labelled groups: the SYSTEM decks (hard defaults
+ * that ship with the game) and YOUR DECKS (the player's own saved decks).
+ * An empty group is not rendered, so a filter that hides them all leaves no
+ * orphan heading.
+ */
+const deckGroups = computed(() => [
+  { key: 'system', label: 'SYSTEM DECKS', decks: visibleDecks.value.filter(deck => deck.isDefault) },
+  { key: 'custom', label: 'YOUR DECKS', decks: visibleDecks.value.filter(deck => !deck.isDefault) }
+].filter(group => group.decks.length > 0))
+
 const MONTHS = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC']
 
 /** "HARD DEFAULT · SHIPS WITH THE GAME" / "SAVED 27 DEC 2026" / "NOT SAVED YET". */
@@ -112,58 +123,71 @@ function createDeck(form: DeckForm) {
       />
     </div>
 
-    <ul v-if="visibleDecks.length" class="gg-pick__grid">
-      <li v-for="deck in visibleDecks" :key="deck.id">
-        <UCard
-          :ui="CARD_UI"
-          class="gg-pick__card"
-          :class="{
-            'gg-pick__card--active': deck.id === activeDeckId,
-            'gg-pick__card--default': deck.isDefault
-          }"
-          :data-deck="deck.id"
-        >
-          <button
-            type="button"
-            class="gg-pick__open"
-            :aria-label="`Open ${deck.name}`"
-            @click="emit('pick', deck.id)"
-          >
-            <span class="gg-pick__top">
-              <span class="gg-pick__name font-pixel">{{ deck.name.toUpperCase() }}</span>
-              <span class="gg-pick__badges">
-                <UBadge :ui="deck.isDefault ? BADGE_DEFAULT_UI : BADGE_CUSTOM_UI">
-                  {{ deck.isDefault ? 'DEFAULT' : 'CUSTOM' }}
-                </UBadge>
-                <UBadge v-if="deck.id === activeDeckId" :ui="BADGE_ACTIVE_UI">
-                  ACTIVE
-                </UBadge>
-              </span>
-            </span>
-
-            <span v-if="deck.description" class="gg-pick__desc font-pixel">{{ deck.description }}</span>
-
-            <span class="gg-pick__tags">
-              <UBadge
-                v-for="tag in deckTags(deck)"
-                :key="tag"
-                class="gg-pick__tag"
-                :ui="BADGE_TAG_UI"
+    <template v-if="visibleDecks.length">
+      <section
+        v-for="group in deckGroups"
+        :key="group.key"
+        class="gg-pick__group"
+        :data-deck-group="group.key"
+      >
+        <h3 class="gg-pick__group-heading font-pixel">
+          {{ group.label }}
+        </h3>
+        <ul class="gg-pick__grid">
+          <li v-for="deck in group.decks" :key="deck.id">
+            <UCard
+              :ui="CARD_UI"
+              class="gg-pick__card"
+              :class="{
+                'gg-pick__card--active': deck.id === activeDeckId,
+                'gg-pick__card--default': deck.isDefault,
+                'gg-pick__card--custom': !deck.isDefault
+              }"
+              :data-deck="deck.id"
+            >
+              <button
+                type="button"
+                class="gg-pick__open"
+                :aria-label="`Open ${deck.name}`"
+                @click="emit('pick', deck.id)"
               >
-                {{ tag }}
-              </UBadge>
-              <UBadge v-if="deck.mode === 'multiple-choice'" class="gg-pick__mode" :ui="BADGE_TAG_UI">
-                MULTIPLE CHOICE PAGE
-              </UBadge>
-            </span>
+                <span class="gg-pick__top">
+                  <span class="gg-pick__name font-pixel">{{ deck.name.toUpperCase() }}</span>
+                  <span class="gg-pick__badges">
+                    <UBadge :ui="deck.isDefault ? BADGE_DEFAULT_UI : BADGE_CUSTOM_UI">
+                      {{ deck.isDefault ? 'DEFAULT' : 'CUSTOM' }}
+                    </UBadge>
+                    <UBadge v-if="deck.id === activeDeckId" :ui="BADGE_ACTIVE_UI">
+                      ACTIVE
+                    </UBadge>
+                  </span>
+                </span>
 
-            <span class="gg-pick__summary font-pixel">{{ deckSummary(deck) }}</span>
-            <span class="gg-pick__meta font-pixel">{{ deckMeta(deck) }}</span>
-            <span class="gg-pick__go font-pixel" aria-hidden="true">OPEN ›</span>
-          </button>
-        </UCard>
-      </li>
-    </ul>
+                <span v-if="deck.description" class="gg-pick__desc font-pixel">{{ deck.description }}</span>
+
+                <span class="gg-pick__tags">
+                  <UBadge
+                    v-for="tag in deckTags(deck)"
+                    :key="tag"
+                    class="gg-pick__tag"
+                    :ui="BADGE_TAG_UI"
+                  >
+                    {{ tag }}
+                  </UBadge>
+                  <UBadge v-if="deck.mode === 'multiple-choice'" class="gg-pick__mode" :ui="BADGE_TAG_UI">
+                    MULTIPLE CHOICE PAGE
+                  </UBadge>
+                </span>
+
+                <span class="gg-pick__summary font-pixel">{{ deckSummary(deck) }}</span>
+                <span class="gg-pick__meta font-pixel">{{ deckMeta(deck) }}</span>
+                <span class="gg-pick__go font-pixel" aria-hidden="true">OPEN ›</span>
+              </button>
+            </UCard>
+          </li>
+        </ul>
+      </section>
+    </template>
 
     <p v-else class="gg-pick__empty font-pixel" data-decks-empty>
       NO TEMPLATES MATCH THIS SEARCH.
@@ -230,13 +254,38 @@ function createDeck(form: DeckForm) {
   list-style: none;
 }
 
-.gg-pick__card--active {
-  border-color: var(--color-nes-yellow);
-  box-shadow: 0 0 0 2px color-mix(in srgb, var(--color-nes-yellow) 55%, transparent);
+.gg-pick__group {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
 }
 
+.gg-pick__group-heading {
+  padding-bottom: 0.35rem;
+  font-size: 9px;
+  letter-spacing: 0.14em;
+  color: var(--color-nes-cyan);
+  border-bottom: 2px solid color-mix(in srgb, var(--color-nes-cyan) 35%, transparent);
+}
+
+/* A SYSTEM deck (the game's own templates): dashed, muted cyan. */
 .gg-pick__card--default {
   border-style: dashed;
+  border-color: color-mix(in srgb, var(--color-nes-cyan) 55%, transparent);
+}
+
+/* One of YOUR OWN decks: solid, bright white border — drops off the system list. */
+.gg-pick__card--custom {
+  border-style: solid;
+  border-color: var(--color-nes-white);
+  background: color-mix(in srgb, var(--color-nes-blue) 35%, var(--color-nes-black));
+}
+
+/* The active deck wins on top of either group's border. */
+.gg-pick__card--active {
+  border-style: solid;
+  border-color: var(--color-nes-yellow);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--color-nes-yellow) 55%, transparent);
 }
 
 .gg-pick__card--new {

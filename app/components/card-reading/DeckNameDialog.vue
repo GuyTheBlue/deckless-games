@@ -53,7 +53,13 @@ const cleanDescription = computed(() => normaliseDeckDescription(draftDescriptio
 const shadowsDefault = computed(() => defaultDeckNameTaken(props.decks, cleanName.value))
 /** Saving this name replaces an existing custom deck (custom ids come from the name). */
 const replacesCustom = computed(() => customDeckNameTaken(props.decks, cleanName.value))
-const valid = computed(() => cleanName.value.length > 0 && !shadowsDefault.value)
+/**
+ * A COPY must be a NEW deck: copying onto an existing custom deck's name is
+ * not "a copy", it is an overwrite — refuse the name so the copy can never
+ * replace the player's existing deck.
+ */
+const copyClash = computed(() => props.mode === 'copy' && replacesCustom.value)
+const valid = computed(() => cleanName.value.length > 0 && !shadowsDefault.value && !copyClash.value)
 
 function save() {
   if (!valid.value) return
@@ -110,6 +116,9 @@ function cancel() {
 
         <p v-if="shadowsDefault" class="gg-name__warn font-pixel" data-name-clash>
           THAT NAME BELONGS TO A HARD DEFAULT DECK — PICK ANOTHER.
+        </p>
+        <p v-else-if="copyClash" class="gg-name__warn font-pixel" data-name-replace>
+          A DECK WITH THAT NAME ALREADY EXISTS — PICK ANOTHER. A COPY IS A NEW DECK.
         </p>
         <p v-else-if="replacesCustom" class="gg-name__warn font-pixel" data-name-replace>
           A DECK WITH THAT NAME ALREADY EXISTS — SAVING REPLACES IT.

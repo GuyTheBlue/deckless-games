@@ -28,7 +28,8 @@ export const CARD_UI = {
 
 const BADGE_BASE = 'font-pixel rounded-none text-[8px] px-1.5 py-0.5 tracking-[0.08em] uppercase border-2'
 export const BADGE_DEFAULT_UI = { base: `${BADGE_BASE} border-[var(--color-nes-cyan)] bg-[var(--color-nes-cyan)] text-[var(--color-nes-black)]` }
-export const BADGE_CUSTOM_UI = { base: `${BADGE_BASE} border-[var(--color-nes-white)] bg-transparent text-[var(--color-nes-white)]` }
+/** A user-made deck: filled white chip (system/default decks wear cyan). */
+export const BADGE_CUSTOM_UI = { base: `${BADGE_BASE} border-[var(--color-nes-white)] bg-[var(--color-nes-white)] text-[var(--color-nes-black)]` }
 export const BADGE_ACTIVE_UI = { base: `${BADGE_BASE} border-[var(--color-nes-yellow)] bg-[var(--color-nes-yellow)] text-[var(--color-nes-black)]` }
 export const BADGE_TAG_UI = { base: `${BADGE_BASE} border-[var(--color-nes-cyan)]/50 bg-transparent text-[var(--color-nes-cyan)]` }
 
