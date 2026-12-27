@@ -8,19 +8,28 @@ import {
   activeSlotTitles,
   allCardReadingPresets,
   applyPresetToSettings,
+  builtInPresetNameTaken,
+  customPresetNameTaken,
   defaultCardReadingPresets,
   defaultCardReadingSettings,
   deleteCustomPreset,
+  filterPresets,
   findPreset,
   forecastPack,
   forecastPackForSlots,
   forecastPackText,
   forecastUsageText,
+  gameTypeLabel,
+  gameTypesForSeries,
   moveSlot,
   normaliseCardReadingSettings,
   normalisePresetName,
   parseCardReadingSettings,
   presetIdForName,
+  presetMatchesSeries,
+  presetSeries,
+  rekeyPresetId,
+  presetSummary,
   readCardReadingSettings,
   readCustomPresets,
   saveCustomPreset,
@@ -29,6 +38,8 @@ import {
   setSlotTitle,
   slotAvailabilityText,
   slotAssignmentAt,
+  sortPresets,
+  updateCustomPreset,
   writeCardReadingSettings,
   writeCustomPresets
 } from '../../layers/trivia/app/utils/card-reading-settings'
@@ -612,5 +623,205 @@ describe('slot titles — an optional label per question slot', () => {
 
     expect(forecastPackForSlots(MIXED_BANK, withTitles))
       .toEqual(forecastPackForSlots(MIXED_BANK, withoutTitles))
+  })
+})
+
+
+describe('preset timestamps + update-in-place (migrating to PocketBase later)', () => {
+  it('stamps createdAt/updatedAt on save and keeps createdAt on an upsert', () => {
+    const storage = memoryStorage()
+    const draft = normaliseCardReadingSettings({ questionsPerCard: 3 })
+
+    saveCustomPreset(storage, 'Friday Night', draft, 1_000)
+    let stored = readCustomPresets(storage)
+    expect(stored[0]).toMatchObject({ id: 'custom-friday-night', createdAt: 1_000, updatedAt: 1_000 })
+
+    saveCustomPreset(storage, 'Friday Night', normaliseCardReadingSettings({ questionsPerCard: 4 }), 2_000)
+    stored = readCustomPresets(storage)
+    expect(stored).toHaveLength(1)
+    expect(stored[0]?.createdAt).toBe(1_000)
+    expect(stored[0]?.updatedAt).toBe(2_000)
+    expect(stored[0]?.settings.questionsPerCard).toBe(4)
+  })
+
+  it('updateCustomPreset saves over a custom preset in place (rename + settings)', () => {
+    const storage = memoryStorage()
+    saveCustomPreset(storage, 'Friday Night', normaliseCardReadingSettings({ turns: 2 }), 1_000)
+
+    const next = updateCustomPreset(
+      storage,
+      'custom-friday-night',
+      'Saturday Night',
+      normaliseCardReadingSettings({ turns: 5 }),
+      3_000
+    )
+
+    expect(next).toHaveLength(1)
+    // A rename re-keys the id to the new name's slug.
+    expect(next[0]).toMatchObject({
+      id: 'custom-saturday-night',
+      name: 'Saturday Night',
+      createdAt: 1_000,
+      updatedAt: 3_000
+    })
+    expect(next[0]?.settings.turns).toBe(5)
+    // The stored copy is the truth, not just the returned list.
+    expect(readCustomPresets(storage)[0]?.name).toBe('Saturday Night')
+  })
+
+  it('updateCustomPreset keeps the same id when the name does not change', () => {
+    const storage = memoryStorage()
+    saveCustomPreset(storage, 'Friday Night', normaliseCardReadingSettings({ turns: 2 }), 1_000)
+
+    const next = updateCustomPreset(storage, 'custom-friday-night', 'Friday Night', normaliseCardReadingSettings({ turns: 7 }), 2_000)
+
+    expect(next[0]).toMatchObject({ id: 'custom-friday-night', name: 'Friday Night' })
+    expect(next[0]?.settings.turns).toBe(7)
+  })
+
+  it('rekeyPresetId never steals an id another preset already owns', () => {
+    const presets = [{ id: 'custom-friday-night' }, { id: 'custom-saturday-night' }]
+
+    expect(rekeyPresetId(presets, 'custom-friday-night', 'Sunday Night')).toBe('custom-sunday-night')
+    expect(rekeyPresetId(presets, 'custom-friday-night', 'Saturday Night')).toBe('custom-friday-night')
+    expect(rekeyPresetId(presets, 'custom-friday-night', '')).toBe('custom-friday-night')
+    // Renaming a preset to its own current name is a no-op.
+    expect(rekeyPresetId(presets, 'custom-friday-night', 'Friday Night')).toBe('custom-friday-night')
+  })
+
+  it('a rename that would collide keeps its id and leaves the other preset alone', () => {
+    const storage = memoryStorage()
+    saveCustomPreset(storage, 'Friday Night', normaliseCardReadingSettings({ turns: 2 }), 1_000)
+    saveCustomPreset(storage, 'Saturday Night', normaliseCardReadingSettings({ turns: 4 }), 1_000)
+
+    const next = updateCustomPreset(storage, 'custom-friday-night', 'Saturday Night', normaliseCardReadingSettings({ turns: 9 }), 2_000)
+
+    expect(next.map(preset => preset.id).sort()).toEqual(['custom-friday-night', 'custom-saturday-night'])
+    expect(next.find(preset => preset.id === 'custom-friday-night')?.settings.turns).toBe(9)
+    expect(next.find(preset => preset.id === 'custom-saturday-night')?.settings.turns).toBe(4)
+  })
+
+  it('updateCustomPreset cannot touch a default preset — unknown ids are a no-op', () => {
+    const storage = memoryStorage()
+    saveCustomPreset(storage, 'Friday Night', normaliseCardReadingSettings({ turns: 2 }), 1_000)
+    const before = storage.getItem(CARD_READING_PRESETS_KEY)
+
+    const next = updateCustomPreset(storage, 'friends-6', 'HACKED', normaliseCardReadingSettings({ turns: 99 }), 3_000)
+
+    expect(next).toHaveLength(1)
+    expect(storage.getItem(CARD_READING_PRESETS_KEY)).toBe(before)
+    // The built-in preset is untouched in code too.
+    const builtIn = defaultCardReadingPresets().find(preset => preset.id === 'friends-6')
+    expect(builtIn?.name).toBe('Friends Trivia 6')
+    expect(builtIn?.settings.turns).toBe(6)
+  })
+
+  it('drops garbage timestamps on parse and keeps good ones', () => {
+    const storage = memoryStorage({
+      [CARD_READING_PRESETS_KEY]: JSON.stringify([
+        { id: 'custom-a', name: 'A', settings: {}, createdAt: 'nope', updatedAt: -5 },
+        { id: 'custom-b', name: 'B', settings: {}, createdAt: 10, updatedAt: 20 }
+      ])
+    })
+
+    const stored = readCustomPresets(storage)
+    expect(stored[0]).toMatchObject({ createdAt: 0, updatedAt: 0 })
+    expect(stored[1]).toMatchObject({ createdAt: 10, updatedAt: 20 })
+  })
+})
+
+describe('game types — select game type, then presets', () => {
+  it('labels known series and title-cases unknown ones', () => {
+    expect(gameTypeLabel('friends')).toBe('Friends Trivia')
+    expect(gameTypeLabel('bbt')).toBe('Big Bang Theory Trivia')
+    expect(gameTypeLabel('lotr')).toBe('Lord of the Rings Trivia')
+    expect(gameTypeLabel('the-office')).toBe('The Office Trivia')
+    expect(gameTypeLabel('')).toBe('Mixed Trivia')
+  })
+
+  it('offers All Games plus one entry per series in the bank', () => {
+    expect(gameTypesForSeries(['friends', 'bbt'])).toEqual([
+      { id: 'all', label: 'All Games' },
+      { id: 'friends', label: 'Friends Trivia' },
+      { id: 'bbt', label: 'Big Bang Theory Trivia' }
+    ])
+  })
+
+  it('falls back to every known series when the bank has not loaded yet', () => {
+    const ids = gameTypesForSeries([]).map(option => option.id)
+    expect(ids[0]).toBe('all')
+    expect(ids).toContain('friends')
+    expect(ids).toContain('bbt')
+    expect(ids).toContain('lotr')
+  })
+})
+
+describe('preset picker — series match, search, sort, summary', () => {
+  const friends = defaultCardReadingPresets()[0]!
+  const mixed = defaultCardReadingPresets()[2]!
+  const custom = {
+    id: 'custom-friday-night',
+    name: 'Friday Night',
+    builtIn: false,
+    settings: normaliseCardReadingSettings({ questionsPerCard: 4, turns: 3, difficulty: 'hard', slotTags: [['bbt'], ['bbt']] }),
+    createdAt: 1,
+    updatedAt: 1
+  }
+
+  it('reads the series off the active slots of a preset', () => {
+    expect(presetSeries(friends)).toEqual(['friends'])
+    expect(presetSeries(mixed)).toEqual([])
+    expect(presetSeries(custom)).toEqual(['bbt'])
+  })
+
+  it('matches a preset to a game type — untagged slots deal from every dataset', () => {
+    expect(presetMatchesSeries(friends, 'all')).toBe(true)
+    expect(presetMatchesSeries(friends, 'friends')).toBe(true)
+    expect(presetMatchesSeries(friends, 'bbt')).toBe(false)
+    // Mixed presets (no series tags) match every game type.
+    expect(presetMatchesSeries(mixed, 'friends')).toBe(true)
+    expect(presetMatchesSeries(custom, 'bbt')).toBe(true)
+    expect(presetMatchesSeries(custom, 'friends')).toBe(false)
+  })
+
+  it('summarises a preset in one line', () => {
+    expect(presetSummary(friends)).toBe('6 PER CARD · 6 TURNS · ALL')
+    expect(presetSummary(custom)).toBe('4 PER CARD · 3 TURNS · HARD')
+  })
+
+  it('filters by search text (name, summary, series) and by series', () => {
+    const all = [...defaultCardReadingPresets(), custom]
+
+    expect(filterPresets(all, { search: 'friday' }).map(preset => preset.id)).toEqual(['custom-friday-night'])
+    expect(filterPresets(all, { search: '10 per card' }).map(preset => preset.id)).toEqual(['friends-10'])
+    expect(filterPresets(all, { search: 'bbt' }).map(preset => preset.id)).toEqual(['custom-friday-night'])
+    // Default sort is defaults-first: the built-in mixed preset outranks the custom one.
+    expect(filterPresets(all, { series: 'bbt' }).map(preset => preset.id))
+      .toEqual(['mixed-6', 'custom-friday-night'])
+    expect(filterPresets(all, { search: 'zzz' })).toEqual([])
+  })
+
+  it('sorts defaults first, by name, or by recently saved', () => {
+    const newer = { ...custom, id: 'custom-newer', name: 'Alpha Night', updatedAt: 9 }
+    const all = [...defaultCardReadingPresets(), custom, newer]
+
+    expect(sortPresets(all, 'default-first').map(preset => preset.id))
+      .toEqual(['friends-6', 'friends-10', 'mixed-6', 'custom-newer', 'custom-friday-night'])
+    expect(sortPresets(all, 'name').map(preset => preset.name))
+      .toEqual(['Alpha Night', 'Friday Night', 'Friends Trivia 10', 'Friends Trivia 6', 'Mixed Trivia 6'])
+    // Built-ins carry no timestamp → they land after the saved presets.
+    expect(sortPresets(all, 'recent').map(preset => preset.id).slice(0, 2))
+      .toEqual(['custom-newer', 'custom-friday-night'])
+  })
+
+  it('flags a name that would replace a custom preset or shadow a default', () => {
+    const all = [...defaultCardReadingPresets(), custom]
+
+    expect(customPresetNameTaken(all, 'Friday Night')).toBe(true)
+    expect(customPresetNameTaken(all, 'Fresh Name')).toBe(false)
+    expect(customPresetNameTaken(all, '')).toBe(false)
+    expect(builtInPresetNameTaken(all, 'Mixed Trivia 6')).toBe(true)
+    expect(builtInPresetNameTaken(all, '  mixed trivia 6 ')).toBe(true)
+    expect(builtInPresetNameTaken(all, 'Friday Night')).toBe(false)
   })
 })

@@ -49,7 +49,7 @@ import {
   slotTagsAt,
   slotTitleAt
 } from './card-reading'
-import { filterQuestionsByTags, questionsMatchingAnySlot } from './question-tags'
+import { filterQuestionsByTags, questionsMatchingAnySlot, SERIES_TAGS } from './question-tags'
 
 /** localStorage key — one settings object for the whole card-reading game type. */
 export const CARD_READING_SETTINGS_KEY = 'guy-games:card-reading:settings'
@@ -388,9 +388,13 @@ export function slotAvailabilityText(slot: SlotAvailability): string {
 export interface CardReadingPreset {
   id: string
   name: string
-  /** True for the presets that ship with the game (cannot be deleted). */
+  /** True for the presets that ship with the game (cannot be deleted or altered). */
   builtIn: boolean
   settings: CardReadingSettings
+  /** Epoch ms the preset was first saved (0 for built-ins). */
+  createdAt?: number
+  /** Epoch ms the preset was last saved/updated (0 for built-ins). */
+  updatedAt?: number
 }
 
 /** The stored shape of a custom preset (built-ins live in code). */
@@ -398,12 +402,23 @@ export interface StoredCardReadingPreset {
   id: string
   name: string
   settings: CardReadingSettings
+  /** Epoch ms the preset was first saved. */
+  createdAt: number
+  /** Epoch ms the preset was last saved/updated. */
+  updatedAt: number
 }
 
 /** Trim and collapse a preset name; empty means "no name given". */
 export function normalisePresetName(name: unknown): string {
   if (typeof name !== 'string') return ''
   return name.trim().replace(/\s+/g, ' ').slice(0, MAX_PRESET_NAME)
+}
+
+/** Epoch-ms timestamp from stored JSON; anything unusable becomes the fallback. */
+function timestampOf(value: unknown, fallback: number): number {
+  const num = typeof value === 'number' ? value : Number(value)
+  if (!Number.isFinite(num) || num < 0) return fallback
+  return Math.trunc(num)
 }
 
 /** Stable id for a custom preset name — same name, same id (upsert). */
@@ -491,7 +506,14 @@ export function parseCustomPresets(raw: string | null | undefined): StoredCardRe
       : presetIdForName(name)
     if (seen.has(id)) continue
     seen.add(id)
-    out.push({ id, name, settings: normaliseCardReadingSettings(source.settings) })
+    const updatedAt = timestampOf(source.updatedAt, 0)
+    out.push({
+      id,
+      name,
+      settings: normaliseCardReadingSettings(source.settings),
+      createdAt: timestampOf(source.createdAt, updatedAt),
+      updatedAt
+    })
     if (out.length >= MAX_CUSTOM_PRESETS) break
   }
 
@@ -538,11 +560,13 @@ export function findPreset(
 /**
  * Save the current settings as a named preset. Same name overwrites the
  * earlier preset (upsert by id). Returns the new custom list.
+ * `now` (epoch ms) stamps createdAt/updatedAt and is injectable for tests.
  */
 export function saveCustomPreset(
   storage: Storage,
   name: unknown,
-  settings: CardReadingSettings
+  settings: CardReadingSettings,
+  now: number = Date.now()
 ): StoredCardReadingPreset[] {
   const clean = normalisePresetName(name)
   if (!clean) return readCustomPresets(storage)
@@ -551,7 +575,14 @@ export function saveCustomPreset(
   const snapshot = normaliseCardReadingSettings(settings)
   const existing = readCustomPresets(storage)
   const at = existing.findIndex(preset => preset.id === id)
-  const next: StoredCardReadingPreset = { id, name: clean, settings: snapshot }
+  const stamp = timestampOf(now, 0)
+  const next: StoredCardReadingPreset = {
+    id,
+    name: clean,
+    settings: snapshot,
+    createdAt: at >= 0 ? existing[at]!.createdAt || stamp : stamp,
+    updatedAt: stamp
+  }
 
   if (at >= 0) existing.splice(at, 1, next)
   else existing.push(next)
@@ -559,6 +590,56 @@ export function saveCustomPreset(
   const trimmed = existing.slice(0, MAX_CUSTOM_PRESETS)
   writeCustomPresets(storage, trimmed)
   return trimmed
+}
+
+/**
+ * The id a custom preset answers to after a rename: custom ids are the name's
+ * slug, so renaming re-keys the preset — unless another preset already owns
+ * that id, in which case it keeps its current one (nothing is clobbered).
+ */
+export function rekeyPresetId(
+  presets: readonly { id: string }[],
+  currentId: string,
+  name: unknown
+): string {
+  const clean = normalisePresetName(name)
+  if (!clean) return currentId
+  const wanted = presetIdForName(clean)
+  if (wanted === currentId) return currentId
+  return presets.some(preset => preset.id === wanted) ? currentId : wanted
+}
+
+/**
+ * Save over a custom preset IN PLACE (the "SAVE" action on a custom preset):
+ * same preset, new name and settings, updatedAt bumped, createdAt kept.
+ * Renaming re-keys the id to the new name's slug (see rekeyPresetId).
+ * Built-ins are never stored, so an unknown id is a no-op — a default preset
+ * can never be altered, only copied. Returns the new custom list.
+ */
+export function updateCustomPreset(
+  storage: Storage,
+  id: string,
+  name: unknown,
+  settings: CardReadingSettings,
+  now: number = Date.now()
+): StoredCardReadingPreset[] {
+  const existing = readCustomPresets(storage)
+  const at = existing.findIndex(preset => preset.id === id)
+  if (at < 0) return existing
+
+  const current = existing[at]!
+  const stamp = timestampOf(now, 0)
+  const nextName = normalisePresetName(name) || current.name
+  const next: StoredCardReadingPreset = {
+    id: rekeyPresetId(existing, current.id, nextName),
+    name: nextName,
+    settings: normaliseCardReadingSettings(settings),
+    createdAt: current.createdAt || stamp,
+    updatedAt: stamp
+  }
+  existing.splice(at, 1, next)
+  writeCustomPresets(storage, existing)
+  return existing
 }
 
 /** Delete a custom preset by id. Returns the new custom list. */
@@ -596,4 +677,162 @@ export function slotAssignmentAt(
     tags: slotTagsAt(settings.slotTags, slotIndex),
     title: slotTitleAt(settings.slotTitles, slotIndex)
   }
+}
+
+/* -------------------------------------------------------------------------- */
+/* Preset picker: game types, search, sort, summary                           */
+/* -------------------------------------------------------------------------- */
+
+/** The "any game type" id — the presets list is not narrowed by series. */
+export const ANY_GAME_TYPE = 'all'
+
+/** One entry in the game-type picker (the step before the preset list). */
+export interface GameTypeOption {
+  id: string
+  label: string
+}
+
+const SERIES_GAME_TYPE_LABELS: Record<string, string> = {
+  friends: 'Friends Trivia',
+  bbt: 'Big Bang Theory Trivia',
+  lotr: 'Lord of the Rings Trivia'
+}
+
+/** "friends" → "Friends Trivia"; an unknown series is title-cased. */
+export function gameTypeLabel(series: string): string {
+  const key = String(series ?? '').trim().toLowerCase()
+  if (!key) return 'Mixed Trivia'
+  const known = SERIES_GAME_TYPE_LABELS[key]
+  if (known) return known
+  return `${key.replace(/[-_]+/g, ' ').replace(/\b[a-z]/g, ch => ch.toUpperCase())} Trivia`
+}
+
+/**
+ * Game types offered in the picker: "All Games" plus one per series in the
+ * loaded bank. With no bank yet (SSR, or a build with no datasets) every known
+ * series tag is listed so the picker is never empty.
+ */
+export function gameTypesForSeries(series: readonly string[] = []): GameTypeOption[] {
+  const clean = [...new Set(series.map(name => String(name ?? '').trim().toLowerCase()).filter(Boolean))]
+  const list = clean.length > 0 ? clean : [...SERIES_TAGS]
+  return [
+    { id: ANY_GAME_TYPE, label: 'All Games' },
+    ...list.map(id => ({ id, label: gameTypeLabel(id) }))
+  ]
+}
+
+/** The series a preset deals from — the series tags on its active slots ([] = mixed). */
+export function presetSeries(preset: Pick<CardReadingPreset, 'settings'>): string[] {
+  const settings = normaliseCardReadingSettings(preset.settings)
+  const out = new Set<string>()
+  for (const tags of normaliseSlotTags(settings.slotTags, settings.questionsPerCard)) {
+    for (const tag of tags) if (SERIES_TAGS.includes(tag)) out.add(tag)
+  }
+  return [...out]
+}
+
+/**
+ * Does this preset belong to a game type? A slot that carries no series tag
+ * (empty filter, or difficulty/topic only) deals from every dataset, so it
+ * matches any game type; otherwise every active slot has to allow the series.
+ */
+export function presetMatchesSeries(
+  preset: Pick<CardReadingPreset, 'settings'>,
+  series: string | null | undefined
+): boolean {
+  const want = String(series ?? '').trim().toLowerCase()
+  if (!want || want === ANY_GAME_TYPE) return true
+  const settings = normaliseCardReadingSettings(preset.settings)
+  const slots = normaliseSlotTags(settings.slotTags, settings.questionsPerCard)
+  return slots.every((tags) => {
+    const seriesTags = tags.filter(tag => SERIES_TAGS.includes(tag))
+    return seriesTags.length === 0 || seriesTags.includes(want)
+  })
+}
+
+/** "6 PER CARD · 6 TURNS · ALL" — one line describing a preset. */
+export function presetSummary(preset: Pick<CardReadingPreset, 'settings'>): string {
+  const settings = normaliseCardReadingSettings(preset.settings)
+  return `${settings.questionsPerCard} PER CARD · ${settings.turns} TURN${settings.turns === 1 ? '' : 'S'} · ${settings.difficulty.toUpperCase()}`
+}
+
+/** Free-text search over a preset: name, summary, series. Empty query matches all. */
+export function presetMatchesSearch(
+  preset: Pick<CardReadingPreset, 'name' | 'settings'>,
+  query: string | null | undefined
+): boolean {
+  const needle = String(query ?? '').trim().toLowerCase()
+  if (!needle) return true
+  const haystack = [
+    preset.name,
+    presetSummary(preset),
+    presetSeries(preset).join(' ')
+  ].join(' ').toLowerCase()
+  return haystack.includes(needle)
+}
+
+/** How the preset list is ordered. */
+export type PresetSort = 'default-first' | 'name' | 'recent'
+
+/** The sort options offered in the picker. */
+export const PRESET_SORTS: { value: PresetSort, label: string }[] = [
+  { value: 'default-first', label: 'DEFAULTS FIRST' },
+  { value: 'name', label: 'NAME (A-Z)' },
+  { value: 'recent', label: 'RECENTLY SAVED' }
+]
+
+/**
+ * Order a preset list. Built-ins have no timestamps, so "recently saved"
+ * puts them last and "defaults first" keeps them on top in shipped order.
+ */
+export function sortPresets(
+  presets: readonly CardReadingPreset[],
+  sort: PresetSort = 'default-first'
+): CardReadingPreset[] {
+  const byName = (a: CardReadingPreset, b: CardReadingPreset) => a.name.toLowerCase().localeCompare(b.name.toLowerCase())
+  const list = [...presets]
+  if (sort === 'name') return list.sort(byName)
+  if (sort === 'recent') {
+    return list.sort((a, b) =>
+      (b.updatedAt ?? 0) - (a.updatedAt ?? 0)
+      || Number(b.builtIn) - Number(a.builtIn)
+      || byName(a, b))
+  }
+  return list.sort((a, b) =>
+    Number(b.builtIn) - Number(a.builtIn)
+    || (a.builtIn ? 0 : byName(a, b)))
+}
+
+/** Search + game type + sort in one pass — what the picker shows. */
+export function filterPresets(
+  presets: readonly CardReadingPreset[],
+  options: { search?: string, series?: string | null, sort?: PresetSort } = {}
+): CardReadingPreset[] {
+  const matched = presets.filter(preset =>
+    presetMatchesSeries(preset, options.series)
+    && presetMatchesSearch(preset, options.search))
+  return sortPresets(matched, options.sort ?? 'default-first')
+}
+
+/**
+ * Does a name collide with an existing custom preset? Used to warn before a
+ * "save as new" would replace one (custom ids are derived from the name).
+ */
+export function customPresetNameTaken(
+  presets: readonly CardReadingPreset[],
+  name: unknown
+): boolean {
+  const id = presetIdForName(name)
+  if (!normalisePresetName(name)) return false
+  return presets.some(preset => !preset.builtIn && preset.id === id)
+}
+
+/** Same but for a built-in preset's name — a new preset may not shadow one. */
+export function builtInPresetNameTaken(
+  presets: readonly CardReadingPreset[],
+  name: unknown
+): boolean {
+  const want = normalisePresetName(name).toLowerCase()
+  if (!want) return false
+  return presets.some(preset => preset.builtIn && preset.name.toLowerCase() === want)
 }

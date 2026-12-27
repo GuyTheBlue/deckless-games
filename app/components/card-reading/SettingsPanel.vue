@@ -1,31 +1,50 @@
 <script setup lang="ts">
 import { MAX_QUESTIONS_PER_CARD, MAX_SLOT_TITLE, SLOT_PALETTE, defaultSlotColour, isHexColour, normaliseSlotTitle } from '~~/layers/trivia/app/utils/card-reading'
 import {
+  ANY_GAME_TYPE,
+  MAX_PRESET_NAME,
   MIN_QUESTIONS_PER_CARD,
   MIN_TURNS,
+  PRESET_SORTS,
+  builtInPresetNameTaken,
+  customPresetNameTaken,
+  filterPresets,
   forecastPack,
   forecastPackForSlots,
   forecastPackText,
-  forecastUsageText
+  forecastUsageText,
+  gameTypesForSeries,
+  normalisePresetName,
+  presetSummary
 } from '~~/layers/trivia/app/utils/card-reading-settings'
 import type {
   CardReadingPreset,
   CardReadingSettings,
   PackForecast,
+  PresetSort,
   SlotPackForecast
 } from '~~/layers/trivia/app/utils/card-reading-settings'
 import { TAG_CATEGORY_LABELS, normaliseTags, tagCatalog, tagCategory } from '~~/layers/trivia/app/utils/question-tags'
 import type { TagCategory } from '~~/layers/trivia/app/utils/question-tags'
 import type { Question } from '~/types/game'
 
-// Game settings panel for the card-reading game type. Game-type-level, stored
-// in localStorage by useCardReadingSettings(): preset selector at the top,
-// questions per card, turns, difficulty, then one row per question slot —
-// drag handle + colour + tag filter (multi-select, AND logic). The pack
-// forecast uses the tag filters when the question bank is passed in.
+// Game settings panel for the card-reading game type, built out of Nuxt UI
+// components (USelect / UButton / UInput / UCard / UBadge / UModal).
+//
+// The flow is a two-stage screen:
+//   1. PRESETS — pick the game type, then a filterable + sortable preset list
+//      (defaults first, or by name / recently saved). Quick-pick a preset to
+//      play with it, COPY a locked default, DELETE a custom one, or start a
+//      NEW preset from scratch.
+//   2. EDITOR — the selected preset's settings (questions per card, turns,
+//      difficulty, colour + tag filter + title per question slot, pack
+//      forecast). A DEFAULT preset is read-only: it can only be copied.
+//      A CUSTOM preset can be saved over in place (with a confirm dialog) or
+//      saved as a new copy.
+//
 // Presentational only: the setup screen owns the state and listens for the
 // emitted events (change / reorder / reset / apply-preset / save-preset /
-// delete-preset).
+// update-preset / delete-preset).
 const props = withDefaults(defineProps<{
   settings: CardReadingSettings
   /** Questions in the bank matching the active difficulty filter. */
@@ -34,7 +53,7 @@ const props = withDefaults(defineProps<{
   questions?: Question[]
   /** Tag catalogue offered in the slot tag picker (defaults to the bank's). */
   tags?: string[]
-  /** Presets offered in the selector (built-in + saved). */
+  /** Presets offered in the list (built-in + saved). */
   presets?: CardReadingPreset[]
   /** Id of the preset currently applied ('' or null = custom). */
   activePresetId?: string | null
@@ -50,9 +69,78 @@ const emit = defineEmits<{
   reorder: [from: number, to: number]
   reset: []
   'apply-preset': [id: string]
+  /** Save the current settings under a NEW name (never overwrites a default). */
   'save-preset': [name: string]
+  /** Save over one of the player's own presets in place. */
+  'update-preset': [id: string, name: string]
   'delete-preset': [id: string]
 }>()
+
+/* -------------------------------------------------------------------------- */
+/* Retro 8-bit skin for the Nuxt UI components (component-local)               */
+/* The shared theme belongs to the design layer — these :ui overrides only     */
+/* restyle THIS panel from the existing NES tokens.                            */
+/* -------------------------------------------------------------------------- */
+
+const BTN_BASE = 'font-pixel uppercase rounded-none border-3 min-h-11 px-3 py-2 text-[10px] leading-tight tracking-[0.08em] disabled:opacity-40'
+const BTN_PRIMARY = `${BTN_BASE} border-[var(--color-nes-black)] bg-[var(--color-nes-yellow)] text-[var(--color-nes-black)] hover:bg-[var(--color-nes-cyan)] active:bg-[var(--color-nes-cyan)] disabled:bg-[var(--color-nes-yellow)]`
+const BTN_OUTLINE = `${BTN_BASE} border-[var(--color-nes-cyan)] bg-transparent text-[var(--color-nes-white)] hover:bg-[var(--color-nes-cyan)] active:bg-[var(--color-nes-cyan)] active:text-[var(--color-nes-black)] disabled:bg-transparent`
+const BTN_GHOST = `${BTN_BASE} border-[var(--color-nes-white)] bg-transparent text-[var(--color-nes-white)] hover:bg-[var(--color-nes-white)] hover:text-[var(--color-nes-black)] disabled:bg-transparent`
+
+const INPUT_UI = {
+  base: 'font-pixel rounded-none w-full min-h-11 bg-[var(--color-nes-black)] text-[var(--color-nes-yellow)] ring-0 border-2 border-[var(--color-nes-cyan)] text-[10px] px-2 py-2 placeholder:text-[var(--color-nes-white)]/45 focus-visible:outline-2 focus-visible:outline-[var(--color-nes-yellow)] disabled:opacity-50'
+}
+
+const SELECT_UI = {
+  base: 'font-pixel rounded-none w-full min-h-11 bg-[var(--color-nes-black)] text-[var(--color-nes-yellow)] ring-0 border-2 border-[var(--color-nes-cyan)] text-[10px] px-2 py-2 disabled:opacity-50',
+  value: 'text-[var(--color-nes-yellow)]',
+  placeholder: 'text-[var(--color-nes-white)]/45',
+  trailingIcon: 'text-[var(--color-nes-cyan)]',
+  content: 'rounded-none border-2 border-[var(--color-nes-cyan)] bg-[var(--color-nes-black)]',
+  viewport: 'bg-[var(--color-nes-black)]',
+  group: 'p-1',
+  item: 'font-pixel rounded-none text-[10px] text-[var(--color-nes-white)] data-[highlighted]:bg-[var(--color-nes-cyan)] data-[highlighted]:text-[var(--color-nes-black)]',
+  itemLabel: 'text-[10px] tracking-[0.06em]'
+}
+
+const CARD_UI = {
+  root: 'rounded-none border-2 border-[var(--color-nes-cyan)]/40 bg-[var(--color-nes-black)]/60 ring-0 divide-[var(--color-nes-cyan)]/25',
+  header: 'p-3',
+  body: 'p-3',
+  footer: 'p-3'
+}
+
+const BADGE_BASE = 'font-pixel rounded-none text-[8px] px-1.5 py-0.5 tracking-[0.08em] uppercase border-2'
+const BADGE_DEFAULT_UI = { base: `${BADGE_BASE} border-[var(--color-nes-cyan)] bg-[var(--color-nes-cyan)] text-[var(--color-nes-black)]` }
+const BADGE_CUSTOM_UI = { base: `${BADGE_BASE} border-[var(--color-nes-white)] bg-transparent text-[var(--color-nes-white)]` }
+const BADGE_ACTIVE_UI = { base: `${BADGE_BASE} border-[var(--color-nes-yellow)] bg-[var(--color-nes-yellow)] text-[var(--color-nes-black)]` }
+
+/** Palette swatch: fixed 30px square, the colour itself rides on style. */
+const SWATCH_BASE = 'rounded-none p-0 w-[30px] h-[30px] min-w-[30px] min-h-[30px] border-2 border-[var(--color-nes-black)] bg-transparent hover:bg-transparent active:bg-transparent'
+const SWATCH_ON_UI = `gg-swatch--on ${SWATCH_BASE}`
+const SWATCH_OFF_UI = `gg-swatch ${SWATCH_BASE}`
+
+const MODAL_UI = {
+  overlay: 'bg-black/75',
+  content: 'rounded-none border-4 border-[var(--color-nes-cyan)] bg-[var(--color-nes-black)] text-[var(--color-nes-white)]',
+  header: 'p-4',
+  body: 'p-4',
+  footer: 'p-4',
+  title: 'font-pixel text-[11px] uppercase tracking-[0.1em] text-[var(--color-nes-yellow)]',
+  description: 'font-pixel text-[9px] leading-relaxed text-[var(--color-nes-white)]/80',
+  close: 'text-[var(--color-nes-white)] hover:bg-[var(--color-nes-cyan)] hover:text-[var(--color-nes-black)] rounded-none'
+}
+
+/* -------------------------------------------------------------------------- */
+/* Stage + picker state                                                        */
+/* -------------------------------------------------------------------------- */
+
+/** Preset picker, or the editor for the selected preset. */
+const stage = ref<'presets' | 'editor'>('presets')
+/** Game type (series) the preset list is narrowed to. */
+const gameType = ref<string>(ANY_GAME_TYPE)
+const search = ref('')
+const sort = ref<PresetSort>('default-first')
 
 const DIFFICULTIES: { value: CardReadingSettings['difficulty'], label: string }[] = [
   { value: 'all', label: 'ALL' },
@@ -60,6 +148,148 @@ const DIFFICULTIES: { value: CardReadingSettings['difficulty'], label: string }[
   { value: 'medium', label: 'MEDIUM' },
   { value: 'hard', label: 'HARD' }
 ]
+
+/** Game types for the picker: "All Games" + one per series in the loaded bank. */
+const gameTypes = computed(() => {
+  const series = props.questions.length > 0 ? tagCatalog(props.questions).byCategory.series : []
+  return gameTypesForSeries(series)
+})
+
+/** The preset list after game-type filter, search and sort. */
+const visiblePresets = computed(() => filterPresets(props.presets, {
+  series: gameType.value,
+  search: search.value,
+  sort: sort.value
+}))
+
+const activePreset = computed(() => props.presets.find(preset => preset.id === props.activePresetId) ?? null)
+/** A default preset is locked: it can be played as-is or copied, never altered. */
+const locked = computed(() => activePreset.value?.builtIn === true)
+
+const MONTHS = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC']
+
+/** "SHIPS WITH THE GAME" / "SAVED 27 DEC 2026" / "NOT SAVED YET". */
+function presetMeta(preset: CardReadingPreset): string {
+  if (preset.builtIn) return 'SHIPS WITH THE GAME'
+  const stamp = preset.updatedAt ?? 0
+  if (!stamp) return 'NOT SAVED YET'
+  const date = new Date(stamp)
+  return `SAVED ${date.getDate()} ${MONTHS[date.getMonth()]} ${date.getFullYear()}`
+}
+
+/** The custom preset's draft name in the editor (rename lives here). */
+const draftName = ref('')
+watch(activePreset, (preset) => {
+  draftName.value = preset ? preset.name : ''
+}, { immediate: true })
+
+/** Has anything changed since the active custom preset was applied? */
+const dirty = computed(() => {
+  const preset = activePreset.value
+  if (!preset) return true
+  if (normalisePresetName(draftName.value) !== preset.name) return true
+  return JSON.stringify(props.settings) !== JSON.stringify(preset.settings)
+})
+
+/* -------------------------------------------------------------------------- */
+/* Dialogs: name entry (new / copy / save as new) + confirm (overwrite/delete) */
+/* -------------------------------------------------------------------------- */
+
+/** Where a name dialog was opened from — decides what SAVE does. */
+type NameDialogMode = 'new' | 'copy' | 'save-as-new'
+
+const nameDialog = ref<{ open: boolean, mode: NameDialogMode, name: string, sourceId: string | null }>({
+  open: false,
+  mode: 'new',
+  name: '',
+  sourceId: null
+})
+
+const nameClean = computed(() => normalisePresetName(nameDialog.value.name))
+/** A new/copy preset must not shadow a default preset's name. */
+const nameShadowsDefault = computed(() =>
+  nameDialog.value.mode !== 'save-as-new' && builtInPresetNameTaken(props.presets, nameClean.value))
+/** Saving this name replaces an existing custom preset (custom ids come from the name). */
+const nameReplacesCustom = computed(() => customPresetNameTaken(props.presets, nameClean.value))
+const nameValid = computed(() => nameClean.value.length > 0 && !nameShadowsDefault.value)
+
+function openNameDialog(mode: NameDialogMode, sourceId: string | null = null, name = '') {
+  nameDialog.value = { open: true, mode, name, sourceId }
+}
+
+function closeNameDialog() {
+  nameDialog.value = { ...nameDialog.value, open: false }
+}
+
+/** Apply the name dialog: "save as new" (and "copy", which applies its source first). */
+function confirmNameDialog() {
+  if (!nameValid.value) return
+  const { mode, sourceId } = nameDialog.value
+  const name = nameClean.value
+  closeNameDialog()
+  if (mode === 'copy' && sourceId) emit('apply-preset', sourceId)
+  emit('save-preset', name)
+  stage.value = 'editor'
+}
+
+const confirmDialog = ref<{ open: boolean, kind: 'overwrite' | 'delete' | null, id: string, name: string }>({
+  open: false,
+  kind: null,
+  id: '',
+  name: ''
+})
+
+function closeConfirm() {
+  confirmDialog.value = { ...confirmDialog.value, open: false }
+}
+
+/** SAVE on a custom preset — confirm before writing over it. */
+function askOverwrite() {
+  const preset = activePreset.value
+  if (!preset || preset.builtIn) return
+  confirmDialog.value = { open: true, kind: 'overwrite', id: preset.id, name: preset.name }
+}
+
+function askDelete(preset: CardReadingPreset) {
+  if (preset.builtIn) return
+  confirmDialog.value = { open: true, kind: 'delete', id: preset.id, name: preset.name }
+}
+
+function confirmYes() {
+  const { kind, id, name } = confirmDialog.value
+  closeConfirm()
+  if (kind === 'overwrite') emit('update-preset', id, normalisePresetName(draftName.value) || name)
+  else if (kind === 'delete') {
+    emit('delete-preset', id)
+    if (props.activePresetId === id) stage.value = 'presets'
+  }
+}
+
+/** Quick pick: apply the preset and open its settings. */
+function usePreset(preset: CardReadingPreset) {
+  emit('apply-preset', preset.id)
+  stage.value = 'editor'
+}
+
+/** Copy a default (applied first so the copy starts from its settings). */
+function copyPreset(preset: CardReadingPreset) {
+  openNameDialog('copy', preset.id, `${preset.name} COPY`)
+}
+
+function copyActive() {
+  if (!activePreset.value) return
+  copyPreset(activePreset.value)
+}
+
+/** SAVE AS NEW from inside the editor (custom preset, or a hand-made one). */
+function saveAsNew() {
+  const base = activePreset.value?.name ?? 'MY PRESET'
+  openNameDialog('save-as-new', null, `${base} COPY`)
+}
+
+/* -------------------------------------------------------------------------- */
+/* Settings editors                                                            */
+/* -------------------------------------------------------------------------- */
 
 /** One colour row per question slot on a card (Q1..QX). */
 const slotColours = computed(() => props.settings.colours.slice(0, props.settings.questionsPerCard))
@@ -121,11 +351,12 @@ const tagGroups = computed<{ category: TagCategory, label: string, tags: string[
     .map(category => ({ category, label: TAG_CATEGORY_LABELS[category], tags: byCategory[category] }))
 })
 
-const activePreset = computed(() => props.presets.find(preset => preset.id === props.activePresetId) ?? null)
-const builtInPresets = computed(() => props.presets.filter(preset => preset.builtIn))
-const customPresets = computed(() => props.presets.filter(preset => !preset.builtIn))
+/** Which slot's tag picker is open (null = none). */
+const openTagSlot = ref<number | null>(null)
 
-const presetName = ref('')
+function toggleTagPicker(slot: number) {
+  openTagSlot.value = openTagSlot.value === slot ? null : slot
+}
 
 /** Palette colour for a slot — marks the slot's current swatch as selected. */
 function paletteColour(slot: number): string {
@@ -154,12 +385,12 @@ function slotMatchText(slot: number): string | null {
   return `${count} MATCH${count === 1 ? '' : 'ES'}`
 }
 
-function onCountInput(event: Event) {
-  emit('change', { questionsPerCard: Number((event.target as HTMLInputElement).value) })
+function onCountInput(value: string | number) {
+  emit('change', { questionsPerCard: Number(value) })
 }
 
-function onTurnsInput(event: Event) {
-  emit('change', { turns: Number((event.target as HTMLInputElement).value) })
+function onTurnsInput(value: string | number) {
+  emit('change', { turns: Number(value) })
 }
 
 function pickColour(slot: number, hex: string) {
@@ -191,8 +422,8 @@ function clearSlotTags(slot: number) {
 }
 
 /** Set (or clear) the optional label on one question slot. A label only — never a filter. */
-function onSlotTitleInput(slot: number, event: Event) {
-  const raw = (event.target as HTMLInputElement).value
+function onSlotTitleInput(slot: number, value: string | number) {
+  const raw = String(value)
   // Keep the raw text locally while the input has focus: the stored title is
   // trimmed on every change, which would eat a space the moment it is typed
   // ("Season " → "Season") and glue the next word on. The draft goes on blur.
@@ -250,276 +481,528 @@ function moveSlot(from: number, to: number) {
   if (to < 0 || to >= props.settings.questionsPerCard) return
   emit('reorder', from, to)
 }
-
-function onPresetSelect(event: Event) {
-  const id = (event.target as HTMLSelectElement).value
-  if (id) emit('apply-preset', id)
-}
-
-function savePreset() {
-  const name = presetName.value.trim()
-  if (!name) return
-  emit('save-preset', name)
-  presetName.value = ''
-}
-
-function deleteActivePreset() {
-  if (activePreset.value) emit('delete-preset', activePreset.value.id)
-}
 </script>
 
 <template>
   <section class="gg-cset" aria-label="Card-reading game settings">
-    <div class="gg-cset__block gg-cset__presets">
-      <label class="gg-cset__label font-pixel" for="gg-cset-preset">PRESET</label>
-      <select
-        id="gg-cset-preset"
-        class="gg-cset__select font-pixel"
-        :value="activePresetId ?? ''"
-        aria-label="Preset"
-        @change="onPresetSelect"
-      >
-        <option value="">
-          {{ activePreset ? activePreset.name.toUpperCase() : 'CUSTOM' }}
-        </option>
-        <optgroup v-if="builtInPresets.length" label="BUILT-IN PRESETS">
-          <option v-for="preset in builtInPresets" :key="preset.id" :value="preset.id">
-            {{ preset.name.toUpperCase() }}
-          </option>
-        </optgroup>
-        <optgroup v-if="customPresets.length" label="MY PRESETS">
-          <option v-for="preset in customPresets" :key="preset.id" :value="preset.id">
-            {{ preset.name.toUpperCase() }}
-          </option>
-        </optgroup>
-      </select>
+    <!-- STAGE 1 — game type + preset list -->
+    <template v-if="stage === 'presets'">
+      <div class="gg-cset__block gg-cset__gametype">
+        <span class="gg-cset__label font-pixel">1 · GAME TYPE</span>
+        <USelect
+          id="gg-cset-gametype"
+          v-model="gameType"
+          :items="gameTypes"
+          value-key="id"
+          :ui="SELECT_UI"
+          aria-label="Game type"
+        />
+        <p class="gg-cset__hint">
+          PICK A GAME TYPE TO SEE ITS PRESETS. A MIXED PRESET DEALS FROM EVERY GAME.
+        </p>
+      </div>
 
-      <div class="gg-cset__preset-row">
-        <input
+      <div class="gg-cset__block gg-cset__presets">
+        <div class="gg-cset__presets-head">
+          <span class="gg-cset__label font-pixel">2 · PRESETS</span>
+          <UButton
+            class="gg-cset__preset-new font-pixel"
+            :ui="{ base: BTN_PRIMARY }"
+            label="NEW PRESET"
+            aria-label="New preset"
+            @click="openNameDialog('new')"
+          />
+        </div>
+
+        <div class="gg-cset__tools">
+          <UInput
+            id="gg-cset-preset-search"
+            v-model="search"
+            placeholder="SEARCH PRESETS"
+            :ui="INPUT_UI"
+            aria-label="Search presets"
+            autocomplete="off"
+          />
+          <USelect
+            id="gg-cset-preset-sort"
+            v-model="sort"
+            :items="PRESET_SORTS"
+            :ui="SELECT_UI"
+            aria-label="Sort presets"
+          />
+        </div>
+
+        <div v-if="!activePreset" class="gg-cset__current">
+          <p class="gg-cset__hint">
+            THIS TABLE IS ON A HAND-MADE SET-UP THAT ISN'T SAVED AS A PRESET YET.
+          </p>
+          <UButton
+            class="gg-cset__current-edit font-pixel"
+            :ui="{ base: BTN_OUTLINE }"
+            label="EDIT CURRENT SET-UP"
+            aria-label="Edit current set-up"
+            @click="stage = 'editor'"
+          />
+        </div>
+
+        <ul v-if="visiblePresets.length" class="gg-cset__preset-list">
+          <li v-for="preset in visiblePresets" :key="preset.id">
+            <UCard
+              :ui="CARD_UI"
+              class="gg-cset__preset-card"
+              :class="{
+                'gg-cset__preset-card--active': preset.id === activePresetId,
+                'gg-cset__preset-card--default': preset.builtIn
+              }"
+              :data-preset="preset.id"
+            >
+              <template #header>
+                <div class="gg-cset__preset-top">
+                  <h3 class="gg-cset__preset-name font-pixel">
+                    {{ preset.name.toUpperCase() }}
+                  </h3>
+                  <span class="gg-cset__preset-badges">
+                    <UBadge :ui="preset.builtIn ? BADGE_DEFAULT_UI : BADGE_CUSTOM_UI">
+                      {{ preset.builtIn ? 'DEFAULT' : 'CUSTOM' }}
+                    </UBadge>
+                    <UBadge
+                      v-if="preset.id === activePresetId"
+                      :ui="BADGE_ACTIVE_UI"
+                    >
+                      ACTIVE
+                    </UBadge>
+                  </span>
+                </div>
+                <p class="gg-cset__preset-summary font-pixel">
+                  {{ presetSummary(preset) }}
+                </p>
+                <p class="gg-cset__preset-meta font-pixel">
+                  {{ presetMeta(preset) }}
+                </p>
+              </template>
+
+              <template #footer>
+                <div class="gg-cset__preset-actions">
+                  <UButton
+                    :ui="{ base: preset.id === activePresetId ? BTN_OUTLINE : BTN_PRIMARY }"
+                    :label="preset.id === activePresetId ? 'EDIT' : 'USE'"
+                    :aria-label="`Use ${preset.name}`"
+                    @click="usePreset(preset)"
+                  />
+                  <UButton
+                    v-if="preset.builtIn"
+                    :ui="{ base: BTN_OUTLINE }"
+                    label="COPY"
+                    :aria-label="`Copy ${preset.name}`"
+                    @click="copyPreset(preset)"
+                  />
+                  <UButton
+                    v-if="!preset.builtIn"
+                    :ui="{ base: BTN_GHOST }"
+                    label="DELETE"
+                    :aria-label="`Delete ${preset.name}`"
+                    @click="askDelete(preset)"
+                  />
+                </div>
+              </template>
+            </UCard>
+          </li>
+        </ul>
+
+        <p v-else class="gg-cset__hint gg-cset__presets-empty" data-presets-empty>
+          NO PRESETS MATCH THIS SEARCH.
+        </p>
+      </div>
+    </template>
+
+    <!-- STAGE 2 — the selected preset's settings -->
+    <template v-else>
+      <div class="gg-cset__editor-head">
+        <UButton
+          class="gg-cset__back font-pixel"
+          :ui="{ base: BTN_GHOST }"
+          label="PRESETS"
+          aria-label="Back to presets"
+          @click="stage = 'presets'"
+        />
+        <span class="gg-cset__label font-pixel">
+          {{ activePreset ? (locked ? 'DEFAULT PRESET' : 'MY PRESET') : 'CUSTOM SET-UP' }}
+        </span>
+      </div>
+
+      <!-- Default presets are hard defaults: play as-is, or copy to edit. -->
+      <div v-if="locked" class="gg-cset__locked" data-locked>
+        <p class="gg-cset__locked-text font-pixel">
+          {{ activePreset?.name.toUpperCase() }} IS A DEFAULT PRESET — IT CANNOT BE ALTERED.
+          COPY IT TO MAKE YOUR OWN.
+        </p>
+        <div class="gg-cset__locked-actions">
+          <UButton
+            class="gg-cset__copy-edit font-pixel"
+            :ui="{ base: BTN_PRIMARY }"
+            label="COPY & EDIT"
+            aria-label="Copy preset and edit"
+            @click="copyActive"
+          />
+          <UButton
+            class="gg-cset__use-as-is font-pixel"
+            :ui="{ base: BTN_OUTLINE }"
+            label="USE AS-IS"
+            @click="stage = 'presets'"
+          />
+        </div>
+      </div>
+
+      <!-- Custom preset: its name can be changed here and saved with it. -->
+      <div v-else class="gg-cset__block gg-cset__name">
+        <span class="gg-cset__label font-pixel">PRESET NAME</span>
+        <UInput
           id="gg-cset-preset-name"
-          v-model="presetName"
-          type="text"
-          class="gg-cset__preset-input font-pixel"
+          v-model="draftName"
+          :ui="INPUT_UI"
+          :maxlength="MAX_PRESET_NAME"
           placeholder="PRESET NAME"
           aria-label="Preset name"
-          maxlength="40"
           autocomplete="off"
-        >
-        <button type="button" class="gg-cset__preset-save font-pixel" @click="savePreset">
-          SAVE AS PRESET
-        </button>
-        <button
-          v-if="activePreset && !activePreset.builtIn"
-          type="button"
-          class="gg-cset__preset-delete font-pixel"
-          @click="deleteActivePreset"
-        >
-          DELETE PRESET
-        </button>
+        />
       </div>
-    </div>
 
-    <div class="gg-cset__block">
-      <label class="gg-cset__label font-pixel" for="gg-cset-per-card">QUESTIONS PER CARD</label>
-      <input
-        id="gg-cset-per-card"
-        class="gg-cset__input font-pixel"
-        type="number"
-        inputmode="numeric"
-        :min="MIN_QUESTIONS_PER_CARD"
-        :max="MAX_QUESTIONS_PER_CARD"
-        :value="settings.questionsPerCard"
-        aria-label="Questions per card"
-        @input="onCountInput"
-      >
-      <p class="gg-cset__hint">
-        SLOTS 1-{{ settings.questionsPerCard }} — ONE COLOUR AND TAG FILTER EACH. THE READER PICKS ONE PER TURN.
-      </p>
-    </div>
-
-    <div class="gg-cset__block">
-      <label class="gg-cset__label font-pixel" for="gg-cset-turns">TURNS (CARDS)</label>
-      <input
-        id="gg-cset-turns"
-        class="gg-cset__input font-pixel"
-        type="number"
-        inputmode="numeric"
-        :min="MIN_TURNS"
-        :max="maxTurns"
-        :value="settings.turns"
-        aria-label="Turns"
-        @input="onTurnsInput"
-      >
-      <p class="gg-cset__hint" data-max-turns>
-        ONE TURN = ONE CARD · MAX {{ maxTurns }} TURNS ({{ forecast.available }} ÷ {{ settings.questionsPerCard }})
-      </p>
-    </div>
-
-    <div class="gg-cset__block">
-      <span class="gg-cset__label font-pixel">DIFFICULTY</span>
-      <div class="gg-cset__choices" role="group" aria-label="Difficulty (settings)">
-        <button
-          v-for="option in DIFFICULTIES"
-          :key="option.value"
-          type="button"
-          class="gg-cset__choice font-pixel"
-          :class="{ 'gg-cset__choice--on': settings.difficulty === option.value }"
-          :aria-pressed="settings.difficulty === option.value"
-          @click="emit('change', { difficulty: option.value })"
-        >
-          {{ option.label }}
-        </button>
+      <div class="gg-cset__block">
+        <label class="gg-cset__label font-pixel" for="gg-cset-per-card">QUESTIONS PER CARD</label>
+        <UInput
+          id="gg-cset-per-card"
+          :ui="INPUT_UI"
+          type="number"
+          inputmode="numeric"
+          :min="MIN_QUESTIONS_PER_CARD"
+          :max="MAX_QUESTIONS_PER_CARD"
+          :model-value="settings.questionsPerCard"
+          :disabled="locked"
+          aria-label="Questions per card"
+          @update:model-value="onCountInput"
+        />
+        <p class="gg-cset__hint">
+          SLOTS 1-{{ settings.questionsPerCard }} — ONE COLOUR AND TAG FILTER EACH. THE READER PICKS ONE PER TURN.
+        </p>
       </div>
-    </div>
 
-    <div class="gg-cset__block">
-      <span class="gg-cset__label font-pixel">COLOUR PER QUESTION SLOT</span>
-      <p class="gg-cset__hint">
-        SLOT 1 = RED = Q1, SLOT 2 = BLUE = Q2 — THE COLOUR SHOWS AGAINST THE SLOT NUMBER ON THE CARD.
-        DRAG A SLOT BY ITS HANDLE TO REORDER IT: TITLE, COLOUR AND TAG FILTER MOVE TOGETHER.
-      </p>
+      <div class="gg-cset__block">
+        <label class="gg-cset__label font-pixel" for="gg-cset-turns">TURNS (CARDS)</label>
+        <UInput
+          id="gg-cset-turns"
+          :ui="INPUT_UI"
+          type="number"
+          inputmode="numeric"
+          :min="MIN_TURNS"
+          :max="maxTurns"
+          :model-value="settings.turns"
+          :disabled="locked"
+          aria-label="Turns"
+          @update:model-value="onTurnsInput"
+        />
+        <p class="gg-cset__hint" data-max-turns>
+          ONE TURN = ONE CARD · MAX {{ maxTurns }} TURNS ({{ forecast.available }} ÷ {{ settings.questionsPerCard }})
+        </p>
+      </div>
 
-      <ul class="gg-cset__slots">
-        <li
-          v-for="(colour, slot) in slotColours"
-          :key="slot"
-          class="gg-cset__slot"
-          :class="{
-            'gg-cset__slot--dragging': dragFrom === slot,
-            'gg-cset__slot--over': dragOver === slot && dragFrom !== null && dragFrom !== slot
-          }"
-          :data-slot="slot + 1"
-          draggable="true"
-          @dragstart="onDragStart(slot, $event)"
-          @dragover.prevent="onDragOver(slot)"
-          @drop.prevent="onDrop(slot)"
-          @dragend="onDragEnd"
-        >
-          <span class="gg-cset__handle font-pixel" aria-hidden="true" title="Drag to reorder">
-            ::
-          </span>
-          <span class="gg-cset__slot-name font-pixel">Q{{ slot + 1 }}</span>
-          <span
-            class="gg-cset__slot-preview"
-            :style="{ background: colour }"
-            :aria-label="`Slot ${slot + 1} colour ${slotSwatchLabel(slot)}`"
-            aria-hidden="true"
+      <div class="gg-cset__block">
+        <span class="gg-cset__label font-pixel">DIFFICULTY</span>
+        <div class="gg-cset__choices" role="group" aria-label="Difficulty (settings)">
+          <UButton
+            v-for="option in DIFFICULTIES"
+            :key="option.value"
+            class="gg-cset__choice font-pixel"
+            :ui="{ base: settings.difficulty === option.value ? BTN_PRIMARY : BTN_OUTLINE }"
+            :label="option.label"
+            :disabled="locked"
+            :aria-pressed="settings.difficulty === option.value"
+            @click="emit('change', { difficulty: option.value })"
           />
-          <span class="gg-cset__palette" role="group" :aria-label="`Slot ${slot + 1} palette`">
-            <button
-              v-for="swatch in SLOT_PALETTE"
-              :key="swatch.hex"
-              type="button"
-              class="gg-cset__swatch"
-              :class="{ 'gg-cset__swatch--on': paletteColour(slot) === swatch.hex }"
-              :style="{ background: swatch.hex }"
-              :aria-label="`Slot ${slot + 1}: ${swatch.name}`"
-              :aria-pressed="paletteColour(slot) === swatch.hex"
-              @click="pickColour(slot, swatch.hex)"
+        </div>
+      </div>
+
+      <div class="gg-cset__block">
+        <span class="gg-cset__label font-pixel">COLOUR PER QUESTION SLOT</span>
+        <p class="gg-cset__hint">
+          SLOT 1 = RED = Q1, SLOT 2 = BLUE = Q2 — THE COLOUR SHOWS AGAINST THE SLOT NUMBER ON THE CARD.
+          DRAG A SLOT BY ITS HANDLE TO REORDER IT: TITLE, COLOUR AND TAG FILTER MOVE TOGETHER.
+        </p>
+
+        <ul class="gg-cset__slots">
+          <li
+            v-for="(colour, slot) in slotColours"
+            :key="slot"
+            class="gg-cset__slot"
+            :class="{
+              'gg-cset__slot--dragging': dragFrom === slot,
+              'gg-cset__slot--over': dragOver === slot && dragFrom !== null && dragFrom !== slot
+            }"
+            :data-slot="slot + 1"
+            :draggable="!locked"
+            @dragstart="onDragStart(slot, $event)"
+            @dragover.prevent="onDragOver(slot)"
+            @drop.prevent="onDrop(slot)"
+            @dragend="onDragEnd"
+          >
+            <span class="gg-cset__handle font-pixel" aria-hidden="true" title="Drag to reorder">
+              ::
+            </span>
+            <span class="gg-cset__slot-name font-pixel">Q{{ slot + 1 }}</span>
+            <span
+              class="gg-cset__slot-preview"
+              :style="{ background: colour }"
+              :aria-label="`Slot ${slot + 1} colour ${slotSwatchLabel(slot)}`"
+              aria-hidden="true"
             />
-          </span>
-          <input
-            class="gg-cset__colour-input"
-            type="color"
-            :value="colour"
-            :aria-label="`Custom colour for slot ${slot + 1}`"
-            @change="onColourInput(slot, $event)"
-          >
+            <span class="gg-cset__palette" role="group" :aria-label="`Slot ${slot + 1} palette`">
+              <UButton
+                v-for="swatch in SLOT_PALETTE"
+                :key="swatch.hex"
+                class="gg-cset__swatch"
+                :ui="{ base: paletteColour(slot) === swatch.hex ? SWATCH_ON_UI : SWATCH_OFF_UI }"
+                :style="{ background: swatch.hex }"
+                :aria-label="`Slot ${slot + 1}: ${swatch.name}`"
+                :aria-pressed="paletteColour(slot) === swatch.hex"
+                :disabled="locked"
+                @click="pickColour(slot, swatch.hex)"
+              />
+            </span>
+            <input
+              class="gg-cset__colour-input"
+              type="color"
+              :value="colour"
+              :disabled="locked"
+              :aria-label="`Custom colour for slot ${slot + 1}`"
+              @change="onColourInput(slot, $event)"
+            >
 
-          <input
-            class="gg-cset__title-input font-pixel"
-            type="text"
-            :value="slotTitleValue(slot)"
-            :placeholder="`TITLE FOR Q${slot + 1} (OPTIONAL)`"
-            :aria-label="`Slot ${slot + 1} title`"
-            :maxlength="MAX_SLOT_TITLE"
-            autocomplete="off"
-            @input="onSlotTitleInput(slot, $event)"
-            @blur="onSlotTitleBlur(slot)"
-          >
+            <UInput
+              class="gg-cset__title-input"
+              :ui="{ base: 'font-pixel rounded-none w-full min-h-11 bg-[var(--color-nes-black)] text-[var(--color-nes-yellow)] ring-0 border-2 border-[var(--color-nes-cyan)]/45 text-[10px] px-2 py-2 placeholder:text-[var(--color-nes-white)]/45 disabled:opacity-50' }"
+              type="text"
+              :model-value="slotTitleValue(slot)"
+              :placeholder="`TITLE FOR Q${slot + 1} (OPTIONAL)`"
+              :aria-label="`Slot ${slot + 1} title`"
+              :maxlength="MAX_SLOT_TITLE"
+              :disabled="locked"
+              autocomplete="off"
+              @update:model-value="onSlotTitleInput(slot, $event)"
+              @blur="onSlotTitleBlur(slot)"
+            />
 
-          <details class="gg-cset__tagpick">
-            <summary class="gg-cset__tagpick-summary font-pixel" :aria-label="`Slot ${slot + 1} tag filter`">
-              {{ slotTagLabel(slot) }}
-            </summary>
-            <div class="gg-cset__tagpick-body">
-              <div
-                v-for="group in tagGroups"
-                :key="group.category"
-                class="gg-cset__taggroup"
-                role="group"
-                :aria-label="`Slot ${slot + 1} ${group.label.toLowerCase()} tags`"
-              >
-                <span class="gg-cset__taggrouplabel font-pixel">{{ group.label }}</span>
-                <button
-                  v-for="tag in group.tags"
-                  :key="tag"
-                  type="button"
-                  class="gg-cset__tag font-pixel"
-                  :class="{ 'gg-cset__tag--on': slotHasTag(slot, tag) }"
-                  :aria-label="`Slot ${slot + 1} tag ${tag}`"
-                  :aria-pressed="slotHasTag(slot, tag)"
-                  @click="toggleTag(slot, tag)"
+            <div class="gg-cset__tagpick">
+              <UButton
+                class="gg-cset__tagpick-toggle font-pixel"
+                :ui="{ base: BTN_OUTLINE }"
+                :label="slotTagLabel(slot)"
+                :aria-label="`Slot ${slot + 1} tag filter`"
+                :aria-expanded="openTagSlot === slot"
+                :disabled="locked"
+                @click="toggleTagPicker(slot)"
+              />
+              <div v-if="openTagSlot === slot" class="gg-cset__tagpick-body">
+                <div
+                  v-for="group in tagGroups"
+                  :key="group.category"
+                  class="gg-cset__taggroup"
+                  role="group"
+                  :aria-label="`Slot ${slot + 1} ${group.label.toLowerCase()} tags`"
                 >
-                  {{ tag.toUpperCase() }}
-                </button>
+                  <span class="gg-cset__taggrouplabel font-pixel">{{ group.label }}</span>
+                  <UButton
+                    v-for="tag in group.tags"
+                    :key="tag"
+                    class="gg-cset__tag font-pixel"
+                    :ui="{ base: slotHasTag(slot, tag) ? BTN_PRIMARY : BTN_OUTLINE }"
+                    :label="tag.toUpperCase()"
+                    :aria-label="`Slot ${slot + 1} tag ${tag}`"
+                    :aria-pressed="slotHasTag(slot, tag)"
+                    :disabled="locked"
+                    @click="toggleTag(slot, tag)"
+                  />
+                </div>
+                <UButton
+                  v-if="(slotTagFilters[slot] ?? []).length > 0"
+                  class="gg-cset__tagclear font-pixel"
+                  :ui="{ base: BTN_GHOST }"
+                  label="CLEAR TAGS (ANY QUESTION)"
+                  :aria-label="`Clear tags for slot ${slot + 1}`"
+                  :disabled="locked"
+                  @click="clearSlotTags(slot)"
+                />
               </div>
-              <button
-                v-if="(slotTagFilters[slot] ?? []).length > 0"
-                type="button"
-                class="gg-cset__tagclear font-pixel"
-                :aria-label="`Clear tags for slot ${slot + 1}`"
-                @click="clearSlotTags(slot)"
-              >
-                CLEAR TAGS (ANY QUESTION)
-              </button>
             </div>
-          </details>
 
-          <span v-if="slotMatchText(slot)" class="gg-cset__slot-count font-pixel">
-            {{ slotMatchText(slot) }}
-          </span>
+            <span v-if="slotMatchText(slot)" class="gg-cset__slot-count font-pixel">
+              {{ slotMatchText(slot) }}
+            </span>
 
-          <span class="gg-cset__moves" role="group" :aria-label="`Slot ${slot + 1} position`">
-            <button
-              type="button"
-              class="gg-cset__move font-pixel"
-              :aria-label="`Move slot ${slot + 1} earlier`"
-              :disabled="slot === 0"
-              @click="moveSlot(slot, slot - 1)"
-            >
-              ^
-            </button>
-            <button
-              type="button"
-              class="gg-cset__move font-pixel"
-              :aria-label="`Move slot ${slot + 1} later`"
-              :disabled="slot >= settings.questionsPerCard - 1"
-              @click="moveSlot(slot, slot + 1)"
-            >
-              v
-            </button>
-          </span>
-        </li>
-      </ul>
-    </div>
+            <span class="gg-cset__moves" role="group" :aria-label="`Slot ${slot + 1} position`">
+              <UButton
+                class="gg-cset__move font-pixel"
+                :ui="{ base: BTN_OUTLINE }"
+                label="^"
+                :aria-label="`Move slot ${slot + 1} earlier`"
+                :disabled="locked || slot === 0"
+                @click="moveSlot(slot, slot - 1)"
+              />
+              <UButton
+                class="gg-cset__move font-pixel"
+                :ui="{ base: BTN_OUTLINE }"
+                label="v"
+                :aria-label="`Move slot ${slot + 1} later`"
+                :disabled="locked || slot >= settings.questionsPerCard - 1"
+                @click="moveSlot(slot, slot + 1)"
+              />
+            </span>
+          </li>
+        </ul>
+      </div>
 
-    <div class="gg-cset__forecast" role="status" aria-live="polite">
-      <span class="gg-cset__label font-pixel">PACK FORECAST</span>
-      <p class="gg-cset__stat font-pixel" data-forecast="usage">
-        {{ usageText }}
-      </p>
-      <p class="gg-cset__stat font-pixel" data-forecast="pack">
-        {{ packText }}
-      </p>
-      <p v-if="forecast.deckShort || slotShort" class="gg-cset__warn font-pixel">
-        ONLY {{ forecast.available }} MATCH — DECK WILL BE SHORT.
-      </p>
-    </div>
+      <div class="gg-cset__forecast" role="status" aria-live="polite">
+        <span class="gg-cset__label font-pixel">PACK FORECAST</span>
+        <p class="gg-cset__stat font-pixel" data-forecast="usage">
+          {{ usageText }}
+        </p>
+        <p class="gg-cset__stat font-pixel" data-forecast="pack">
+          {{ packText }}
+        </p>
+        <p v-if="forecast.deckShort || slotShort" class="gg-cset__warn font-pixel">
+          ONLY {{ forecast.available }} MATCH — DECK WILL BE SHORT.
+        </p>
+      </div>
 
-    <button type="button" class="gg-cset__reset font-pixel" @click="emit('reset')">
-      RESET TO DEFAULTS
-    </button>
+      <div class="gg-cset__actions">
+        <template v-if="!locked && activePreset">
+          <UButton
+            class="gg-cset__save font-pixel"
+            :ui="{ base: BTN_PRIMARY }"
+            label="SAVE"
+            aria-label="Save preset"
+            :disabled="!dirty"
+            @click="askOverwrite"
+          />
+          <UButton
+            class="gg-cset__save-new font-pixel"
+            :ui="{ base: BTN_OUTLINE }"
+            label="SAVE AS NEW"
+            aria-label="Save as new preset"
+            @click="saveAsNew"
+          />
+          <UButton
+            class="gg-cset__preset-delete font-pixel"
+            :ui="{ base: BTN_GHOST }"
+            label="DELETE"
+            aria-label="Delete preset"
+            @click="askDelete(activePreset)"
+          />
+        </template>
+        <template v-else-if="!locked">
+          <span class="gg-cset__label font-pixel">3 · SAVE</span>
+          <UButton
+            class="gg-cset__save-new font-pixel"
+            :ui="{ base: BTN_PRIMARY }"
+            label="SAVE AS NEW PRESET"
+            aria-label="Save as new preset"
+            @click="saveAsNew"
+          />
+        </template>
+      </div>
+
+      <UButton
+        class="gg-cset__reset font-pixel"
+        :ui="{ base: BTN_GHOST }"
+        label="RESET TO DEFAULTS"
+        aria-label="Reset to defaults"
+        @click="emit('reset')"
+      />
+    </template>
+
+    <!-- NAME DIALOG — new preset / copy of a default / save as new -->
+    <UModal v-model:open="nameDialog.open" :ui="MODAL_UI">
+      <template #header>
+        <h2 class="gg-cset__modal-title font-pixel">
+          {{ nameDialog.mode === 'copy' ? 'COPY PRESET' : nameDialog.mode === 'save-as-new' ? 'SAVE AS NEW PRESET' : 'NEW PRESET' }}
+        </h2>
+      </template>
+      <template #body>
+        <div class="gg-cset__modal-body">
+          <p class="gg-cset__hint">
+            {{ nameDialog.mode === 'copy'
+              ? 'A DEFAULT PRESET CANNOT BE ALTERED. YOUR COPY STARTS FROM ITS SETTINGS AND IS FULLY EDITABLE.'
+              : nameDialog.mode === 'save-as-new'
+                ? 'SAVES THE CURRENT SETTINGS UNDER A NEW NAME.'
+                : 'START FROM SCRATCH WITH THE GAME\'S DEFAULT SETTINGS.' }}
+          </p>
+          <label class="gg-cset__label font-pixel" for="gg-cset-name-input">PRESET NAME</label>
+          <UInput
+            id="gg-cset-name-input"
+            v-model="nameDialog.name"
+            :ui="INPUT_UI"
+            :maxlength="MAX_PRESET_NAME"
+            placeholder="PRESET NAME"
+            aria-label="Preset name (new)"
+            autocomplete="off"
+            @keyup.enter="confirmNameDialog"
+          />
+          <p v-if="nameShadowsDefault" class="gg-cset__warn font-pixel" data-name-clash>
+            THAT NAME BELONGS TO A DEFAULT PRESET — PICK ANOTHER.
+          </p>
+          <p v-else-if="nameReplacesCustom" class="gg-cset__warn font-pixel" data-name-replace>
+            A PRESET WITH THAT NAME ALREADY EXISTS — SAVING REPLACES IT.
+          </p>
+        </div>
+      </template>
+      <template #footer>
+        <div class="gg-cset__modal-actions">
+          <UButton
+            class="gg-cset__name-cancel font-pixel"
+            :ui="{ base: BTN_GHOST }"
+            label="CANCEL"
+            @click="closeNameDialog"
+          />
+          <UButton
+            class="gg-cset__name-save font-pixel"
+            :ui="{ base: BTN_PRIMARY }"
+            :label="nameDialog.mode === 'copy' ? 'COPY & EDIT' : 'SAVE'"
+            :disabled="!nameValid"
+            @click="confirmNameDialog"
+          />
+        </div>
+      </template>
+    </UModal>
+
+    <!-- CONFIRM DIALOG — overwrite / delete a preset -->
+    <UModal v-model:open="confirmDialog.open" :ui="MODAL_UI">
+      <template #header>
+        <h2 class="gg-cset__modal-title font-pixel">
+          {{ confirmDialog.kind === 'delete' ? 'DELETE PRESET?' : 'OVERWRITE PRESET?' }}
+        </h2>
+      </template>
+      <template #body>
+        <p class="gg-cset__hint">
+          {{ confirmDialog.kind === 'delete'
+            ? `DELETE "${confirmDialog.name.toUpperCase()}"? THIS CANNOT BE UNDONE.`
+            : `SAVE YOUR CHANGES OVER "${confirmDialog.name.toUpperCase()}"? ITS OLD SETTINGS ARE REPLACED.` }}
+        </p>
+      </template>
+      <template #footer>
+        <div class="gg-cset__modal-actions">
+          <UButton
+            class="gg-cset__confirm-cancel font-pixel"
+            :ui="{ base: BTN_GHOST }"
+            label="CANCEL"
+            @click="closeConfirm"
+          />
+          <UButton
+            class="gg-cset__confirm-yes font-pixel"
+            :ui="{ base: BTN_PRIMARY }"
+            :label="confirmDialog.kind === 'delete' ? 'DELETE' : 'OVERWRITE'"
+            @click="confirmYes"
+          />
+        </div>
+      </template>
+    </UModal>
   </section>
 </template>
 
@@ -547,85 +1030,131 @@ function deleteActivePreset() {
   color: var(--color-nes-cyan);
 }
 
-.gg-cset__input,
-.gg-cset__select,
-.gg-cset__preset-input {
-  min-height: 48px;
-  width: 100%;
-  padding: 0.5rem 0.65rem;
-  font-size: 0.9rem;
+.gg-cset__hint {
+  font-size: 8px;
+  line-height: 1.8;
+  letter-spacing: 0.06em;
+  color: color-mix(in srgb, var(--color-nes-white) 70%, transparent);
+}
+
+/* ---- preset list ---- */
+
+.gg-cset__presets-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.gg-cset__tools {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.gg-cset__current {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  padding: 0.5rem;
+  border: 2px dashed color-mix(in srgb, var(--color-nes-cyan) 45%, transparent);
+}
+
+.gg-cset__preset-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  max-height: 26rem;
+  overflow-y: auto;
+}
+
+.gg-cset__preset-card--active {
+  border-color: var(--color-nes-yellow);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--color-nes-yellow) 55%, transparent);
+}
+
+.gg-cset__preset-card--default {
+  border-style: dashed;
+}
+
+.gg-cset__preset-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem;
+}
+
+.gg-cset__preset-name {
+  font-size: 9px;
+  letter-spacing: 0.06em;
   color: var(--color-nes-yellow);
-  background: var(--color-nes-black);
-  border: 3px solid var(--color-nes-cyan);
 }
 
-.gg-cset__input:focus-visible,
-.gg-cset__select:focus-visible,
-.gg-cset__preset-input:focus-visible {
-  outline: 2px solid var(--color-nes-yellow);
-  outline-offset: 2px;
+.gg-cset__preset-badges {
+  display: inline-flex;
+  gap: 0.25rem;
 }
 
-.gg-cset__preset-row {
+.gg-cset__preset-summary {
+  margin-top: 0.4rem;
+  font-size: 8px;
+  letter-spacing: 0.06em;
+  color: var(--color-nes-white);
+}
+
+.gg-cset__preset-meta {
+  margin-top: 0.3rem;
+  font-size: 8px;
+  letter-spacing: 0.06em;
+  color: color-mix(in srgb, var(--color-nes-cyan) 75%, transparent);
+}
+
+.gg-cset__preset-actions,
+.gg-cset__actions,
+.gg-cset__locked-actions,
+.gg-cset__modal-actions {
   display: flex;
   flex-wrap: wrap;
   gap: 0.5rem;
 }
 
-.gg-cset__preset-input {
-  flex: 1 1 10rem;
-  min-width: 0;
-  font-size: 9px;
+.gg-cset__actions {
+  flex-direction: column;
 }
 
-.gg-cset__preset-save,
-.gg-cset__preset-delete {
-  min-height: 48px;
-  font-size: 9px;
-  letter-spacing: 0.08em;
-  padding: 0.55rem 0.7rem;
-  color: var(--color-nes-black);
-  background: var(--color-nes-yellow);
-  border: 3px solid var(--color-nes-black);
-  cursor: pointer;
+/* ---- editor ---- */
+
+.gg-cset__editor-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
 }
 
-.gg-cset__preset-delete {
-  color: var(--color-nes-white);
-  background: transparent;
-  border-color: var(--color-nes-white);
+.gg-cset__locked {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  padding: 0.6rem;
+  border: 2px dashed var(--color-nes-yellow);
+  background: color-mix(in srgb, var(--color-nes-yellow) 8%, transparent);
+}
+
+.gg-cset__locked-text {
+  font-size: 8px;
+  line-height: 1.8;
+  letter-spacing: 0.06em;
+  color: var(--color-nes-yellow);
 }
 
 .gg-cset__choices {
   display: flex;
   flex-wrap: wrap;
   gap: 0.5rem;
-}
-
-.gg-cset__choice {
-  flex: 1 1 auto;
-  min-height: 44px;
-  font-size: 9px;
-  letter-spacing: 0.08em;
-  padding: 0.5rem 0.6rem;
-  color: var(--color-nes-white);
-  background: transparent;
-  border: 3px solid var(--color-nes-cyan);
-  cursor: pointer;
-}
-
-.gg-cset__choice--on,
-.gg-cset__choice--on:hover {
-  color: var(--color-nes-black);
-  background: var(--color-nes-yellow);
-  border-color: var(--color-nes-yellow);
-}
-
-.gg-cset__hint {
-  font-size: 8px;
-  line-height: 1.8;
-  letter-spacing: 0.06em;
-  color: color-mix(in srgb, var(--color-nes-white) 70%, transparent);
 }
 
 .gg-cset__slots {
@@ -689,14 +1218,10 @@ function deleteActivePreset() {
 }
 
 .gg-cset__swatch {
-  width: 30px;
-  height: 30px;
-  padding: 0;
-  border: 2px solid var(--color-nes-black);
-  cursor: pointer;
+  min-width: 30px;
 }
 
-.gg-cset__swatch--on {
+.gg-swatch--on {
   border-color: var(--color-nes-white);
   box-shadow: 0 0 0 2px var(--color-nes-yellow);
 }
@@ -710,42 +1235,18 @@ function deleteActivePreset() {
   cursor: pointer;
 }
 
-/* Optional label for the slot (e.g. "Season 1-2") — a label, never a filter. */
 .gg-cset__title-input {
   flex: 1 1 100%;
   min-width: 0;
-  min-height: 44px;
-  padding: 0.4rem 0.5rem;
-  font-size: 9px;
-  letter-spacing: 0.06em;
-  color: var(--color-nes-yellow);
-  background: var(--color-nes-black);
-  border: 2px solid color-mix(in srgb, var(--color-nes-cyan) 45%, transparent);
-}
-
-.gg-cset__title-input::placeholder {
-  color: color-mix(in srgb, var(--color-nes-white) 45%, transparent);
-}
-
-.gg-cset__title-input:focus-visible {
-  outline: 2px solid var(--color-nes-yellow);
-  outline-offset: 2px;
 }
 
 .gg-cset__tagpick {
   flex: 1 1 100%;
-  border: 2px solid color-mix(in srgb, var(--color-nes-cyan) 30%, transparent);
-}
-
-.gg-cset__tagpick-summary {
-  min-height: 40px;
   display: flex;
-  align-items: center;
-  padding: 0.4rem 0.5rem;
-  font-size: 8px;
-  letter-spacing: 0.06em;
-  color: var(--color-nes-yellow);
-  cursor: pointer;
+  flex-direction: column;
+  gap: 0.4rem;
+  border: 2px solid color-mix(in srgb, var(--color-nes-cyan) 30%, transparent);
+  padding: 0.35rem;
 }
 
 .gg-cset__tagpick-body {
@@ -769,36 +1270,6 @@ function deleteActivePreset() {
   color: var(--color-nes-cyan);
 }
 
-.gg-cset__tag {
-  min-height: 40px;
-  font-size: 8px;
-  letter-spacing: 0.06em;
-  padding: 0.35rem 0.55rem;
-  color: var(--color-nes-white);
-  background: transparent;
-  border: 2px solid color-mix(in srgb, var(--color-nes-cyan) 55%, transparent);
-  cursor: pointer;
-}
-
-.gg-cset__tag--on,
-.gg-cset__tag--on:hover {
-  color: var(--color-nes-black);
-  background: var(--color-nes-cyan);
-  border-color: var(--color-nes-cyan);
-}
-
-.gg-cset__tagclear {
-  align-self: flex-start;
-  min-height: 40px;
-  font-size: 8px;
-  letter-spacing: 0.06em;
-  padding: 0.35rem 0.55rem;
-  color: var(--color-nes-white);
-  background: transparent;
-  border: 2px dashed var(--color-nes-white);
-  cursor: pointer;
-}
-
 .gg-cset__slot-count {
   font-size: 8px;
   letter-spacing: 0.06em;
@@ -809,21 +1280,6 @@ function deleteActivePreset() {
   display: flex;
   gap: 0.3rem;
   margin-left: auto;
-}
-
-.gg-cset__move {
-  min-width: 40px;
-  min-height: 40px;
-  font-size: 10px;
-  color: var(--color-nes-white);
-  background: transparent;
-  border: 2px solid var(--color-nes-cyan);
-  cursor: pointer;
-}
-
-.gg-cset__move:disabled {
-  opacity: 0.35;
-  cursor: default;
 }
 
 .gg-cset__stat {
@@ -840,28 +1296,31 @@ function deleteActivePreset() {
   color: var(--color-nes-yellow);
 }
 
-.gg-cset__reset {
-  align-self: flex-start;
-  min-height: 48px;
-  font-size: 9px;
-  letter-spacing: 0.1em;
-  padding: 0.65rem 0.85rem;
-  color: var(--color-nes-white);
-  background: transparent;
-  border: 3px solid var(--color-nes-white);
-  cursor: pointer;
+.gg-cset__modal-body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
 }
 
-.gg-cset__reset:hover,
-.gg-cset__reset:focus-visible {
-  color: var(--color-nes-black);
-  background: var(--color-nes-white);
-  outline: none;
+.gg-cset__modal-title {
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  color: var(--color-nes-yellow);
 }
 
 @media (min-width: 768px) {
   .gg-cset {
     padding: 1.25rem 1.1rem;
+  }
+
+  .gg-cset__tools {
+    flex-direction: row;
+  }
+
+  .gg-cset__actions {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
   }
 }
 </style>

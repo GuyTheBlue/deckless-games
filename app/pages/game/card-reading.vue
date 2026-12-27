@@ -17,7 +17,7 @@ if (config.public.features.trivia === false) {
 }
 
 const { questions, filterQuestions, availableTags } = useQuestions()
-const { settings, presets, loadSettings, updateSettings, resetSettings, savePreset, deletePreset } = useCardReadingSettings()
+const { settings, presets, loadSettings, updateSettings, resetSettings, savePreset, deletePreset, updatePreset } = useCardReadingSettings()
 // The stored settings are read after hydration so SSR paints the defaults.
 onMounted(loadSettings)
 const {
@@ -100,6 +100,12 @@ function onDeletePreset(id: string) {
   if (activePresetId.value === id) activePresetId.value = null
 }
 
+/** SAVE over a custom preset in place (rename + current settings). */
+function onUpdatePreset(id: string, name: string) {
+  const saved = updatePreset(id, name)
+  if (saved) activePresetId.value = saved
+}
+
 function onPlayAgain() {
   playAgain()
   showSetup.value = false
@@ -144,6 +150,7 @@ useSeoMeta({
       @reset-settings="resetSettings"
       @preset-applied="onPresetApplied"
       @save-preset="onSavePreset"
+      @update-preset="onUpdatePreset"
       @delete-preset="onDeletePreset"
     />
 
