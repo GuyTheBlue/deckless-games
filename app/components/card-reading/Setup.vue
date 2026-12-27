@@ -1,7 +1,10 @@
 <script setup lang="ts">
 import type { Question, QuestionDifficulty, ReaderMode } from '~/types/game'
 import {
-  maxTurnsFor
+  MAX_PLAYERS,
+  maxTurnsFor,
+  normalisePlayerColours,
+  normalisePlayerNames
 } from '~~/layers/trivia/app/utils/card-reading'
 import {
   applyDeckToSettings,
@@ -88,16 +91,62 @@ const state = reactive<CardReadingSettings>(normaliseCardReadingSettings(props.s
 
 const readerMode = ref<ReaderMode>('rotate')
 
-function buildSeats(count: number) {
-  return Array.from({ length: count }, (_, index) => ({ id: index + 1, name: '' }))
-}
+/**
+ * A seat at the table in the panel: a stable key for v-for plus the name the
+ * user is typing. The stored names live in settings.playerNames — the draft
+ * exists so whitespace being typed (\"Alice \") is not trimmed out from under
+ * the input on every keystroke.
+ */
+interface SeatDraft { id: number, name: string }
 
-const seats = ref<{ id: number, name: string }[]>(
-  buildSeats(state.playerMode === 'group' ? state.playerCount : 0)
-)
-let nextSeatId = seats.value.length + 1
+const seats = ref<SeatDraft[]>([])
+let nextSeatId = 1
 
 const playerMode = computed(() => state.playerMode)
+
+/** Player colour per seat, straight off the settings (never edited here). */
+const seatColours = computed(() => normalisePlayerColours(state.playerColours, MAX_PLAYERS))
+
+/**
+ * Mirror the stored seats into the draft: one seat per player the settings put
+ * at the table (solo = no seat list), names from settings.playerNames. A draft
+ * whose only difference from the stored name is whitespace trimming is kept as
+ * it is, so typing a space between two words survives.
+ */
+function syncSeats() {
+  const count = state.playerMode === 'group' ? Math.min(MAX_PLAYERS, state.playerCount) : 0
+  const next: SeatDraft[] = []
+  for (let index = 0; index < count; index++) {
+    const stored = state.playerNames[index] ?? ''
+    const existing = seats.value[index]
+    const name = existing && normalisePlayerNames([existing.name], 1)[0] === stored
+      ? existing.name
+      : stored
+    next.push({ id: existing?.id ?? nextSeatId++, name })
+  }
+  seats.value = next
+}
+
+// Seed the draft from the settings the component starts with (the stored ones
+// arrive later through the watch below).
+syncSeats()
+
+/** The seat names as they stand (drafts included), padded out to MAX_PLAYERS. */
+function seatNames(): string[] {
+  const names = normalisePlayerNames([], MAX_PLAYERS)
+  seats.value.forEach((seat, index) => {
+    if (index < MAX_PLAYERS) names[index] = seat.name
+  })
+  return names
+}
+
+/** Typing a player name: keep the draft local, persist the cleaned list up. */
+function onSeatName(index: number, value: string | number) {
+  const seat = seats.value[index]
+  if (!seat) return
+  seat.name = String(value)
+  apply({ playerNames: seatNames() })
+}
 
 /**
  * The bank's availability for the current deck: when the question bank is
@@ -138,14 +187,6 @@ function withPackMaxTurns(next: CardReadingSettings): CardReadingSettings {
   return next.turns <= cap ? next : { ...next, turns: cap }
 }
 
-/** Keep the seat list long enough for the stored player count. */
-function syncSeats() {
-  if (state.playerMode !== 'group') return
-  while (seats.value.length < state.playerCount) {
-    seats.value.push({ id: nextSeatId++, name: '' })
-  }
-}
-
 /** The deck the table is currently on (undefined = hand-made set-up). */
 const activeDeck = computed(() => props.decks.find(deck => deck.id === props.activeDeckId))
 /** A custom deck stays SELECTED while it is edited, so SAVE can write over it. */
@@ -163,6 +204,8 @@ function settleDeck() {
 function cloneSettings(next: CardReadingSettings): CardReadingSettings {
   return {
     ...next,
+    playerNames: [...next.playerNames],
+    playerColours: [...next.playerColours],
     colours: [...next.colours],
     slotTags: next.slotTags.map(tags => [...tags]),
     slotTitles: [...next.slotTitles]
@@ -171,6 +214,7 @@ function cloneSettings(next: CardReadingSettings): CardReadingSettings {
 
 function commit(next: CardReadingSettings) {
   Object.assign(state, next)
+  syncSeats()
   emit('update:settings', cloneSettings(next))
 }
 
@@ -249,30 +293,35 @@ function selectMode(mode: 'solo' | 'group') {
     apply({ playerMode: 'solo', playerCount: 1 })
     return
   }
-  const wanted = Math.max(2, Math.min(props.maxPlayers, seats.value.length || state.playerCount || 2))
-  if (seats.value.length < wanted) seats.value = buildSeats(wanted)
-  apply({ playerMode: 'group', playerCount: seats.value.length })
+  // Two seats is the floor for a group table; keep whatever the table had.
+  const wanted = Math.max(2, Math.min(props.maxPlayers, state.playerCount > 1 ? state.playerCount : 2))
+  apply({ playerMode: 'group', playerCount: wanted })
 }
 
 function addSeat() {
-  if (seats.value.length >= props.maxPlayers) return
-  seats.value.push({ id: nextSeatId++, name: '' })
-  apply({ playerCount: seats.value.length })
+  if (state.playerCount >= props.maxPlayers) return
+  apply({ playerCount: state.playerCount + 1 })
 }
 
-function removeSeat(id: number) {
-  if (seats.value.length <= 2) return
-  seats.value = seats.value.filter(seat => seat.id !== id)
-  apply({ playerCount: seats.value.length })
+/** Drop seat `index` (0-based): its name and colour go with it, later seats shuffle up. */
+function removeSeat(index: number) {
+  if (state.playerCount <= 2) return
+  const names = normalisePlayerNames([], MAX_PLAYERS)
+  let at = 0
+  seats.value.forEach((seat, i) => {
+    if (i === index) return
+    if (at < MAX_PLAYERS) names[at++] = seat.name
+  })
+  const colours = seatColours.value.slice()
+  colours.splice(index, 1)
+  colours.push(seatColours.value[seatColours.value.length - 1] ?? '')
+  apply({ playerCount: state.playerCount - 1, playerNames: names, playerColours: colours })
 }
 
 /** Reset to defaults: local state, seats and the persisted copy. */
 function resetAll() {
   const defaults = withPackMaxTurns(defaultCardReadingSettings())
   commit(defaults)
-  seats.value = []
-  nextSeatId = 1
-  syncSeats()
   emit('reset-settings')
   emit('deck-applied', null)
 }
@@ -280,7 +329,9 @@ function resetAll() {
 function buildPayload(snapshot: CardReadingSettings): CardReadingSetupPayload {
   const players = snapshot.playerMode === 'solo'
     ? [{ name: 'You' }]
-    : seats.value.map((seat, index) => ({ name: seat.name.trim() || `Player ${index + 1}` }))
+    : seats.value.slice(0, snapshot.playerCount).map((seat, index) => ({
+        name: normalisePlayerNames([seat.name], 1)[0] || `Player ${index + 1}`
+      }))
 
   return {
     players,
@@ -348,21 +399,27 @@ watch(() => props.settings, (next) => {
             PLAYER {{ index + 1 }}
           </label>
           <div class="gg-setup__seat-row">
+            <span
+              class="gg-setup__seat-dot"
+              :style="{ background: seatColours[index] }"
+              aria-hidden="true"
+            />
             <input
               :id="`gg-seat-${seat.id}`"
-              v-model="seat.name"
+              :value="seat.name"
               type="text"
               class="gg-setup__input font-pixel"
               :placeholder="`Player ${index + 1}`"
               maxlength="16"
               autocomplete="off"
+              @input="onSeatName(index, ($event.target as HTMLInputElement).value)"
             >
             <button
               v-if="seats.length > 2"
               type="button"
               class="gg-setup__remove font-pixel"
               :aria-label="`Remove player ${index + 1}`"
-              @click="removeSeat(seat.id)"
+              @click="removeSeat(index)"
             >
               X
             </button>
@@ -377,6 +434,10 @@ watch(() => props.settings, (next) => {
         >
           + ADD PLAYER
         </button>
+
+        <p class="gg-setup__hint">
+          NAMES AND COLOURS SAVE WITH THE DECK — TAP THE PLAYER COUNT ON A DECK CARD TO EDIT THEM.
+        </p>
 
         <div class="gg-setup__block">
           <span class="gg-setup__label font-pixel">READER</span>
@@ -529,7 +590,15 @@ watch(() => props.settings, (next) => {
 
 .gg-setup__seat-row {
   display: flex;
+  align-items: center;
   gap: 0.5rem;
+}
+
+.gg-setup__seat-dot {
+  flex: 0 0 auto;
+  width: 22px;
+  height: 22px;
+  border: 2px solid var(--color-nes-white);
 }
 
 .gg-setup__input {

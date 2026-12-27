@@ -864,3 +864,222 @@ describe('card-reading — deck picker inside the setup screen', () => {
     expect(wrapper.emitted('deck-applied')?.at(-1)).toEqual([null])
   })
 })
+
+describe('players on the deck card — the players overlay', () => {
+  /** Press the player chip on the named deck card (by its aria-label prefix). */
+  async function pressPlayerChip(wrapper: Awaited<ReturnType<typeof mountSuspended>>, deckId: string) {
+    const card = wrapper.find(`[data-deck="${deckId}"]`)
+    expect(card.exists()).toBe(true)
+    const chip = card.findAll('button').find(b => (b.attributes('aria-label') ?? '').startsWith('Players for'))
+    expect(chip).toBeTruthy()
+    await chip!.trigger('click')
+    await nextTick()
+  }
+
+  /** The newest open players dialog's body. */
+  function playerDialogBody(): HTMLElement {
+    return dialogEl<HTMLElement>('.gg-pdlg__body')
+  }
+
+  it('shows a seat count chip on every deck card, separate from the settings cog', async () => {
+    const wrapper = await mountPanel()
+
+    const friendsCard = wrapper.find('[data-deck="friends-6"]')
+    const chip = friendsCard.find('[aria-label="Players for Friends Trivia 6"]')
+    expect(chip.exists()).toBe(true)
+    expect(chip.text()).toContain('1 PLAYER')
+    // The cog is still its own button — deck settings, not players.
+    const cog = friendsCard.find('[aria-label="Deck settings for Friends Trivia 6"]')
+    expect(cog.exists()).toBe(true)
+    expect(cog.classes()).toContain('gg-cset__cog')
+    expect(chip.classes()).toContain('gg-cset__players')
+  })
+
+  it('reads the seat count off the deck: a group deck card shows 4 PLAYERS', async () => {
+    const four = customDeck('custom-four', 'Four Up', { playerMode: 'group', playerCount: 4 })
+    const wrapper = await mountPanel({ decks: [...defaultCardReadingDecks(), four] })
+
+    expect(wrapper.find('[aria-label="Players for Four Up"]').text()).toContain('4 PLAYERS')
+    expect(wrapper.find('[aria-label="Players for Friends Trivia 6"]').text()).toContain('1 PLAYER')
+  })
+
+  it('opens the overlay from the chip: count stepper, names, palette + custom colour, SAVE emits', async () => {
+    const wrapper = await mountPanel()
+    await pressPlayerChip(wrapper, 'friends-6')
+
+    // Peeking at a deck's players selects that deck on the table.
+    expect(wrapper.emitted('apply-deck')?.at(-1)).toEqual(['friends-6'])
+    expect((dialogEl('[data-player-count]').textContent ?? '')).toContain('1 PLAYER')
+    // One seat is the floor: minus is disabled until a second player is added.
+    expect(dialogButtonDisabled('[aria-label="Fewer players"]')).toBe(true)
+    expect(dialogEl('[aria-label="Player 1 name"]')).toBeTruthy()
+
+    // Ask for a second seat: the count and the row appear.
+    await clickDialog('[aria-label="More players"]')
+    expect((dialogEl('[data-player-count]').textContent ?? '')).toContain('2 PLAYERS')
+    expect(playerDialogBody().querySelectorAll('.gg-pdlg__player')).toHaveLength(2)
+
+    await typeInDialog('#gg-pdlg-name-1', '  Alice ')
+    await typeInDialog('#gg-pdlg-name-2', 'Bob')
+
+    // 8-swatch palette plus a native colour input, per seat.
+    expect(playerDialogBody().querySelectorAll('[aria-label^="Player 1:"]')).toHaveLength(SLOT_PALETTE.length)
+    await clickDialog('[aria-label="Player 1: BLUE"]')
+    const custom = dialogEl<HTMLInputElement>('[aria-label="Custom colour for player 2"]')
+    custom.value = '#00ff88'
+    custom.dispatchEvent(new Event('change'))
+    await nextTick()
+
+    await clickDialog('[aria-label="Save players"]')
+    await nextTick()
+
+    const changed = wrapper.emitted('change')?.at(-1)?.[0] as {
+      playerCount: number
+      playerMode: string
+      playerNames: string[]
+      playerColours: string[]
+    }
+    expect(changed.playerCount).toBe(2)
+    expect(changed.playerMode).toBe('group')
+    expect(changed.playerNames.slice(0, 2)).toEqual(['Alice', 'Bob'])
+    expect(changed.playerColours.slice(0, 2)).toEqual([SLOT_PALETTE[1]?.hex, '#00FF88'])
+    // A hard default deck can never be altered — only the table changes.
+    expect(wrapper.emitted('update-deck')).toBeUndefined()
+  })
+
+  it('seeds the overlay from the deck\'s saved players', async () => {
+    const four = customDeck('custom-four', 'Four Up', {
+      playerMode: 'group',
+      playerCount: 4,
+      playerNames: ['Alice', 'Bob', 'Cara', 'Dan'],
+      playerColours: ['#111111', '#222222', '#333333', '#444444']
+    })
+    const wrapper = await mountPanel({ decks: [...defaultCardReadingDecks(), four] })
+    await pressPlayerChip(wrapper, 'custom-four')
+
+    expect((dialogEl('[data-player-count]').textContent ?? '')).toContain('4 PLAYERS')
+    expect(dialogEl<HTMLInputElement>('#gg-pdlg-name-1').value).toBe('Alice')
+    expect(dialogEl<HTMLInputElement>('#gg-pdlg-name-4').value).toBe('Dan')
+  })
+
+  it('steps the count down again and stops at one seat', async () => {
+    const wrapper = await mountPanel()
+    await pressPlayerChip(wrapper, 'friends-6')
+
+    await clickDialog('[aria-label="More players"]')
+    await clickDialog('[aria-label="More players"]')
+    expect((dialogEl('[data-player-count]').textContent ?? '')).toContain('3 PLAYERS')
+
+    await clickDialog('[aria-label="Fewer players"]')
+    expect((dialogEl('[data-player-count]').textContent ?? '')).toContain('2 PLAYERS')
+    await clickDialog('[aria-label="Fewer players"]')
+    expect((dialogEl('[data-player-count]').textContent ?? '')).toContain('1 PLAYER')
+    expect(dialogButtonDisabled('[aria-label="Fewer players"]')).toBe(true)
+  })
+
+  it('CANCEL throws the draft away — nothing is emitted', async () => {
+    const wrapper = await mountPanel()
+    await pressPlayerChip(wrapper, 'friends-6')
+
+    await clickDialog('[aria-label="More players"]')
+    await typeInDialog('#gg-pdlg-name-1', 'Ghost')
+    await clickDialog('[aria-label="Cancel player settings"]')
+
+    expect(wrapper.emitted('change')).toBeUndefined()
+    expect(wrapper.emitted('update-deck')).toBeUndefined()
+  })
+
+  it('SAVE on a custom deck writes the players back into the deck in place', async () => {
+    const mine = customDeck('custom-mine', 'Mine')
+    const wrapper = await mountPanel({
+      settings: mine.settings,
+      decks: [...defaultCardReadingDecks(), mine],
+      activeDeckId: 'custom-mine'
+    })
+    await pressPlayerChip(wrapper, 'custom-mine')
+
+    await clickDialog('[aria-label="More players"]')
+    await typeInDialog('#gg-pdlg-name-1', 'Alice')
+    await clickDialog('[aria-label="Save players"]')
+    await nextTick()
+
+    const changed = wrapper.emitted('change')?.at(-1)?.[0] as { playerCount: number, playerMode: string }
+    expect(changed.playerCount).toBe(2)
+    expect(changed.playerMode).toBe('group')
+    // The deck keeps them: SAVE writes the settings back into this deck.
+    expect(wrapper.emitted('update-deck')?.at(-1)).toEqual(['custom-mine', { name: 'Mine', description: '' }])
+    // Already the active deck — no need to re-apply it.
+    expect(wrapper.emitted('apply-deck')).toBeUndefined()
+  })
+})
+
+describe('players — the setup panel shows the saved seats', () => {
+  const counts = { all: 727, easy: 182, medium: 240, hard: 305 }
+
+  it('shows one seat per saved player with its colour and deals the saved names', async () => {
+    const settings = normaliseCardReadingSettings({
+      playerMode: 'group',
+      playerCount: 2,
+      playerNames: ['Alice', 'Bob'],
+      playerColours: ['#111111', '#222222']
+    })
+    const wrapper = await mountSuspended(CardReadingSetup, {
+      props: { counts, settings, decks: defaultCardReadingDecks() }
+    })
+
+    const inputs = wrapper.findAll('.gg-setup__input')
+    expect(inputs).toHaveLength(2)
+    expect((inputs[0]?.element as HTMLInputElement).value).toBe('Alice')
+    expect((inputs[1]?.element as HTMLInputElement).value).toBe('Bob')
+
+    const dots = wrapper.findAll('.gg-setup__seat-dot')
+    expect(dots[0]?.attributes('style')).toContain('#111111')
+    expect(dots[1]?.attributes('style')).toContain('#222222')
+
+    await wrapper.find('form').trigger('submit')
+    const payload = wrapper.emitted('start')?.[0]?.[0] as { players: { name: string }[] }
+    expect(payload.players).toEqual([{ name: 'Alice' }, { name: 'Bob' }])
+  })
+
+  it('persists a typed seat name into the settings (playerNames)', async () => {
+    const wrapper = await mountSuspended(CardReadingSetup, {
+      props: { counts, settings: defaultCardReadingSettings(), decks: defaultCardReadingDecks() }
+    })
+
+    const group = wrapper.findAll('button').find(node => node.text().includes('2+ PLAYERS'))
+    await group!.trigger('click')
+    await wrapper.findAll('.gg-setup__input')[0]!.setValue('  Alice ')
+
+    const emitted = wrapper.emitted('update:settings')?.at(-1)?.[0] as {
+      playerMode: string
+      playerCount: number
+      playerNames: string[]
+    }
+    expect(emitted.playerMode).toBe('group')
+    expect(emitted.playerCount).toBe(2)
+    expect(emitted.playerNames.slice(0, 2)).toEqual(['Alice', ''])
+  })
+
+  it('drops a removed seat\'s name and colour and keeps the rest in order', async () => {
+    const settings = normaliseCardReadingSettings({
+      playerMode: 'group',
+      playerCount: 3,
+      playerNames: ['Alice', 'Bob', 'Cara'],
+      playerColours: ['#111111', '#222222', '#333333']
+    })
+    const wrapper = await mountSuspended(CardReadingSetup, {
+      props: { counts, settings, decks: defaultCardReadingDecks() }
+    })
+
+    await wrapper.find('[aria-label="Remove player 2"]').trigger('click')
+
+    const emitted = wrapper.emitted('update:settings')?.at(-1)?.[0] as {
+      playerCount: number
+      playerNames: string[]
+      playerColours: string[]
+    }
+    expect(emitted.playerCount).toBe(2)
+    expect(emitted.playerNames.slice(0, 2)).toEqual(['Alice', 'Cara'])
+    expect(emitted.playerColours.slice(0, 2)).toEqual(['#111111', '#333333'])
+  })
+})

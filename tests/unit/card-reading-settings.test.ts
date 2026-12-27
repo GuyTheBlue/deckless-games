@@ -9,12 +9,15 @@ import {
   activeSlotColours,
   activeSlotTags,
   activeSlotTitles,
+  activePlayerColours,
+  activePlayerNames,
   allCardReadingDecks,
   applyDeckToSettings,
   defaultDeckNameTaken,
   customDeckNameTaken,
   defaultCardReadingDecks,
   defaultCardReadingSettings,
+  deckPlayerCount,
   deleteCustomDeck,
   filterDecks,
   findDeck,
@@ -27,6 +30,7 @@ import {
   normaliseDeckMode,
   normaliseDeckName,
   parseCardReadingSettings,
+  playerSettingsOf,
   deckIdForName,
   deckMatchesTag,
   deckSeries,
@@ -47,7 +51,7 @@ import {
   writeCardReadingSettings,
   writeCustomDecks
 } from '../../layers/trivia/app/utils/card-reading-settings'
-import { MAX_SLOT_TITLE, SLOT_PALETTE } from '../../layers/trivia/app/utils/card-reading'
+import { MAX_PLAYER_NAME, MAX_PLAYERS, MAX_SLOT_TITLE, SLOT_PALETTE, playerCountText } from '../../layers/trivia/app/utils/card-reading'
 import type { Question, QuestionDifficulty, QuestionType } from '../../app/types/game'
 
 /** In-memory Storage stand-in — the same shape window.localStorage gives. */
@@ -527,7 +531,7 @@ describe('settings decks', () => {
     expect(normaliseDeckMode('nonsense')).toBe('card-reading')
   })
 
-  it('applies a deck: deck settings come from the deck, the table keeps its seats', () => {
+  it('applies a deck: every setting comes from the deck, the players included', () => {
     const current = normaliseCardReadingSettings({ playerMode: 'group', playerCount: 4, questionsPerCard: 2 })
     const deck = findDeck(defaultCardReadingDecks(), 'friends-10')
     const applied = applyDeckToSettings(current, deck!)
@@ -535,8 +539,9 @@ describe('settings decks', () => {
     expect(applied.questionsPerCard).toBe(10)
     expect(applied.turns).toBe(10)
     expect(applied.slotTags.slice(0, 10)).toEqual(Array.from({ length: 10 }, () => ['friends']))
-    expect(applied.playerMode).toBe('group')
-    expect(applied.playerCount).toBe(4)
+    // A deck is a whole configuration now: the table takes its seats too.
+    expect(applied.playerMode).toBe('solo')
+    expect(applied.playerCount).toBe(1)
   })
 
   it('survives a storage that throws when saving or reading decks', () => {
@@ -943,5 +948,155 @@ describe('decks — name, description, mode, hard defaults', () => {
 
   it('caps the deck name at MAX_DECK_NAME', () => {
     expect(normaliseDeckName('x'.repeat(MAX_DECK_NAME + 10))).toHaveLength(MAX_DECK_NAME)
+  })
+})
+
+describe('players — count, names and colours saved with the deck', () => {
+  it('ships six unnamed seats and six palette colours', () => {
+    const defaults = defaultCardReadingSettings()
+
+    expect(defaults.playerNames).toHaveLength(MAX_PLAYERS)
+    expect(defaults.playerNames.every(name => name === '')).toBe(true)
+    expect(defaults.playerColours).toHaveLength(MAX_PLAYERS)
+    expect(defaults.playerColours).toEqual(SLOT_PALETTE.slice(0, MAX_PLAYERS).map(colour => colour.hex))
+  })
+
+  it('hands back fresh player arrays every call (no shared state)', () => {
+    const first = defaultCardReadingSettings()
+    first.playerNames[0] = 'HACKED'
+    first.playerColours[0] = '#000000'
+
+    expect(defaultCardReadingSettings().playerNames[0]).toBe('')
+    expect(defaultCardReadingSettings().playerColours[0]).toBe(SLOT_PALETTE[0]?.hex)
+  })
+
+  it('normalises player names: trimmed, collapsed, capped, padded out to six seats', () => {
+    const settings = normaliseCardReadingSettings({
+      playerMode: 'group',
+      playerCount: 3,
+      playerNames: ['  Alice   B ', 42, null, 'x'.repeat(MAX_PLAYER_NAME + 5)]
+    })
+
+    expect(settings.playerNames).toHaveLength(MAX_PLAYERS)
+    expect(settings.playerNames[0]).toBe('Alice B')
+    // Non-strings are not names.
+    expect(settings.playerNames[1]).toBe('')
+    expect(settings.playerNames[2]).toBe('')
+    expect(settings.playerNames[3]).toHaveLength(MAX_PLAYER_NAME)
+    expect(settings.playerNames[4]).toBe('')
+  })
+
+  it('normalises player colours: bad entries fall back to the palette, short lists are padded', () => {
+    const settings = normaliseCardReadingSettings({ playerColours: ['#ff0000', 'nope', '#abc'] })
+
+    expect(settings.playerColours).toHaveLength(MAX_PLAYERS)
+    expect(settings.playerColours[0]).toBe('#FF0000')
+    expect(settings.playerColours[1]).toBe(SLOT_PALETTE[1]?.hex)
+    expect(settings.playerColours[2]).toBe('#ABC')
+    expect(settings.playerColours[3]).toBe(SLOT_PALETTE[3]?.hex)
+    expect(normaliseCardReadingSettings({ playerColours: 'red' }).playerColours)
+      .toEqual(defaultCardReadingSettings().playerColours)
+  })
+
+  it('activePlayerNames / activePlayerColours trim the seats to playerCount', () => {
+    const settings = normaliseCardReadingSettings({
+      playerMode: 'group',
+      playerCount: 2,
+      playerNames: ['Alice', 'Bob', 'Cara'],
+      playerColours: ['#111111', '#222222', '#333333']
+    })
+
+    expect(activePlayerNames(settings)).toEqual(['Alice', 'Bob'])
+    expect(activePlayerColours(settings)).toEqual(['#111111', '#222222'])
+  })
+
+  it('playerSettingsOf hands the seat half of the settings back', () => {
+    const patch = playerSettingsOf(normaliseCardReadingSettings({
+      playerMode: 'group',
+      playerCount: 3,
+      playerNames: ['Alice', ' Bob '],
+      playerColours: ['#abcdef']
+    }))
+
+    expect(patch.playerMode).toBe('group')
+    expect(patch.playerCount).toBe(3)
+    expect(patch.playerNames.slice(0, 3)).toEqual(['Alice', 'Bob', ''])
+    expect(patch.playerNames).toHaveLength(MAX_PLAYERS)
+    expect(patch.playerColours[0]).toBe('#ABCDEF')
+    expect(patch.playerColours).toHaveLength(MAX_PLAYERS)
+    // A solo table is one seat.
+    expect(playerSettingsOf(defaultCardReadingSettings())).toMatchObject({ playerCount: 1, playerMode: 'solo' })
+  })
+
+  it('playerCountText says PLAYER for one seat and PLAYERS for a group', () => {
+    expect(playerCountText(1)).toBe('1 PLAYER')
+    expect(playerCountText(4)).toBe('4 PLAYERS')
+    expect(playerCountText(0)).toBe('1 PLAYER')
+    expect(playerCountText(Number.NaN)).toBe('1 PLAYER')
+  })
+
+  it('deckPlayerCount reports the seats a deck plays with', () => {
+    const groupDeck = {
+      id: 'custom-x',
+      name: 'X',
+      description: '',
+      gameType: 'friends',
+      isDefault: false,
+      settings: normaliseCardReadingSettings({ playerMode: 'group', playerCount: 4 })
+    }
+
+    expect(deckPlayerCount(groupDeck)).toBe(4)
+    expect(deckPlayerCount(defaultCardReadingDecks()[0]!)).toBe(1)
+  })
+
+  it('saves players with a custom deck and brings them back when the deck is applied', () => {
+    const storage = memoryStorage()
+    const settings = normaliseCardReadingSettings({
+      playerMode: 'group',
+      playerCount: 3,
+      playerNames: ['Alice', 'Bob', 'Cara'],
+      playerColours: ['#111111', '#222222', '#333333']
+    })
+
+    saveCustomDeck(storage, { name: 'Friday Night', settings })
+    const deck = findDeck(allCardReadingDecks(readCustomDecks(storage)), 'custom-friday-night')!
+
+    expect(deck.settings.playerCount).toBe(3)
+    expect(deck.settings.playerNames.slice(0, 3)).toEqual(['Alice', 'Bob', 'Cara'])
+    expect(deck.settings.playerColours.slice(0, 3)).toEqual(['#111111', '#222222', '#333333'])
+
+    const applied = applyDeckToSettings(defaultCardReadingSettings(), deck)
+    expect(applied.playerMode).toBe('group')
+    expect(applied.playerCount).toBe(3)
+    expect(applied.playerNames.slice(0, 3)).toEqual(['Alice', 'Bob', 'Cara'])
+    expect(applied.playerColours.slice(0, 3)).toEqual(['#111111', '#222222', '#333333'])
+  })
+
+  it('keeps players through a settings storage round trip', () => {
+    const storage = memoryStorage()
+    const settings = normaliseCardReadingSettings({
+      playerMode: 'group',
+      playerCount: 2,
+      playerNames: ['Alice', 'Bob'],
+      playerColours: ['#010203', '#040506']
+    })
+
+    writeCardReadingSettings(storage, settings)
+    const loaded = readCardReadingSettings(storage)
+
+    expect(loaded.playerMode).toBe('group')
+    expect(loaded.playerCount).toBe(2)
+    expect(loaded.playerNames.slice(0, 2)).toEqual(['Alice', 'Bob'])
+    expect(loaded.playerColours.slice(0, 2)).toEqual(['#010203', '#040506'])
+  })
+
+  it('a blob stored before players existed still loads with default seats', () => {
+    const legacy = JSON.stringify({ questionsPerCard: 4, turns: 2, difficulty: 'all', playerMode: 'group', playerCount: 3 })
+    const loaded = parseCardReadingSettings(legacy)
+
+    expect(loaded.playerCount).toBe(3)
+    expect(loaded.playerNames).toHaveLength(MAX_PLAYERS)
+    expect(loaded.playerNames.every(name => name === '')).toBe(true)
+    expect(loaded.playerColours).toEqual(defaultCardReadingSettings().playerColours)
   })
 })

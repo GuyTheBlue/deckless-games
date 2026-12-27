@@ -13,6 +13,11 @@
  * (drag-and-drop on the setup screen) moves colour, tags and title as one
  * unit — see `moveSlot`.
  *
+ * PLAYERS: the seat count, the name on each seat and the colour each seat is
+ * painted (playerNames / playerColours, MAX_PLAYERS long, '' = unnamed) live
+ * in the same settings object, so they save, copy and travel with a deck the
+ * way every other setting does.
+ *
  * DECKS: a deck is a named, described configuration of these settings — the
  * one game (Card Reading Trivia) reads its decks to know what to deal.
  * "Friends Trivia 6", "Friends Trivia 10", "Mixed Trivia 6" and "Friends
@@ -47,8 +52,11 @@ import {
   DEFAULT_TURNS,
   MAX_PLAYERS,
   MAX_QUESTIONS_PER_CARD,
+  defaultPlayerColours,
   defaultSlotColours,
   maxTurnsFor,
+  normalisePlayerColours,
+  normalisePlayerNames,
   normaliseSlotColours,
   normaliseSlotTags,
   normaliseSlotTitles,
@@ -89,6 +97,16 @@ export interface CardReadingSettings {
   playerMode: PlayerMode
   /** How many seats at the table when playerMode is 'group' (2..MAX_PLAYERS). */
   playerCount: number
+  /**
+   * Player name per seat, index 0 = player 1. Always MAX_PLAYERS long; '' =
+   * unnamed (the UI falls back to "Player N"). Saved with the deck.
+   */
+  playerNames: string[]
+  /**
+   * Player colour per seat, index 0 = player 1. Always MAX_PLAYERS long, hex.
+   * Saved with the deck — the same palette the question slots use.
+   */
+  playerColours: string[]
   /** Colour per question slot, index 0 = slot 1 (Q1). Always MAX_QUESTIONS_PER_CARD long. */
   colours: string[]
   /**
@@ -133,6 +151,8 @@ export function defaultCardReadingSettings(): CardReadingSettings {
     difficulty: 'all',
     playerMode: 'solo',
     playerCount: 1,
+    playerNames: normalisePlayerNames([], MAX_PLAYERS),
+    playerColours: defaultPlayerColours(MAX_PLAYERS),
     colours: defaultSlotColours(MAX_QUESTIONS_PER_CARD),
     slotTags: normaliseSlotTags([], MAX_QUESTIONS_PER_CARD),
     slotTitles: normaliseSlotTitles([], MAX_QUESTIONS_PER_CARD)
@@ -164,6 +184,8 @@ export function normaliseCardReadingSettings(input: unknown): CardReadingSetting
     difficulty,
     playerMode,
     playerCount,
+    playerNames: normalisePlayerNames(source.playerNames, MAX_PLAYERS),
+    playerColours: normalisePlayerColours(source.playerColours, MAX_PLAYERS),
     colours: normaliseSlotColours(source.colours, MAX_QUESTIONS_PER_CARD),
     slotTags: normaliseSlotTags(source.slotTags, MAX_QUESTIONS_PER_CARD),
     slotTitles: normaliseSlotTitles(source.slotTitles, MAX_QUESTIONS_PER_CARD)
@@ -220,6 +242,39 @@ export function activeSlotTags(settings: CardReadingSettings): string[][] {
 /** The titles (labels) for the slots actually on a card of `settings.questionsPerCard` questions. */
 export function activeSlotTitles(settings: CardReadingSettings): string[] {
   return normaliseSlotTitles(settings.slotTitles, settings.questionsPerCard)
+}
+
+/** The player names for the seats actually at the table (playerCount long). */
+export function activePlayerNames(settings: CardReadingSettings): string[] {
+  return normalisePlayerNames(settings.playerNames, settings.playerCount)
+}
+
+/** The player colours for the seats actually at the table (playerCount long). */
+export function activePlayerColours(settings: CardReadingSettings): string[] {
+  return normalisePlayerColours(settings.playerColours, settings.playerCount)
+}
+
+/**
+ * The player half of a settings object — what the players overlay dialog
+ * writes back when its SAVE is pressed. Seat count and mode travel together:
+ * one seat is solo, two or more is a group table.
+ */
+export interface PlayerSettings {
+  playerCount: number
+  playerMode: PlayerMode
+  playerNames: string[]
+  playerColours: string[]
+}
+
+/** The players currently at the table, ready to hand back to the dialog. */
+export function playerSettingsOf(settings: CardReadingSettings): PlayerSettings {
+  const clean = normaliseCardReadingSettings(settings)
+  return {
+    playerCount: clean.playerCount,
+    playerMode: clean.playerMode,
+    playerNames: [...clean.playerNames],
+    playerColours: [...clean.playerColours]
+  }
 }
 
 /** Replace one slot's title (0-based) and return the new settings; '' clears it. */
@@ -806,21 +861,24 @@ export function deleteCustomDeck(storage: Storage, id: string): StoredCardReadin
 }
 
 /**
- * Apply a deck to settings: questions per card, turns, difficulty, slot
- * colours, slot tag filters and slot titles come from the deck; the table's
- * player mode and seat count stay as they are.
+ * Apply a deck to the table: everything the deck holds — questions per card,
+ * turns, difficulty, slot colours, slot tag filters, slot titles AND the
+ * players (count, names, colours) — becomes the table's settings. A deck is
+ * the whole configuration; there is nothing it leaves behind.
  */
 export function applyDeckToSettings(
   current: CardReadingSettings,
   deck: Pick<CardReadingDeck, 'settings'>
 ): CardReadingSettings {
-  const source = normaliseCardReadingSettings(deck.settings)
-  const base = normaliseCardReadingSettings(current)
-  return normaliseCardReadingSettings({
-    ...source,
-    playerMode: base.playerMode,
-    playerCount: base.playerCount
-  })
+  // `current` stays in the signature (callers pass the table's settings in) but
+  // the deck is a complete configuration now: players included.
+  void normaliseCardReadingSettings(current)
+  return normaliseCardReadingSettings(deck.settings)
+}
+
+/** The seat count a deck plays with — what the deck card's player chip shows. */
+export function deckPlayerCount(deck: Pick<CardReadingDeck, 'settings'>): number {
+  return normaliseCardReadingSettings(deck.settings).playerCount
 }
 
 /** The slot definition (colour + tag filter + title label) for one slot, all from the same index. */

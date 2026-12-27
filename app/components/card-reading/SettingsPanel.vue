@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { MAX_QUESTIONS_PER_CARD, MAX_SLOT_TITLE, SLOT_PALETTE, defaultSlotColour, isHexColour, normaliseSlotTitle } from '~~/layers/trivia/app/utils/card-reading'
+import { MAX_QUESTIONS_PER_CARD, MAX_SLOT_TITLE, SLOT_PALETTE, defaultSlotColour, isHexColour, normaliseSlotTitle, playerCountText } from '~~/layers/trivia/app/utils/card-reading'
 import {
   DECK_SORTS,
   MAX_DECK_DESCRIPTION,
@@ -8,6 +8,7 @@ import {
   MIN_TURNS,
   customDeckNameTaken,
   defaultDeckNameTaken,
+  deckPlayerCount,
   deckSummary,
   deckTags,
   filterDecks,
@@ -24,6 +25,7 @@ import type {
   DeckForm,
   DeckSort,
   PackForecast,
+  PlayerSettings,
   SlotPackForecast
 } from '~~/layers/trivia/app/utils/card-reading-settings'
 import { TAG_CATEGORY_LABELS, normaliseTags, tagCatalog, tagCategory } from '~~/layers/trivia/app/utils/question-tags'
@@ -37,9 +39,11 @@ import type { Question } from '~/types/game'
 // the flow opens straight on the deck cards.
 //   1. DECKS — a filterable + sortable grid of deck cards, narrowed by TAG
 //      (never by a game type). Each card shows the deck's name, description,
-//      data-set tags and a settings cog (opens the deck's settings). PLAY
-//      starts the game with that deck. Hard defaults can be copied, custom
-//      decks can be deleted. NEW DECK starts one from scratch.
+//      data-set tags, a PLAYER CHIP (👤 seat count — opens the players overlay:
+//      count, names, colours, saved with the deck) and a settings cog (opens
+//      the deck's settings). PLAY starts the game with that deck. Hard defaults
+//      can be copied, custom decks can be deleted. NEW DECK starts one from
+//      scratch.
 //   2. EDITOR — the deck's settings (name, description, questions per card,
 //      turns, difficulty, colour + tag filter + title per question slot, pack
 //      forecast). A HARD DEFAULT is read-only: it can only be copied. A CUSTOM
@@ -271,6 +275,44 @@ function askOverwrite() {
 function askDelete(deck: CardReadingDeck) {
   if (deck.isDefault) return
   confirmDialog.value = { open: true, kind: 'delete', id: deck.id, name: deck.name }
+}
+
+/* -------------------------------------------------------------------------- */
+/* Players overlay — the deck card's player chip (count, names, colours)       */
+/* Separate from the settings cog: the cog is deck settings, this is the table */
+/* -------------------------------------------------------------------------- */
+
+const playerDialog = ref<{ open: boolean, deckId: string | null }>({ open: false, deckId: null })
+
+/** The deck whose player chip was pressed (null = the table's own players). */
+const playerDialogDeck = computed(() => props.decks.find(deck => deck.id === playerDialog.value.deckId) ?? null)
+
+/** Seed the dialog from the deck the chip belongs to (falls back to the table). */
+const playerDialogSettings = computed<CardReadingSettings>(() => playerDialogDeck.value?.settings ?? props.settings)
+
+/** The deck card's player chip: shows the seat count, opens the players overlay. */
+function deckPlayerText(deck: CardReadingDeck): string {
+  return playerCountText(deckPlayerCount(deck))
+}
+
+function openPlayers(deck: CardReadingDeck) {
+  // Selecting the deck first keeps the table and the dialog on the same seats.
+  if (deck.id !== props.activeDeckId) emit('apply-deck', deck.id)
+  playerDialog.value = { open: true, deckId: deck.id }
+}
+
+/**
+ * SAVE on the players overlay: the seat count, names and colours become the
+ * table's settings. A custom deck keeps them — they are written back into the
+ * deck in place. A hard default can never be altered, so the table detaches
+ * from it instead (the setup screen's deck settle handles that).
+ */
+function savePlayers(players: PlayerSettings) {
+  const deck = playerDialogDeck.value
+  emit('change', players)
+  if (deck && !deck.isDefault) {
+    emit('update-deck', deck.id, { name: deck.name, description: deck.description })
+  }
 }
 
 function confirmYes() {
@@ -642,6 +684,13 @@ function moveSlot(from: number, to: number) {
                     label="PLAY"
                     :aria-label="`Play ${deck.name}`"
                     @click="playDeck(deck)"
+                  />
+                  <UButton
+                    class="gg-cset__players font-pixel"
+                    :ui="{ base: BTN_OUTLINE }"
+                    :label="`👤 ${deckPlayerText(deck)}`"
+                    :aria-label="`Players for ${deck.name}`"
+                    @click="openPlayers(deck)"
                   />
                   <UButton
                     class="gg-cset__cog font-pixel"
@@ -1061,6 +1110,14 @@ function moveSlot(from: number, to: number) {
       </template>
     </UModal>
 
+    <!-- PLAYERS OVERLAY — the deck card's player chip: count, names, colours -->
+    <CardReadingPlayersDialog
+      v-model:open="playerDialog.open"
+      :settings="playerDialogSettings"
+      :deck-name="playerDialogDeck?.name ?? ''"
+      @save="savePlayers"
+    />
+
     <!-- CONFIRM DIALOG — overwrite / delete a deck -->
     <UModal v-model:open="confirmDialog.open" :ui="MODAL_UI">
       <template #header>
@@ -1240,6 +1297,11 @@ function moveSlot(from: number, to: number) {
 
 .gg-cset__play {
   flex: 1 1 auto;
+}
+
+.gg-cset__players {
+  white-space: nowrap;
+  border-style: dashed;
 }
 
 .gg-cset__cog {

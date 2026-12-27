@@ -68,12 +68,22 @@ tests/unit, tests/e2e         vitest suites
   them again; a legacy `guy-games:card-reading:presets` blob is migrated on
   first read. There is NO game-type step: the landing page shows one game, the
   setup screen opens straight on the deck cards (name, description, tags,
-  settings cog, PLAY), and the list is filtered by TAG, search and sort
-  (defaults-first / name / recently saved). `PLAY` deals with that deck's
+  player chip, settings cog, PLAY), and the list is filtered by TAG, search and
+  sort (defaults-first / name / recently saved). `PLAY` deals with that deck's
   settings straight away. A deck's `mode` says which play page it opens —
   `card-reading` deals the read-aloud cards, `multiple-choice` hands over to
   the classic Friends trivia page (`/game/friends-trivia`), which is therefore
   reached as a deck rather than as a second game on the menu.
+- **Players on the deck card** — every deck card carries a player chip (`👤 2
+  PLAYERS`) showing the seat count that deck plays with. Tapping it opens the
+  players overlay (separate from the settings cog, which is deck settings):
+  a +/- seat stepper (1..6), a name per seat and a colour per seat (the same
+  8-swatch palette the question slots use, plus a native colour input). Count,
+  names and colours live in the deck's settings — `playerCount`, `playerNames`
+  and `playerColours`, all `MAX_PLAYERS` long, `''` = unnamed — so they save
+  with the deck, travel with it on PLAY, and a custom deck's SAVE writes them
+  back into the deck. Saving players on a hard default detaches the table into
+  a custom set-up (a default can never be altered).
 
 ## Layers (features on/off)
 
