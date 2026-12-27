@@ -1264,6 +1264,8 @@ function moveSlot(from: number, to: number) {
   border: 2px dashed color-mix(in srgb, var(--color-nes-cyan) 45%, transparent);
 }
 
+/* ONE scroll area: the deck list never scrolls inside the page — the page
+   itself is the only scroll container (nested scroll traps the thumb). */
 .gg-cset__deck-list {
   display: flex;
   flex-direction: column;
@@ -1271,8 +1273,6 @@ function moveSlot(from: number, to: number) {
   margin: 0;
   padding: 0;
   list-style: none;
-  max-height: 32rem;
-  overflow-y: auto;
 }
 
 .gg-cset__deck-card--active {
@@ -1390,6 +1390,8 @@ function moveSlot(from: number, to: number) {
   gap: 0.5rem;
 }
 
+/* Same rule as the deck list: the slot rows grow the page, they never
+   become a second scroll container of their own. */
 .gg-cset__slots {
   display: flex;
   flex-direction: column;
@@ -1397,8 +1399,6 @@ function moveSlot(from: number, to: number) {
   margin: 0;
   padding: 0;
   list-style: none;
-  max-height: 26rem;
-  overflow-y: auto;
 }
 
 .gg-cset__slot {

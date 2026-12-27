@@ -295,6 +295,8 @@ function cancel() {
   color: var(--color-nes-yellow);
 }
 
+/* ONE scroll area: the modal body scrolls, the player rows do not — two
+   nested scrollers fight for the same thumb on mobile. */
 .gg-pdlg__players {
   display: flex;
   flex-direction: column;
