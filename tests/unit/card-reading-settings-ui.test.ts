@@ -354,8 +354,8 @@ describe('card-reading deck card — the deck as a card of sections', () => {
     expect(rows.map(node => node.attributes('data-section')))
       .toEqual(['title', 'description', 'questions', 'players', 'style'])
 
-    expect(wrapper.find('[data-section="title"]').text()).toContain('TITLE')
-    expect(wrapper.find('[data-section="title"]').text()).toContain('FRIENDS TRIVIA 6')
+    // The title block is the deck name in the title font — never a "TITLE" label.
+    expect(wrapper.find('[data-section="title"]').text()).toBe('FRIENDS TRIVIA 6')
     expect(wrapper.find('[data-section="description"]').text()).toContain('Six cards, six questions each — all Friends.')
     expect(wrapper.find('[data-section="questions"]').text()).toContain('6 PER CARD · 6 TURNS · ALL')
     expect(wrapper.find('[data-section="questions"]').text()).toContain('ALL SLOTS: FRIENDS')
@@ -423,6 +423,67 @@ describe('card-reading deck card — the deck as a card of sections', () => {
     expect(wrapper.find('[aria-label="Deal the cards"]').text()).toBe('OPEN MULTIPLE CHOICE')
     expect(wrapper.find('[data-section="questions"]').text()).toContain('CLASSIC MULTIPLE CHOICE QUIZ')
     expect(wrapper.find('[data-deck-summary]').exists()).toBe(false)
+  })
+})
+
+/* -------------------------------------------------------------------------- */
+/* 2b · CLEAN CARD LAYOUT — content only, hover/tap a block to edit           */
+/* -------------------------------------------------------------------------- */
+
+describe('card-reading deck card — clean card layout', () => {
+  it('prints content only: no MY DECK / TEMPLATE badge, no TITLE label, no EDIT chevron', async () => {
+    const custom = customDeck('custom-clean', 'Clean Card')
+    const wrapper = await mountDeckView({ deck: custom, settings: custom.settings, decks: [...defaultCardReadingDecks(), custom] })
+    const text = wrapper.find('.gg-deck').text()
+
+    expect(text).not.toContain('MY DECK')
+    expect(text).not.toContain('TEMPLATE')
+    expect(text).not.toContain('EDIT ›')
+    expect(wrapper.find('.gg-deck__section-label').exists()).toBe(false)
+    expect(wrapper.find('[data-section="title"]').text()).toBe('CLEAN CARD')
+  })
+
+  it('draws the questions block as skeleton lines — one per slot, each starting with its colour dot', async () => {
+    const wrapper = await mountDeckView()
+    const lines = wrapper.findAll('[data-section="questions"] .gg-deck__line')
+
+    expect(lines).toHaveLength(6)
+    expect(lines.every(line => line.find('.gg-deck__dot').exists())).toBe(true)
+    expect(lines[0]?.find('.gg-deck__dot').attributes('style')).toContain('#F44336')
+    expect(lines[1]?.find('.gg-deck__dot').attributes('style')).toContain('#2196F3')
+    // The bars are abstract — no question text ever printed on the card.
+    expect(wrapper.find('[data-section="questions"]').text()).not.toContain('?')
+  })
+
+  it('shows players as seat icons with the count', async () => {
+    const four = customDeck('custom-four-icons', 'Four Up', { playerMode: 'group', playerCount: 4 })
+    const wrapper = await mountDeckView({ deck: four, settings: four.settings, decks: [...defaultCardReadingDecks(), four] })
+    const players = wrapper.find('[data-section="players"]')
+
+    expect(players.findAll('.gg-deck__seat')).toHaveLength(4)
+    expect(players.text()).toContain('4 PLAYERS')
+  })
+
+  it('prints the device count and the deck tags as read-only facts (not buttons)', async () => {
+    const wrapper = await mountDeckView()
+
+    expect(wrapper.find('[data-device-count]').text()).toBe('1 DEVICE')
+    expect(wrapper.find('[data-device-count]').element.tagName).toBe('P')
+    expect(wrapper.find('[data-deck-tags]').findAll('.gg-deck__tag').map(node => node.text())).toEqual(['friends'])
+    expect(wrapper.find('[data-deck-tags]').element.tagName).toBe('P')
+  })
+
+  it('every block is its own tap target and opens its own dialog', async () => {
+    const custom = customDeck('custom-blocks', 'Blocks')
+    const wrapper = await mountDeckView({ deck: custom, settings: custom.settings, decks: [...defaultCardReadingDecks(), custom] })
+
+    for (const id of ['title', 'description', 'questions', 'players', 'style'] as const) {
+      const block = wrapper.find(`button[data-section="${id}"]`)
+      expect(block.exists()).toBe(true)
+      expect(block.classes()).toContain('gg-deck__block')
+      await block.trigger('click')
+      expect(wrapper.emitted('update:section')?.at(-1)).toEqual([id])
+    }
   })
 })
 
