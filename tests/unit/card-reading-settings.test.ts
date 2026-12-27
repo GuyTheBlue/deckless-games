@@ -1,20 +1,23 @@
 import { describe, expect, it } from 'vitest'
 import {
-  CARD_READING_PRESETS_KEY,
+  CARD_READING_DECKS_KEY,
+  CARD_READING_LEGACY_PRESETS_KEY,
   CARD_READING_SETTINGS_KEY,
-  MAX_CUSTOM_PRESETS,
+  MAX_DECK_DESCRIPTION,
+  MAX_DECK_NAME,
+  MAX_CUSTOM_DECKS,
   activeSlotColours,
   activeSlotTags,
   activeSlotTitles,
-  allCardReadingPresets,
-  applyPresetToSettings,
-  builtInPresetNameTaken,
-  customPresetNameTaken,
-  defaultCardReadingPresets,
+  allCardReadingDecks,
+  applyDeckToSettings,
+  defaultDeckNameTaken,
+  customDeckNameTaken,
+  defaultCardReadingDecks,
   defaultCardReadingSettings,
-  deleteCustomPreset,
-  filterPresets,
-  findPreset,
+  deleteCustomDeck,
+  filterDecks,
+  findDeck,
   forecastPack,
   forecastPackForSlots,
   forecastPackText,
@@ -23,25 +26,29 @@ import {
   gameTypesForSeries,
   moveSlot,
   normaliseCardReadingSettings,
-  normalisePresetName,
+  normaliseDeckName,
   parseCardReadingSettings,
-  presetIdForName,
-  presetMatchesSeries,
-  presetSeries,
-  rekeyPresetId,
-  presetSummary,
+  deckIdForName,
+  deckMatchesGameType,
+  deckSeries,
+  rekeyDeckId,
+  deckGameType,
+  deckSummary,
+  deckTags,
+  gameTypeFromSettings,
+  normaliseDeckDescription,
   readCardReadingSettings,
-  readCustomPresets,
-  saveCustomPreset,
+  readCustomDecks,
+  saveCustomDeck,
   serialiseCardReadingSettings,
   setSlotTags,
   setSlotTitle,
   slotAvailabilityText,
   slotAssignmentAt,
-  sortPresets,
-  updateCustomPreset,
+  sortDecks,
+  updateCustomDeck,
   writeCardReadingSettings,
-  writeCustomPresets
+  writeCustomDecks
 } from '../../layers/trivia/app/utils/card-reading-settings'
 import { MAX_SLOT_TITLE, SLOT_PALETTE } from '../../layers/trivia/app/utils/card-reading'
 import type { Question, QuestionDifficulty, QuestionType } from '../../app/types/game'
@@ -424,29 +431,29 @@ describe('forecastPackForSlots — pack forecast with tag filters', () => {
   })
 })
 
-describe('settings presets', () => {
+describe('settings decks', () => {
   it('ships Friends Trivia 6, Friends Trivia 10 and Mixed Trivia 6 built in', () => {
-    const presets = defaultCardReadingPresets()
-    const names = presets.map(preset => preset.name)
+    const decks = defaultCardReadingDecks()
+    const names = decks.map(deck => deck.name)
 
     expect(names).toEqual(['Friends Trivia 6', 'Friends Trivia 10', 'Mixed Trivia 6'])
-    expect(presets.every(preset => preset.builtIn)).toBe(true)
+    expect(decks.every(deck => deck.isDefault)).toBe(true)
 
-    const six = findPreset(presets, 'friends-6')
+    const six = findDeck(decks, 'friends-6')
     expect(six?.settings.questionsPerCard).toBe(6)
     expect(six?.settings.turns).toBe(6)
     expect(six?.settings.slotTags.slice(0, 6)).toEqual(Array.from({ length: 6 }, () => ['friends']))
 
-    const ten = findPreset(presets, 'friends-10')
+    const ten = findDeck(decks, 'friends-10')
     expect(ten?.settings.questionsPerCard).toBe(10)
     expect(ten?.settings.slotTags.slice(0, 10)).toEqual(Array.from({ length: 10 }, () => ['friends']))
 
-    const mixed = findPreset(presets, 'mixed-6')
+    const mixed = findDeck(decks, 'mixed-6')
     expect(mixed?.settings.questionsPerCard).toBe(6)
     expect(mixed?.settings.slotTags.slice(0, 6)).toEqual(Array.from({ length: 6 }, () => []))
   })
 
-  it('saves a preset to localStorage, reads it back and upserts by name', () => {
+  it('saves a deck to localStorage, reads it back and upserts by name', () => {
     const storage = memoryStorage()
     const settings = normaliseCardReadingSettings({
       questionsPerCard: 4,
@@ -454,68 +461,68 @@ describe('settings presets', () => {
       slotTags: [['friends', 'hard'], ['bbt']]
     })
 
-    const saved = saveCustomPreset(storage, '  Sunday   Night  ', settings)
+    const saved = saveCustomDeck(storage, { name: '  Sunday   Night  ', settings: settings })
     expect(saved).toHaveLength(1)
     expect(saved[0]?.name).toBe('Sunday Night')
     expect(saved[0]?.id).toBe('custom-sunday-night')
-    expect(readCustomPresets(storage)[0]?.settings.slotTags[0]).toEqual(['friends', 'hard'])
+    expect(readCustomDecks(storage)[0]?.settings.slotTags[0]).toEqual(['friends', 'hard'])
 
     // Same name again → overwritten, not duplicated.
-    saveCustomPreset(storage, 'Sunday Night', { ...settings, turns: 9 })
-    const after = readCustomPresets(storage)
+    saveCustomDeck(storage, { name: 'Sunday Night', settings: { ...settings, turns: 9 } })
+    const after = readCustomDecks(storage)
     expect(after).toHaveLength(1)
     expect(after[0]?.settings.turns).toBe(9)
   })
 
-  it('ignores a blank preset name', () => {
+  it('ignores a blank deck name', () => {
     const storage = memoryStorage()
-    expect(saveCustomPreset(storage, '   ', defaultCardReadingSettings())).toEqual([])
-    expect(readCustomPresets(storage)).toEqual([])
+    expect(saveCustomDeck(storage, { name: '   ', settings: defaultCardReadingSettings() })).toEqual([])
+    expect(readCustomDecks(storage)).toEqual([])
   })
 
-  it('deletes a custom preset and never stores built-ins', () => {
+  it('deletes a custom deck and never stores built-ins', () => {
     const storage = memoryStorage()
-    saveCustomPreset(storage, 'Mine', defaultCardReadingSettings())
-    const remaining = deleteCustomPreset(storage, 'custom-mine')
+    saveCustomDeck(storage, { name: 'Mine', settings: defaultCardReadingSettings() })
+    const remaining = deleteCustomDeck(storage, 'custom-mine')
 
     expect(remaining).toEqual([])
-    expect(readCustomPresets(storage)).toEqual([])
-    expect(defaultCardReadingPresets().map(preset => preset.id)).toEqual(['friends-6', 'friends-10', 'mixed-6'])
-    expect(storage.getItem(CARD_READING_PRESETS_KEY)).toBe('[]')
+    expect(readCustomDecks(storage)).toEqual([])
+    expect(defaultCardReadingDecks().map(deck => deck.id)).toEqual(['friends-6', 'friends-10', 'mixed-6'])
+    expect(storage.getItem(CARD_READING_DECKS_KEY)).toBe('[]')
   })
 
-  it('caps the stored preset list and drops garbage entries', () => {
+  it('caps the stored deck list and drops garbage entries', () => {
     const storage = memoryStorage()
-    const entries = Array.from({ length: MAX_CUSTOM_PRESETS + 5 }, (_, i) => ({
+    const entries = Array.from({ length: MAX_CUSTOM_DECKS + 5 }, (_, i) => ({
       id: `custom-p${i}`,
-      name: `Preset ${i}`,
+      name: `Deck ${i}`,
       settings: defaultCardReadingSettings()
     }))
-    storage.setItem(CARD_READING_PRESETS_KEY, JSON.stringify([{ name: '' }, null, 'nope', ...entries]))
+    storage.setItem(CARD_READING_DECKS_KEY, JSON.stringify([{ name: '' }, null, 'nope', ...entries]))
 
-    const loaded = readCustomPresets(storage)
-    expect(loaded).toHaveLength(MAX_CUSTOM_PRESETS)
-    expect(readCustomPresets(memoryStorage({ [CARD_READING_PRESETS_KEY]: '{not json' }))).toEqual([])
+    const loaded = readCustomDecks(storage)
+    expect(loaded).toHaveLength(MAX_CUSTOM_DECKS)
+    expect(readCustomDecks(memoryStorage({ [CARD_READING_DECKS_KEY]: '{not json' }))).toEqual([])
 
-    // writeCustomPresets stores the raw list that readCustomPresets parses back.
-    writeCustomPresets(storage, [{ id: 'custom-x', name: 'X', settings: defaultCardReadingSettings() }])
-    expect(readCustomPresets(storage)).toHaveLength(1)
+    // writeCustomDecks stores the raw list that readCustomDecks parses back.
+    writeCustomDecks(storage, [{ id: 'custom-x', name: 'X', settings: defaultCardReadingSettings() }])
+    expect(readCustomDecks(storage)).toHaveLength(1)
   })
 
-  it('lists built-ins first, then the custom presets', () => {
+  it('lists built-ins first, then the custom decks', () => {
     const custom = [{ id: 'custom-mine', name: 'Mine', settings: defaultCardReadingSettings() }]
-    const all = allCardReadingPresets(custom)
+    const all = allCardReadingDecks(custom)
 
     expect(all).toHaveLength(4)
-    expect(all[3]).toMatchObject({ id: 'custom-mine', name: 'Mine', builtIn: false })
-    expect(findPreset(all, 'friends-6')?.name).toBe('Friends Trivia 6')
-    expect(findPreset(all, 'nope')).toBeUndefined()
+    expect(all[3]).toMatchObject({ id: 'custom-mine', name: 'Mine', isDefault: false })
+    expect(findDeck(all, 'friends-6')?.name).toBe('Friends Trivia 6')
+    expect(findDeck(all, 'nope')).toBeUndefined()
   })
 
-  it('applies a preset: deck settings come from the preset, the table keeps its seats', () => {
+  it('applies a deck: deck settings come from the deck, the table keeps its seats', () => {
     const current = normaliseCardReadingSettings({ playerMode: 'group', playerCount: 4, questionsPerCard: 2 })
-    const preset = findPreset(defaultCardReadingPresets(), 'friends-10')
-    const applied = applyPresetToSettings(current, preset!)
+    const deck = findDeck(defaultCardReadingDecks(), 'friends-10')
+    const applied = applyDeckToSettings(current, deck!)
 
     expect(applied.questionsPerCard).toBe(10)
     expect(applied.turns).toBe(10)
@@ -524,18 +531,18 @@ describe('settings presets', () => {
     expect(applied.playerCount).toBe(4)
   })
 
-  it('survives a storage that throws when saving or reading presets', () => {
+  it('survives a storage that throws when saving or reading decks', () => {
     const storage = brokenStorage()
-    expect(readCustomPresets(storage)).toEqual([])
-    expect(() => saveCustomPreset(storage, 'Mine', defaultCardReadingSettings())).not.toThrow()
-    expect(() => deleteCustomPreset(storage, 'custom-mine')).not.toThrow()
+    expect(readCustomDecks(storage)).toEqual([])
+    expect(() => saveCustomDeck(storage, { name: 'Mine', settings: defaultCardReadingSettings() })).not.toThrow()
+    expect(() => deleteCustomDeck(storage, 'custom-mine')).not.toThrow()
   })
 
-  it('normalises preset names and derives stable ids', () => {
-    expect(normalisePresetName('  Friends   Night  ')).toBe('Friends Night')
-    expect(normalisePresetName('')).toBe('')
-    expect(presetIdForName('Friends Night')).toBe('custom-friends-night')
-    expect(presetIdForName('!!!')).toBe('custom-preset')
+  it('normalises deck names and derives stable ids', () => {
+    expect(normaliseDeckName('  Friends   Night  ')).toBe('Friends Night')
+    expect(normaliseDeckName('')).toBe('')
+    expect(deckIdForName('Friends Night')).toBe('custom-friends-night')
+    expect(deckIdForName('!!!')).toBe('custom-deck')
   })
 })
 
@@ -592,7 +599,7 @@ describe('slot titles — an optional label per question slot', () => {
     expect(readCardReadingSettings(storage).slotTitles.slice(0, 3)).toEqual(['Season 1-2', '', 'Hard Questions'])
   })
 
-  it('a title is part of a saved preset and comes back when the preset is applied', () => {
+  it('a title is part of a saved deck and comes back when the deck is applied', () => {
     const storage = memoryStorage()
     const settings = normaliseCardReadingSettings({
       questionsPerCard: 2,
@@ -600,11 +607,11 @@ describe('slot titles — an optional label per question slot', () => {
       slotTitles: ['Season 1-2', 'Mixed']
     })
 
-    saveCustomPreset(storage, 'Season Mix', settings)
-    const preset = findPreset(allCardReadingPresets(readCustomPresets(storage)), 'custom-season-mix')
+    saveCustomDeck(storage, { name: 'Season Mix', settings: settings })
+    const deck = findDeck(allCardReadingDecks(readCustomDecks(storage)), 'custom-season-mix')
 
-    expect(preset?.settings.slotTitles.slice(0, 2)).toEqual(['Season 1-2', 'Mixed'])
-    const applied = applyPresetToSettings(defaultCardReadingSettings(), preset!)
+    expect(deck?.settings.slotTitles.slice(0, 2)).toEqual(['Season 1-2', 'Mixed'])
+    const applied = applyDeckToSettings(defaultCardReadingSettings(), deck!)
     expect(applied.slotTitles.slice(0, 2)).toEqual(['Season 1-2', 'Mixed'])
   })
 
@@ -627,34 +634,28 @@ describe('slot titles — an optional label per question slot', () => {
 })
 
 
-describe('preset timestamps + update-in-place (migrating to PocketBase later)', () => {
+describe('deck timestamps + update-in-place (migrating to PocketBase later)', () => {
   it('stamps createdAt/updatedAt on save and keeps createdAt on an upsert', () => {
     const storage = memoryStorage()
     const draft = normaliseCardReadingSettings({ questionsPerCard: 3 })
 
-    saveCustomPreset(storage, 'Friday Night', draft, 1_000)
-    let stored = readCustomPresets(storage)
+    saveCustomDeck(storage, { name: 'Friday Night', settings: draft }, 1_000)
+    let stored = readCustomDecks(storage)
     expect(stored[0]).toMatchObject({ id: 'custom-friday-night', createdAt: 1_000, updatedAt: 1_000 })
 
-    saveCustomPreset(storage, 'Friday Night', normaliseCardReadingSettings({ questionsPerCard: 4 }), 2_000)
-    stored = readCustomPresets(storage)
+    saveCustomDeck(storage, { name: 'Friday Night', settings: normaliseCardReadingSettings({ questionsPerCard: 4 }) }, 2_000)
+    stored = readCustomDecks(storage)
     expect(stored).toHaveLength(1)
     expect(stored[0]?.createdAt).toBe(1_000)
     expect(stored[0]?.updatedAt).toBe(2_000)
     expect(stored[0]?.settings.questionsPerCard).toBe(4)
   })
 
-  it('updateCustomPreset saves over a custom preset in place (rename + settings)', () => {
+  it('updateCustomDeck saves over a custom deck in place (rename + settings)', () => {
     const storage = memoryStorage()
-    saveCustomPreset(storage, 'Friday Night', normaliseCardReadingSettings({ turns: 2 }), 1_000)
+    saveCustomDeck(storage, { name: 'Friday Night', settings: normaliseCardReadingSettings({ turns: 2 }) }, 1_000)
 
-    const next = updateCustomPreset(
-      storage,
-      'custom-friday-night',
-      'Saturday Night',
-      normaliseCardReadingSettings({ turns: 5 }),
-      3_000
-    )
+    const next = updateCustomDeck(storage, 'custom-friday-night', { name: 'Saturday Night', settings: normaliseCardReadingSettings({ turns: 5 }) }, 3_000)
 
     expect(next).toHaveLength(1)
     // A rename re-keys the id to the new name's slug.
@@ -666,71 +667,71 @@ describe('preset timestamps + update-in-place (migrating to PocketBase later)', 
     })
     expect(next[0]?.settings.turns).toBe(5)
     // The stored copy is the truth, not just the returned list.
-    expect(readCustomPresets(storage)[0]?.name).toBe('Saturday Night')
+    expect(readCustomDecks(storage)[0]?.name).toBe('Saturday Night')
   })
 
-  it('updateCustomPreset keeps the same id when the name does not change', () => {
+  it('updateCustomDeck keeps the same id when the name does not change', () => {
     const storage = memoryStorage()
-    saveCustomPreset(storage, 'Friday Night', normaliseCardReadingSettings({ turns: 2 }), 1_000)
+    saveCustomDeck(storage, { name: 'Friday Night', settings: normaliseCardReadingSettings({ turns: 2 }) }, 1_000)
 
-    const next = updateCustomPreset(storage, 'custom-friday-night', 'Friday Night', normaliseCardReadingSettings({ turns: 7 }), 2_000)
+    const next = updateCustomDeck(storage, 'custom-friday-night', { name: 'Friday Night', settings: normaliseCardReadingSettings({ turns: 7 }) }, 2_000)
 
     expect(next[0]).toMatchObject({ id: 'custom-friday-night', name: 'Friday Night' })
     expect(next[0]?.settings.turns).toBe(7)
   })
 
-  it('rekeyPresetId never steals an id another preset already owns', () => {
-    const presets = [{ id: 'custom-friday-night' }, { id: 'custom-saturday-night' }]
+  it('rekeyDeckId never steals an id another deck already owns', () => {
+    const decks = [{ id: 'custom-friday-night' }, { id: 'custom-saturday-night' }]
 
-    expect(rekeyPresetId(presets, 'custom-friday-night', 'Sunday Night')).toBe('custom-sunday-night')
-    expect(rekeyPresetId(presets, 'custom-friday-night', 'Saturday Night')).toBe('custom-friday-night')
-    expect(rekeyPresetId(presets, 'custom-friday-night', '')).toBe('custom-friday-night')
-    // Renaming a preset to its own current name is a no-op.
-    expect(rekeyPresetId(presets, 'custom-friday-night', 'Friday Night')).toBe('custom-friday-night')
+    expect(rekeyDeckId(decks, 'custom-friday-night', 'Sunday Night')).toBe('custom-sunday-night')
+    expect(rekeyDeckId(decks, 'custom-friday-night', 'Saturday Night')).toBe('custom-friday-night')
+    expect(rekeyDeckId(decks, 'custom-friday-night', '')).toBe('custom-friday-night')
+    // Renaming a deck to its own current name is a no-op.
+    expect(rekeyDeckId(decks, 'custom-friday-night', 'Friday Night')).toBe('custom-friday-night')
   })
 
-  it('a rename that would collide keeps its id and leaves the other preset alone', () => {
+  it('a rename that would collide keeps its id and leaves the other deck alone', () => {
     const storage = memoryStorage()
-    saveCustomPreset(storage, 'Friday Night', normaliseCardReadingSettings({ turns: 2 }), 1_000)
-    saveCustomPreset(storage, 'Saturday Night', normaliseCardReadingSettings({ turns: 4 }), 1_000)
+    saveCustomDeck(storage, { name: 'Friday Night', settings: normaliseCardReadingSettings({ turns: 2 }) }, 1_000)
+    saveCustomDeck(storage, { name: 'Saturday Night', settings: normaliseCardReadingSettings({ turns: 4 }) }, 1_000)
 
-    const next = updateCustomPreset(storage, 'custom-friday-night', 'Saturday Night', normaliseCardReadingSettings({ turns: 9 }), 2_000)
+    const next = updateCustomDeck(storage, 'custom-friday-night', { name: 'Saturday Night', settings: normaliseCardReadingSettings({ turns: 9 }) }, 2_000)
 
-    expect(next.map(preset => preset.id).sort()).toEqual(['custom-friday-night', 'custom-saturday-night'])
-    expect(next.find(preset => preset.id === 'custom-friday-night')?.settings.turns).toBe(9)
-    expect(next.find(preset => preset.id === 'custom-saturday-night')?.settings.turns).toBe(4)
+    expect(next.map(deck => deck.id).sort()).toEqual(['custom-friday-night', 'custom-saturday-night'])
+    expect(next.find(deck => deck.id === 'custom-friday-night')?.settings.turns).toBe(9)
+    expect(next.find(deck => deck.id === 'custom-saturday-night')?.settings.turns).toBe(4)
   })
 
-  it('updateCustomPreset cannot touch a default preset — unknown ids are a no-op', () => {
+  it('updateCustomDeck cannot touch a default deck — unknown ids are a no-op', () => {
     const storage = memoryStorage()
-    saveCustomPreset(storage, 'Friday Night', normaliseCardReadingSettings({ turns: 2 }), 1_000)
-    const before = storage.getItem(CARD_READING_PRESETS_KEY)
+    saveCustomDeck(storage, { name: 'Friday Night', settings: normaliseCardReadingSettings({ turns: 2 }) }, 1_000)
+    const before = storage.getItem(CARD_READING_DECKS_KEY)
 
-    const next = updateCustomPreset(storage, 'friends-6', 'HACKED', normaliseCardReadingSettings({ turns: 99 }), 3_000)
+    const next = updateCustomDeck(storage, 'friends-6', { name: 'HACKED', settings: normaliseCardReadingSettings({ turns: 99 }) }, 3_000)
 
     expect(next).toHaveLength(1)
-    expect(storage.getItem(CARD_READING_PRESETS_KEY)).toBe(before)
-    // The built-in preset is untouched in code too.
-    const builtIn = defaultCardReadingPresets().find(preset => preset.id === 'friends-6')
+    expect(storage.getItem(CARD_READING_DECKS_KEY)).toBe(before)
+    // The built-in deck is untouched in code too.
+    const builtIn = defaultCardReadingDecks().find(deck => deck.id === 'friends-6')
     expect(builtIn?.name).toBe('Friends Trivia 6')
     expect(builtIn?.settings.turns).toBe(6)
   })
 
   it('drops garbage timestamps on parse and keeps good ones', () => {
     const storage = memoryStorage({
-      [CARD_READING_PRESETS_KEY]: JSON.stringify([
+      [CARD_READING_DECKS_KEY]: JSON.stringify([
         { id: 'custom-a', name: 'A', settings: {}, createdAt: 'nope', updatedAt: -5 },
         { id: 'custom-b', name: 'B', settings: {}, createdAt: 10, updatedAt: 20 }
       ])
     })
 
-    const stored = readCustomPresets(storage)
+    const stored = readCustomDecks(storage)
     expect(stored[0]).toMatchObject({ createdAt: 0, updatedAt: 0 })
     expect(stored[1]).toMatchObject({ createdAt: 10, updatedAt: 20 })
   })
 })
 
-describe('game types — select game type, then presets', () => {
+describe('game types — select game type, then decks', () => {
   it('labels known series and title-cases unknown ones', () => {
     expect(gameTypeLabel('friends')).toBe('Friends Trivia')
     expect(gameTypeLabel('bbt')).toBe('Big Bang Theory Trivia')
@@ -739,12 +740,14 @@ describe('game types — select game type, then presets', () => {
     expect(gameTypeLabel('')).toBe('Mixed Trivia')
   })
 
-  it('offers All Games plus one entry per series in the bank', () => {
+  it('offers All Games, one entry per series in the bank, then Mixed Trivia', () => {
     expect(gameTypesForSeries(['friends', 'bbt'])).toEqual([
       { id: 'all', label: 'All Games' },
       { id: 'friends', label: 'Friends Trivia' },
-      { id: 'bbt', label: 'Big Bang Theory Trivia' }
+      { id: 'bbt', label: 'Big Bang Theory Trivia' },
+      { id: 'mixed', label: 'Mixed Trivia' }
     ])
+    expect(gameTypesForSeries(['friends', 'bbt'])[3]?.label).toBe('Mixed Trivia')
   })
 
   it('falls back to every known series when the bank has not loaded yet', () => {
@@ -756,72 +759,177 @@ describe('game types — select game type, then presets', () => {
   })
 })
 
-describe('preset picker — series match, search, sort, summary', () => {
-  const friends = defaultCardReadingPresets()[0]!
-  const mixed = defaultCardReadingPresets()[2]!
+describe('deck picker — series match, search, sort, summary', () => {
+  const friends = defaultCardReadingDecks()[0]!
+  const mixed = defaultCardReadingDecks()[2]!
   const custom = {
     id: 'custom-friday-night',
     name: 'Friday Night',
-    builtIn: false,
+    isDefault: false,
     settings: normaliseCardReadingSettings({ questionsPerCard: 4, turns: 3, difficulty: 'hard', slotTags: [['bbt'], ['bbt']] }),
     createdAt: 1,
     updatedAt: 1
   }
 
-  it('reads the series off the active slots of a preset', () => {
-    expect(presetSeries(friends)).toEqual(['friends'])
-    expect(presetSeries(mixed)).toEqual([])
-    expect(presetSeries(custom)).toEqual(['bbt'])
+  it('reads the series off the active slots of a deck', () => {
+    expect(deckSeries(friends)).toEqual(['friends'])
+    expect(deckSeries(mixed)).toEqual([])
+    expect(deckSeries(custom)).toEqual(['bbt'])
   })
 
-  it('matches a preset to a game type — untagged slots deal from every dataset', () => {
-    expect(presetMatchesSeries(friends, 'all')).toBe(true)
-    expect(presetMatchesSeries(friends, 'friends')).toBe(true)
-    expect(presetMatchesSeries(friends, 'bbt')).toBe(false)
-    // Mixed presets (no series tags) match every game type.
-    expect(presetMatchesSeries(mixed, 'friends')).toBe(true)
-    expect(presetMatchesSeries(custom, 'bbt')).toBe(true)
-    expect(presetMatchesSeries(custom, 'friends')).toBe(false)
+  it('matches a deck to a game type — untagged slots deal from every dataset', () => {
+    expect(deckMatchesGameType(friends, 'all')).toBe(true)
+    expect(deckMatchesGameType(friends, 'friends')).toBe(true)
+    expect(deckMatchesGameType(friends, 'bbt')).toBe(false)
+    // Mixed decks (no series tags) match every game type.
+    expect(deckMatchesGameType(mixed, 'friends')).toBe(true)
+    expect(deckMatchesGameType(custom, 'bbt')).toBe(true)
+    expect(deckMatchesGameType(custom, 'friends')).toBe(false)
   })
 
-  it('summarises a preset in one line', () => {
-    expect(presetSummary(friends)).toBe('6 PER CARD · 6 TURNS · ALL')
-    expect(presetSummary(custom)).toBe('4 PER CARD · 3 TURNS · HARD')
+  it('summarises a deck in one line', () => {
+    expect(deckSummary(friends)).toBe('6 PER CARD · 6 TURNS · ALL')
+    expect(deckSummary(custom)).toBe('4 PER CARD · 3 TURNS · HARD')
   })
 
   it('filters by search text (name, summary, series) and by series', () => {
-    const all = [...defaultCardReadingPresets(), custom]
+    const all = [...defaultCardReadingDecks(), custom]
 
-    expect(filterPresets(all, { search: 'friday' }).map(preset => preset.id)).toEqual(['custom-friday-night'])
-    expect(filterPresets(all, { search: '10 per card' }).map(preset => preset.id)).toEqual(['friends-10'])
-    expect(filterPresets(all, { search: 'bbt' }).map(preset => preset.id)).toEqual(['custom-friday-night'])
-    // Default sort is defaults-first: the built-in mixed preset outranks the custom one.
-    expect(filterPresets(all, { series: 'bbt' }).map(preset => preset.id))
+    expect(filterDecks(all, { search: 'friday' }).map(deck => deck.id)).toEqual(['custom-friday-night'])
+    expect(filterDecks(all, { search: '10 per card' }).map(deck => deck.id)).toEqual(['friends-10'])
+    expect(filterDecks(all, { search: 'bbt' }).map(deck => deck.id)).toEqual(['custom-friday-night'])
+    // Default sort is defaults-first: the built-in mixed deck outranks the custom one.
+    expect(filterDecks(all, { gameType: 'bbt' }).map(deck => deck.id))
       .toEqual(['mixed-6', 'custom-friday-night'])
-    expect(filterPresets(all, { search: 'zzz' })).toEqual([])
+    // A Friends-only deck is narrowed out by the BBT filter.
+    expect(filterDecks(all, { gameType: 'friends' }).map(deck => deck.id))
+      .toEqual(['friends-6', 'friends-10', 'mixed-6'])
+    // Searching the description text works too.
+    expect(filterDecks(all, { search: 'the long friends night' }).map(deck => deck.id))
+      .toEqual(['friends-10'])
+    expect(filterDecks(all, { search: 'zzz' })).toEqual([])
   })
 
   it('sorts defaults first, by name, or by recently saved', () => {
     const newer = { ...custom, id: 'custom-newer', name: 'Alpha Night', updatedAt: 9 }
-    const all = [...defaultCardReadingPresets(), custom, newer]
+    const all = [...defaultCardReadingDecks(), custom, newer]
 
-    expect(sortPresets(all, 'default-first').map(preset => preset.id))
+    expect(sortDecks(all, 'default-first').map(deck => deck.id))
       .toEqual(['friends-6', 'friends-10', 'mixed-6', 'custom-newer', 'custom-friday-night'])
-    expect(sortPresets(all, 'name').map(preset => preset.name))
+    expect(sortDecks(all, 'name').map(deck => deck.name))
       .toEqual(['Alpha Night', 'Friday Night', 'Friends Trivia 10', 'Friends Trivia 6', 'Mixed Trivia 6'])
-    // Built-ins carry no timestamp → they land after the saved presets.
-    expect(sortPresets(all, 'recent').map(preset => preset.id).slice(0, 2))
+    // Built-ins carry no timestamp → they land after the saved decks.
+    expect(sortDecks(all, 'recent').map(deck => deck.id).slice(0, 2))
       .toEqual(['custom-newer', 'custom-friday-night'])
   })
 
-  it('flags a name that would replace a custom preset or shadow a default', () => {
-    const all = [...defaultCardReadingPresets(), custom]
+  it('flags a name that would replace a custom deck or shadow a default', () => {
+    const all = [...defaultCardReadingDecks(), custom]
 
-    expect(customPresetNameTaken(all, 'Friday Night')).toBe(true)
-    expect(customPresetNameTaken(all, 'Fresh Name')).toBe(false)
-    expect(customPresetNameTaken(all, '')).toBe(false)
-    expect(builtInPresetNameTaken(all, 'Mixed Trivia 6')).toBe(true)
-    expect(builtInPresetNameTaken(all, '  mixed trivia 6 ')).toBe(true)
-    expect(builtInPresetNameTaken(all, 'Friday Night')).toBe(false)
+    expect(customDeckNameTaken(all, 'Friday Night')).toBe(true)
+    expect(customDeckNameTaken(all, 'Fresh Name')).toBe(false)
+    expect(customDeckNameTaken(all, '')).toBe(false)
+    expect(defaultDeckNameTaken(all, 'Mixed Trivia 6')).toBe(true)
+    expect(defaultDeckNameTaken(all, '  mixed trivia 6 ')).toBe(true)
+    expect(defaultDeckNameTaken(all, 'Friday Night')).toBe(false)
+  })
+})
+
+
+describe('decks — name, description, game type, hard defaults', () => {
+  it('ships hard defaults with name, description, game type and isDefault', () => {
+    const decks = defaultCardReadingDecks()
+
+    expect(decks.map(deck => deck.name)).toEqual(['Friends Trivia 6', 'Friends Trivia 10', 'Mixed Trivia 6'])
+    expect(decks.every(deck => deck.isDefault)).toBe(true)
+    expect(decks.every(deck => deck.description.length > 0)).toBe(true)
+    expect(decks.map(deck => deck.gameType)).toEqual(['friends', 'friends', 'mixed'])
+    expect(findDeck(decks, 'friends-6')?.description).toContain('Friends')
+  })
+
+  it('normalises description text: trimmed, collapsed, capped', () => {
+    expect(normaliseDeckDescription('  Season 1-3,   hard  questions ')).toBe('Season 1-3, hard questions')
+    expect(normaliseDeckDescription(42)).toBe('')
+    expect(normaliseDeckDescription('x'.repeat(MAX_DECK_DESCRIPTION + 20))).toHaveLength(MAX_DECK_DESCRIPTION)
+  })
+
+  it('saves a deck with its description and derives the game type from the slot filters', () => {
+    const storage = memoryStorage()
+    const settings = normaliseCardReadingSettings({ questionsPerCard: 2, turns: 2, difficulty: 'hard', slotTags: [['bbt'], ['bbt']] })
+
+    const saved = saveCustomDeck(storage, { name: 'BBT Hard', description: '  hard questions,  2 per card ', settings })
+    expect(saved[0]).toMatchObject({
+      id: 'custom-bbt-hard',
+      name: 'BBT Hard',
+      description: 'hard questions, 2 per card',
+      gameType: 'bbt'
+    })
+    // A mixed set of slot filters stores gameType: mixed.
+    const mixed = normaliseCardReadingSettings({ questionsPerCard: 2, slotTags: [['friends'], ['bbt']] })
+    const mixedSaved = saveCustomDeck(storage, { name: 'Mixed Bag', settings: mixed })
+    expect(mixedSaved.find(deck => deck.id === 'custom-mixed-bag')?.gameType).toBe('mixed')
+  })
+
+  it('tags a deck from its data set and difficulty', () => {
+    const [friends, , mixed] = defaultCardReadingDecks()
+    expect(deckTags(friends!)).toEqual(['friends'])
+    expect(deckTags(mixed!)).toEqual(['mixed'])
+
+    const hardFriends = { ...friends!, settings: normaliseCardReadingSettings({ ...friends!.settings, difficulty: 'hard' }) }
+    expect(deckTags(hardFriends)).toEqual(['friends', 'hard'])
+  })
+
+  it('reads game type off the stored field, falling back to the slot filters', () => {
+    const [friends] = defaultCardReadingDecks()
+    expect(deckGameType(friends!)).toBe('friends')
+    expect(gameTypeFromSettings(friends!.settings)).toBe('friends')
+    expect(gameTypeFromSettings(normaliseCardReadingSettings({ slotTags: [['bbt']] }))).toBe('bbt')
+    expect(gameTypeFromSettings(normaliseCardReadingSettings({}))).toBe('mixed')
+  })
+
+  it('updateCustomDeck keeps the description when not given and replaces it when given', () => {
+    const storage = memoryStorage()
+    saveCustomDeck(storage, { name: 'Friday Night', description: 'first', settings: defaultCardReadingSettings() }, 1_000)
+
+    let next = updateCustomDeck(storage, 'custom-friday-night', { settings: defaultCardReadingSettings() }, 2_000)
+    expect(next[0]?.description).toBe('first')
+
+    next = updateCustomDeck(storage, 'custom-friday-night', { name: 'Friday Night', description: '  season 2 only ', settings: defaultCardReadingSettings() }, 3_000)
+    expect(next[0]?.description).toBe('season 2 only')
+  })
+
+  it('migrates a legacy presets blob into the new decks key on first read', () => {
+    const storage = memoryStorage({
+      [CARD_READING_LEGACY_PRESETS_KEY]: JSON.stringify([
+        { id: 'custom-old-favourite', name: 'Old Favourite', settings: { questionsPerCard: 2, turns: 3, slotTags: [['friends'], ['friends']] }, createdAt: 5, updatedAt: 9 }
+      ])
+    })
+
+    const loaded = readCustomDecks(storage)
+    expect(loaded).toHaveLength(1)
+    expect(loaded[0]).toMatchObject({
+      id: 'custom-old-favourite',
+      name: 'Old Favourite',
+      description: '',
+      gameType: 'friends',
+      createdAt: 5,
+      updatedAt: 9
+    })
+    // The migrated list is written to the new key, so the next read is on the new key.
+    expect(JSON.parse(storage.getItem(CARD_READING_DECKS_KEY) ?? '[]')).toHaveLength(1)
+    expect(readCustomDecks(storage)).toEqual(loaded)
+  })
+
+  it('stores descriptions through writeCustomDecks/readCustomDecks', () => {
+    const storage = memoryStorage()
+    const settings = defaultCardReadingSettings()
+    writeCustomDecks(storage, [{ id: 'custom-x', name: 'X', description: 'ten cards of fun', gameType: 'friends', settings, createdAt: 1, updatedAt: 2 }])
+    const loaded = readCustomDecks(storage)
+    expect(loaded[0]?.description).toBe('ten cards of fun')
+    expect(loaded[0]?.gameType).toBe('friends')
+  })
+
+  it('caps the deck name at MAX_DECK_NAME', () => {
+    expect(normaliseDeckName('x'.repeat(MAX_DECK_NAME + 10))).toHaveLength(MAX_DECK_NAME)
   })
 })
