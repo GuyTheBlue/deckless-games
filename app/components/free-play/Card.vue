@@ -5,8 +5,11 @@ import type { FreePlayCard, FreePlayQuestion } from '~~/layers/trivia/app/utils/
 // The single Free Play card in the middle. Unlike One for One, EVERY question
 // on the card can be played: the reader walks the card with the question pager
 // (or taps a dot) and decides how many to read. Each question carries its own
-// verdict — the dots stay marked as the table goes, and the mark always applies
-// to the question in play (tap the active mark again to clear it).
+// verdict — an answered question shows a ✓ (correct) or ✗ (wrong) badge on its
+// dot, and the mark always applies to the question in play (tap the active
+// mark again to clear it). A dot never changes colour for an answer: it always
+// stays the colour assigned to its slot, so the number, the colour and the
+// slot title on the card keep matching each other.
 const props = defineProps<{
   card: FreePlayCard
   /** Index of the question in play on this card (0-based). */
@@ -42,7 +45,7 @@ const mark = computed<CardMark>(() => {
   if (state === 'incorrect') return 'wrong'
   return null
 })
-/** Small muted label above the question when its slot carries a title. */
+/** The title (label) of the slot the question in play sits in ('' = none). */
 const slotTitle = computed(() => (props.titles?.[props.questionIndex] ?? '').trim())
 const cardColour = computed(() => (
   props.colours?.[props.questionIndex] || question.value?.color || 'var(--color-nes-cyan)'
@@ -54,13 +57,28 @@ function questionColour(index: number): string {
   return props.colours?.[index] || questions.value[index]?.question.color || 'var(--color-nes-cyan)'
 }
 
+/** Answer verdict of one question on the card. */
+function answerStateOf(index: number): FreePlayQuestion['answerState'] {
+  return questions.value[index]?.answerState ?? 'unanswered'
+}
+
+/** The tick / cross badge for an answered question ('' = not answered yet). */
+function verdictGlyph(index: number): string {
+  const state = answerStateOf(index)
+  if (state === 'correct') return '✓'
+  if (state === 'incorrect') return '✗'
+  return ''
+}
+
+/** Only the question in play is highlighted — the verdict never repaints a dot. */
 function dotClasses(index: number): Record<string, boolean> {
-  const state = questions.value[index]?.answerState
-  return {
-    'gg-fpcard__q--current': index === props.questionIndex,
-    'gg-fpcard__q--correct': state === 'correct',
-    'gg-fpcard__q--wrong': state === 'incorrect'
-  }
+  return { 'gg-fpcard__q--current': index === props.questionIndex }
+}
+
+function dotLabel(index: number): string {
+  const state = answerStateOf(index)
+  const verdict = state === 'correct' ? ' — correct' : state === 'incorrect' ? ' — wrong' : ''
+  return `Question ${index + 1} on this card${verdict}`
 }
 
 function toggle(value: Exclude<CardMark, null>) {
@@ -91,19 +109,28 @@ function toggle(value: Exclude<CardMark, null>) {
             class="gg-fpcard__q font-pixel"
             :class="dotClasses(qIndex)"
             :style="{ '--q-color': questionColour(qIndex) }"
-            :aria-label="`Question ${qIndex + 1} on this card`"
+            :aria-label="dotLabel(qIndex)"
             :aria-pressed="qIndex === questionIndex"
             :aria-current="qIndex === questionIndex ? 'true' : undefined"
+            :data-answer="answerStateOf(qIndex)"
             @click="emit('pick-question', qIndex)"
           >
-            {{ qIndex + 1 }}
+            <span class="gg-fpcard__q-num">{{ qIndex + 1 }}</span>
+            <span
+              v-if="verdictGlyph(qIndex)"
+              class="gg-fpcard__q-mark"
+              :class="answerStateOf(qIndex) === 'correct' ? 'gg-fpcard__q-mark--correct' : 'gg-fpcard__q-mark--wrong'"
+              :data-answer-mark="answerStateOf(qIndex) === 'correct' ? 'correct' : 'wrong'"
+              aria-hidden="true"
+            >{{ verdictGlyph(qIndex) }}</span>
           </button>
         </li>
       </ul>
 
       <template v-if="question">
-        <p v-if="slotTitle" class="gg-fpcard__qtitle font-pixel">
-          {{ slotTitle }}
+        <p v-if="slotTitle" class="gg-fpcard__qtitle font-pixel" data-slot-title>
+          <span class="gg-fpcard__qtitle-chip" aria-hidden="true" />
+          <span class="gg-fpcard__qtitle-text">{{ slotTitle }}</span>
         </p>
 
         <p class="gg-fpcard__question">
@@ -255,8 +282,11 @@ function toggle(value: Exclude<CardMark, null>) {
   list-style: none;
 }
 
-/* One colour-coded dot per question on the card; the number labels it. */
+/* One colour-coded dot per question on the card; the number labels it. The
+   dot ALWAYS keeps its slot colour — only the question in play is filled, and
+   the answer verdict is the ✓ / ✗ badge, never a colour change. */
 .gg-fpcard__q {
+  position: relative;
   min-width: 42px;
   min-height: 42px;
   font-size: 9px;
@@ -278,17 +308,30 @@ function toggle(value: Exclude<CardMark, null>) {
   border-color: var(--color-nes-white);
 }
 
-.gg-fpcard__q--correct {
-  color: var(--color-nes-black);
-  background: var(--color-nes-yellow);
-  border-color: var(--color-nes-yellow);
+/* ✓ (correct) / ✗ (wrong) badge pinned to the dot's corner. */
+.gg-fpcard__q-mark {
+  position: absolute;
+  top: -8px;
+  right: -8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 20px;
+  min-height: 20px;
+  font-family: system-ui, sans-serif;
+  font-size: 13px;
+  line-height: 1;
+  background: var(--color-nes-black);
+  border: 2px solid currentColor;
+  pointer-events: none;
 }
 
-.gg-fpcard__q--wrong {
-  text-decoration: line-through;
-  opacity: 0.6;
-  border-style: dashed;
-  border-color: var(--color-nes-white);
+.gg-fpcard__q-mark--correct {
+  color: var(--color-nes-yellow);
+}
+
+.gg-fpcard__q-mark--wrong {
+  color: var(--color-nes-white);
 }
 
 .gg-fpcard__question {
@@ -298,12 +341,30 @@ function toggle(value: Exclude<CardMark, null>) {
   text-shadow: 2px 2px 0 var(--color-nes-black);
 }
 
+/* The slot's own title (e.g. "Season 1") — read off the settings and shown on
+   the card in play, above the question, in the slot's colour. */
 .gg-fpcard__qtitle {
-  font-size: 8px;
-  line-height: 1.6;
-  letter-spacing: 0.14em;
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  font-size: clamp(0.7rem, 3.2vw, 0.95rem);
+  line-height: 1.4;
+  letter-spacing: 0.12em;
   text-transform: uppercase;
-  color: color-mix(in srgb, var(--color-nes-white) 60%, transparent);
+  color: var(--color-nes-yellow);
+}
+
+.gg-fpcard__qtitle-chip {
+  flex: none;
+  width: 12px;
+  height: 12px;
+  background: var(--q-color);
+  border: 2px solid var(--color-nes-white);
+}
+
+.gg-fpcard__qtitle-text {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .gg-fpcard__empty {

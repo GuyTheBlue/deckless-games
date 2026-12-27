@@ -43,6 +43,24 @@ async function mountTable() {
   return wrapper
 }
 
+/** Same table, dealt with per-slot titles and colours (what the setup screen sends). */
+const TITLED_CONFIG: FreePlayConfig = {
+  ...CONFIG,
+  colours: ['#F44336', '#2196F3', '#4CAF50'],
+  slotTitles: ['Season 1', 'Season 2', 'Season 3']
+}
+
+const TitledHarness = defineComponent({
+  components: { FreePlayBoard },
+  setup() {
+    const fp = useFreePlay()
+    return () => h('div', [
+      h('button', { 'data-start': '', onClick: () => fp.start(TITLED_CONFIG) }, 'start'),
+      h(FreePlayBoard, { onNewGame: () => {} })
+    ])
+  }
+})
+
 function button(wrapper: ReturntypeofMount, text: string) {
   const found = wrapper.findAll('button').find(node => node.text().includes(text))
   if (!found) throw new Error(`no button matching "${text}"`)
@@ -64,6 +82,43 @@ describe('Free Play table (Board + composable)', () => {
     expect(tiles[0]?.text()).toContain('READING')
     expect(tiles[1]?.text()).toContain('ANSWERING')
     expect(tiles[2]?.text()).toContain('NEXT')
+  }, 20_000)
+
+  it('shows the slot title on the card in play and flags an answered question with a tick / cross', async () => {
+    const wrapper = await mountSuspended(TitledHarness)
+    await wrapper.find('[data-start]').trigger('click')
+    await nextTick()
+
+    // The slot title rides on the card in play and follows the question pager.
+    expect(wrapper.find('[data-slot-title]').text()).toBe('Season 1')
+    await wrapper.find('[aria-label="Next question"]').trigger('click')
+    await nextTick()
+    expect(wrapper.find('[data-slot-title]').text()).toBe('Season 2')
+
+    // Marking shows the ✓ badge — the dot keeps its slot colour, no state class.
+    await button(wrapper, 'REVEAL ANSWER').trigger('click')
+    await nextTick()
+    await wrapper.find('[data-mark="correct"]').trigger('click')
+    await nextTick()
+
+    const dots = wrapper.findAll('.gg-fpcard__q')
+    expect(dots[1]?.find('.gg-fpcard__q-mark').text()).toBe('✓')
+    expect(dots[1]?.classes()).not.toContain('gg-fpcard__q--correct')
+    expect(dots[1]?.attributes('style')).toContain('#2196F3')
+
+    // Marking the next question WRONG swaps to the ✗ badge; both badges coexist.
+    await wrapper.find('[aria-label="Next question"]').trigger('click')
+    await nextTick()
+    expect(wrapper.find('[data-slot-title]').text()).toBe('Season 3')
+    await button(wrapper, 'REVEAL ANSWER').trigger('click')
+    await nextTick()
+    await wrapper.find('[data-mark="wrong"]').trigger('click')
+    await nextTick()
+
+    const after = wrapper.findAll('.gg-fpcard__q')
+    expect(after[1]?.find('.gg-fpcard__q-mark').text()).toBe('✓')
+    expect(after[2]?.find('.gg-fpcard__q-mark').text()).toBe('✗')
+    expect(after[2]?.classes()).not.toContain('gg-fpcard__q--wrong')
   }, 20_000)
 
   it('switches the answerer by tapping a player icon and credits the stats to them', async () => {

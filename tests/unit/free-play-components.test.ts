@@ -96,20 +96,39 @@ describe('free-play/Card.vue', () => {
     expect(text).toContain('Question q2?')
   })
 
-  it('marks every dot with its own verdict and highlights the question in play', () => {
+  it('flags answered dots with a tick / cross badge and keeps their slot colour', () => {
     const card = makeCard('c1', [
       makeQuestion('q1', { answerState: 'correct', answeredBy: 'player-1' }),
       makeQuestion('q2', { answerState: 'incorrect', answeredBy: 'player-2', revealed: true }),
       makeQuestion('q3')
     ])
-    const wrapper = mount(FreePlayCard, { props: { ...baseProps, card }, global })
+    const wrapper = mount(FreePlayCard, {
+      props: { ...baseProps, card, colours: ['#F44336', '#2196F3', '#4CAF50'] },
+      global
+    })
 
     const dots = wrapper.findAll('.gg-fpcard__q')
     expect(dots).toHaveLength(3)
-    expect(dots[0]?.classes()).toContain('gg-fpcard__q--correct')
+    // Only the current-question highlight exists — no answer-state colour class.
+    expect(dots[0]?.classes()).not.toContain('gg-fpcard__q--correct')
+    expect(dots[1]?.classes()).not.toContain('gg-fpcard__q--wrong')
     expect(dots[1]?.classes()).toContain('gg-fpcard__q--current')
-    expect(dots[1]?.classes()).toContain('gg-fpcard__q--wrong')
-    expect(dots[2]?.classes()).not.toContain('gg-fpcard__q--correct')
+    // Every dot still paints its own slot colour.
+    expect(dots[0]?.attributes('style')).toContain('#F44336')
+    expect(dots[1]?.attributes('style')).toContain('#2196F3')
+    expect(dots[2]?.attributes('style')).toContain('#4CAF50')
+    // The verdict is the badge: ✓ correct, ✗ wrong, nothing when unanswered.
+    const marks = wrapper.findAll('.gg-fpcard__q-mark')
+    expect(marks).toHaveLength(2)
+    expect(marks[0]?.text()).toBe('✓')
+    expect(marks[0]?.attributes('data-answer-mark')).toBe('correct')
+    expect(marks[1]?.text()).toBe('✗')
+    expect(marks[1]?.attributes('data-answer-mark')).toBe('wrong')
+    expect(dots[2]?.find('.gg-fpcard__q-mark').exists()).toBe(false)
+    expect(dots[0]?.attributes('aria-label')).toBe('Question 1 on this card — correct')
+    expect(dots[1]?.attributes('aria-label')).toBe('Question 2 on this card — wrong')
+    expect(dots[2]?.attributes('aria-label')).toBe('Question 3 on this card')
+
     expect(dots[1]?.attributes('aria-pressed')).toBe('true')
 
     // The active mark is pressed for the question in play (wrong).
@@ -172,8 +191,21 @@ describe('free-play/Card.vue', () => {
     const dots = wrapper.findAll('.gg-fpcard__q')
     expect(dots[0]?.attributes('style')).toContain('#F44336')
     expect(dots[1]?.attributes('style')).toContain('#2196F3')
-    expect(wrapper.find('.gg-fpcard__qtitle').text()).toBe('Hard')
+    const title = wrapper.find('[data-slot-title]')
+    expect(title.exists()).toBe(true)
+    expect(title.text()).toBe('Hard')
+    // The title chip paints the slot colour of the question in play.
+    expect(wrapper.find('.gg-fpcard__qtitle-chip').exists()).toBe(true)
     expect(wrapper.text()).not.toContain('Season 1')
+  })
+
+  it('hides the title line when the slot has no title', () => {
+    const card = makeCard('c1', [makeQuestion('q1')])
+    const wrapper = mount(FreePlayCard, {
+      props: { ...baseProps, card, questionIndex: 0, titles: [''] },
+      global
+    })
+    expect(wrapper.find('[data-slot-title]').exists()).toBe(false)
   })
 })
 
