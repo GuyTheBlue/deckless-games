@@ -36,7 +36,7 @@ describe('card-reading game', () => {
     const html = await res.text()
 
     expect(res.status).toBe(200)
-    expect(html).toContain('CARD READING')
+    expect(html).toContain('CLEVER DECKS')
     expect(html).toContain('REVEAL')
 
     // The flow opens on template selection: one card per template, plus MAKE
@@ -61,7 +61,7 @@ describe('card-reading game', () => {
 
     const html = await (await fetch(`${BASE_URL}/`)).text()
 
-    expect(html).toContain('Card Reading Trivia')
+    expect(html).toContain('Clever Decks')
     expect(html).toContain('/game/card-reading')
     // The multiple-choice page is a deck/preset now — no menu card of its own.
     expect(html).not.toContain('/game/friends-trivia')

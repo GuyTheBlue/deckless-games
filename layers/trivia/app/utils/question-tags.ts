@@ -8,12 +8,20 @@
  * ["multiple-choice"] without a second filter mechanism.
  *
  * Tag categories (derived from the tag string — no separate table):
- *   series      friends, bbt, lotr ...        (SERIES_TAGS)
- *   season      "season 1", "season 2", ...
- *   episode     "episode 5", "episode: the one with ..."
+ *   pack        friends, bbt, lotr ...        (SERIES_TAGS)
+ *   season      "season 1" (legacy) / friends-s1 (pack-scoped)
+ *   episode     "episode 5" (legacy) / friends-s1e5 (pack-scoped) — IDENTIFICATION ONLY
+ *   name        episode-title slug (the-one-with-the-thumb)     — IDENTIFICATION ONLY
  *   difficulty  easy | medium | hard
  *   format      open | multiple-choice
+ *   genre / theme — filter axes of the tags collection; a tag that arrives
+ *                 without either shape groups under topic
  *   topic       everything else (relationships, jobs, apartments, ...)
+ *
+ * The filter UI offers the 7 filter axes only (FILTER_TAG_CATEGORIES: pack,
+ * season, topic, genre, theme, difficulty, format). Episode and name tags are
+ * restored on every question and in the `tags` collection for display and
+ * identification, but they are NEVER offered as filters.
  *
  * Slot matching is AND logic: a question has to carry EVERY tag assigned to
  * the slot. An empty slot (no tags) means "no filter — every question".
@@ -25,22 +33,56 @@
  */
 import type { Question, QuestionDifficulty } from '../../../../app/types/game'
 
-export type TagCategory = 'series' | 'season' | 'episode' | 'difficulty' | 'format' | 'topic'
+export type TagCategory =
+  | 'pack'
+  | 'season'
+  | 'genre'
+  | 'theme'
+  | 'episode'
+  | 'name'
+  | 'difficulty'
+  | 'format'
+  | 'topic'
 
-/** Display order of tag categories in the tag picker. */
+/** Every category the tag catalogue knows about (picker order: filters first). */
 export const TAG_CATEGORIES: readonly TagCategory[] = [
-  'series',
+  'pack',
   'season',
-  'episode',
+  'topic',
+  'genre',
+  'theme',
   'difficulty',
   'format',
-  'topic'
+  'episode',
+  'name'
 ]
 
+/**
+ * The 7 filter axes the filter UI offers — pack, season, topic, genre, theme,
+ * difficulty, format. `episode` and `name` are identification tags
+ * (friends-s1e5, the-one-with-the-thumb) kept on the question and in the tags
+ * collection for display — never filterable.
+ */
+export const FILTER_TAG_CATEGORIES: readonly TagCategory[] = [
+  'pack',
+  'season',
+  'topic',
+  'genre',
+  'theme',
+  'difficulty',
+  'format'
+]
+
+/** Categories that are identification-only — hidden from the filter UI. */
+export const HIDDEN_TAG_CATEGORIES: readonly TagCategory[] = ['episode', 'name']
+
 export const TAG_CATEGORY_LABELS: Record<TagCategory, string> = {
-  series: 'SERIES',
+  pack: 'PACK',
   season: 'SEASON',
+  genre: 'GENRE',
+  theme: 'THEME',
   episode: 'EPISODE',
+  name: 'NAME',
   difficulty: 'DIFFICULTY',
   format: 'FORMAT',
   topic: 'TOPIC'
@@ -57,11 +99,28 @@ export const FORMAT_TAGS: readonly string[] = ['open', 'multiple-choice']
 
 const SEASON_PATTERN = /^season\s+\d+$/
 const EPISODE_PATTERN = /^episode(?:\s+\d+|\b)/
+/** Pack-scoped tags: friends-s3 (season) and friends-s1e5 (episode). */
+const SCOPED_EPISODE_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*-s\d+e\d+$/
+const SCOPED_SEASON_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*-s\d+$/
 
 /** Trim, lowercase and collapse internal whitespace — the canonical tag form. */
 export function normaliseTag(value: unknown): string {
   if (typeof value !== 'string') return ''
   return value.trim().toLowerCase().replace(/\s+/g, ' ')
+}
+
+/**
+ * Episode-title slug — the same rule the parser/importer use for the `name`
+ * tag: "The One with the Thumb" → "the-one-with-the-thumb".
+ */
+export function tagSlug(value: unknown): string {
+  return String(value ?? '')
+    .normalize('NFKD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/['’]/g, '')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
 }
 
 /** Clean a tag list: normalise, drop blanks, drop duplicates, keep order. */
@@ -74,14 +133,20 @@ export function normaliseTags(input: readonly unknown[] | null | undefined): str
   return out
 }
 
-/** Which category a tag belongs to — the tag string alone decides. */
-export function tagCategory(tag: unknown): TagCategory {
+/**
+ * Which category a tag belongs to — the tag string alone decides, except for
+ * episode-name tags which are plain slugs indistinguishable from topics: pass
+ * the bank's episode-name slugs (`episodeNameSlugs`, built by `tagCatalog`)
+ * and those classify as `name` instead of `topic`.
+ */
+export function tagCategory(tag: unknown, episodeNameSlugs?: ReadonlySet<string>): TagCategory {
   const value = normaliseTag(tag)
   if ((DIFFICULTY_TAGS as readonly string[]).includes(value)) return 'difficulty'
   if (FORMAT_TAGS.includes(value)) return 'format'
-  if (SEASON_PATTERN.test(value)) return 'season'
-  if (EPISODE_PATTERN.test(value)) return 'episode'
-  if (SERIES_TAGS.includes(value)) return 'series'
+  if (EPISODE_PATTERN.test(value) || SCOPED_EPISODE_PATTERN.test(value)) return 'episode'
+  if (SEASON_PATTERN.test(value) || SCOPED_SEASON_PATTERN.test(value)) return 'season'
+  if (SERIES_TAGS.includes(value)) return 'pack'
+  if (episodeNameSlugs?.has(value) || episodeNameSlugs?.has(tagSlug(value))) return 'name'
   return 'topic'
 }
 
@@ -143,24 +208,83 @@ export function filterQuestionsByTags(
 export interface TagCatalog {
   /** Every tag in play, sorted. */
   all: string[]
+  /** Tags the filter UI may offer (the 7 filter axes — episode/name excluded), sorted. */
+  filterable: string[]
   /** Tags grouped by category, each list sorted. */
   byCategory: Record<TagCategory, string[]>
 }
 
-/** Every tag the loaded bank offers (explicit tags + difficulty + format). */
+/** One collapsible section of the filter UI: an axis, its label and its tags. */
+export interface TagGroup {
+  category: TagCategory
+  label: string
+  tags: string[]
+}
+
+/**
+ * The filter sections the UI shows: the 7 filter axes in order, each with its
+ * tags — and an axis with no tags (or an identification axis like episode/name)
+ * is left out entirely, so the picker never renders an empty or hidden section.
+ */
+export function filterTagGroups(
+  byCategory: Partial<Record<TagCategory, readonly string[]>>
+): TagGroup[] {
+  return FILTER_TAG_CATEGORIES
+    .map(category => ({
+      category,
+      label: TAG_CATEGORY_LABELS[category],
+      tags: [...(byCategory[category] ?? [])]
+    }))
+    .filter(group => group.tags.length > 0)
+}
+
+/**
+ * Every tag the loaded bank offers (explicit tags + difficulty + format),
+ * grouped by category. Episode-name tags are matched against each question's
+ * `episode_name` slug so they land in `name` (identification) instead of
+ * leaking into `topic`; episode tags (`friends-s1e5`) classify as `episode`.
+ * Both are kept in `all` and `byCategory`, and excluded from `filterable`.
+ */
 export function tagCatalog(questions: readonly Question[]): TagCatalog {
   const all = new Set<string>()
+  const episodeNameSlugs = new Set<string>()
   for (const q of questions) {
     for (const tag of questionTags(q)) all.add(tag)
+    const slug = tagSlug(q.episode_name)
+    if (slug) episodeNameSlugs.add(slug)
   }
 
   const byCategory = Object.fromEntries(
     TAG_CATEGORIES.map(category => [category, [] as string[]])
   ) as Record<TagCategory, string[]>
 
-  for (const tag of [...all].sort()) byCategory[tagCategory(tag)].push(tag)
+  for (const tag of [...all].sort()) byCategory[tagCategory(tag, episodeNameSlugs)].push(tag)
 
-  return { all: [...all].sort(), byCategory }
+  const filterable = TAG_CATEGORIES
+    .filter(category => FILTER_TAG_CATEGORIES.includes(category))
+    .flatMap(category => byCategory[category])
+    .sort()
+
+  return { all: [...all].sort(), filterable, byCategory }
+}
+
+/**
+ * "S1 E5 · The One with the Thumb" — the display line for a question, built
+ * from its display fields (season_number, episode_number, episode_name). Empty
+ * string when the question carries no episode coordinates.
+ */
+export function questionEpisodeLabel(
+  question: Pick<Question, 'season_number' | 'episode_number' | 'episode_name'>
+): string {
+  const season = question.season_number ?? null
+  const episode = question.episode_number ?? null
+  const parts: string[] = []
+  if (season && episode) parts.push(`S${season} E${episode}`)
+  else if (season) parts.push(`S${season}`)
+  else if (episode) parts.push(`E${episode}`)
+  const name = String(question.episode_name ?? '').trim()
+  if (name) parts.push(name)
+  return parts.join(' · ')
 }
 
 /**

@@ -92,6 +92,17 @@ export function useCardReading() {
     if (config.value) start(config.value)
   }
 
+  /**
+   * Pick a game back up: install a session rebuilt from PocketBase (the
+   * resume mapping in session-records.ts) plus the config PLAY AGAIN re-deals
+   * from. The session arrives fully marked, so every rule — reader rotation,
+   * navigation, score — reads straight off it.
+   */
+  function restore(restored: GameSession, restoredConfig: CardReadingConfig | null) {
+    session.value = restored
+    config.value = restoredConfig
+  }
+
   function goTo(index: number) {
     if (session.value) session.value = goToCard(session.value, index)
   }
@@ -144,6 +155,7 @@ export function useCardReading() {
     turn,
     start,
     playAgain,
+    restore,
     goTo,
     next,
     prev,

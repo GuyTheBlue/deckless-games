@@ -836,7 +836,10 @@ describe('questions dialog — slots, colours, titles, tags, reorder, forecast',
     const wrapper = await mountQuestionsDialog({ questionsPerCard: 2 })
 
     await clickIn(questionsBody(), '[aria-label="Slot 1 tag filter"]')
-    expect(questionsBody().textContent).toContain('SERIES')
+    // Sections start collapsed — reveal the PACK + DIFFICULTY axes first.
+    await clickIn(questionsBody(), '[data-tag-section-toggle="pack"]')
+    await clickIn(questionsBody(), '[data-tag-section-toggle="difficulty"]')
+    expect(questionsBody().textContent).toContain('PACK')
     expect(questionsBody().querySelector('[aria-label="Slot 1 tag friends"]')).toBeTruthy()
     expect(questionsBody().querySelector('[aria-label="Slot 1 tag hard"]')).toBeTruthy()
     expect(questionsBody().querySelector('[aria-label="Slot 1 tag bbt"]')).toBeTruthy()
@@ -844,6 +847,7 @@ describe('questions dialog — slots, colours, titles, tags, reorder, forecast',
     await clickIn(questionsBody(), '[aria-label="Slot 1 tag friends"]')
     // Slot 2 has its own filter — toggling it does not touch slot 1.
     await clickIn(questionsBody(), '[aria-label="Slot 2 tag filter"]')
+    await clickIn(questionsBody(), '[data-tag-section-toggle="pack"]')
     await clickIn(questionsBody(), '[aria-label="Slot 2 tag bbt"]')
     await clickDialog('.gg-qdlg__save')
 
@@ -852,12 +856,122 @@ describe('questions dialog — slots, colours, titles, tags, reorder, forecast',
     expect(patch.slotTags[1]).toEqual(['bbt'])
   })
 
+  it('hides the episode and name identification tags from the filter picker', async () => {
+    const withEpisodeTags: Question[] = [{
+      ...bank[0]!,
+      tags: ['friends', 'season 1', 'friends-s1e1', 'the-pilot', 'weddings'],
+      season_number: 1,
+      episode_number: 1,
+      episode_name: 'The Pilot'
+    }]
+    await mountQuestionsDialog({ questionsPerCard: 1 }, { questions: withEpisodeTags, available: 1 })
+
+    await clickIn(questionsBody(), '[aria-label="Slot 1 tag filter"]')
+    const body = questionsBody()
+
+    // The 7 filter axes only — episode + name stay identification tags.
+    expect(body.textContent).toContain('PACK')
+    expect(body.textContent).toContain('SEASON')
+    expect(body.textContent).toContain('TOPIC')
+    expect(body.textContent).not.toContain('EPISODE')
+    expect(body.textContent).not.toContain('NAME')
+    expect(body.querySelector('[data-tag-section="episode"]')).toBeNull()
+    expect(body.querySelector('[data-tag-section="name"]')).toBeNull()
+
+    // Open every section and confirm the identification tags are not inside.
+    for (const axis of ['pack', 'season', 'topic', 'difficulty', 'format']) {
+      await clickIn(questionsBody(), `[data-tag-section-toggle="${axis}"]`)
+    }
+    expect(body.querySelector('[aria-label="Slot 1 tag friends-s1e1"]')).toBeNull()
+    expect(body.querySelector('[aria-label="Slot 1 tag the-pilot"]')).toBeNull()
+    // The real filter tags are still offered.
+    expect(body.querySelector('[aria-label="Slot 1 tag friends"]')).toBeTruthy()
+    expect(body.querySelector('[aria-label="Slot 1 tag weddings"]')).toBeTruthy()
+  })
+
+  it('opens each tag section collapsed and reveals its tags on a click', async () => {
+    await mountQuestionsDialog({ questionsPerCard: 1 })
+    await clickIn(questionsBody(), '[aria-label="Slot 1 tag filter"]')
+    const body = questionsBody()
+
+    // Collapsed by default: headers only, not one tag button on screen.
+    const toggles = [...body.querySelectorAll('[data-tag-section-toggle]')]
+    expect(toggles.length).toBeGreaterThan(0)
+    for (const toggle of toggles) expect(toggle.getAttribute('aria-expanded')).toBe('false')
+    expect(body.querySelectorAll('.gg-qdlg__tag')).toHaveLength(0)
+
+    // Expanding one section shows only that section's tags.
+    await clickIn(questionsBody(), '[data-tag-section-toggle="pack"]')
+    expect(body.querySelector('[data-tag-section-toggle="pack"]').getAttribute('aria-expanded')).toBe('true')
+    expect(body.querySelectorAll('.gg-qdlg__tag').length).toBeGreaterThan(0)
+    expect(body.querySelector('[aria-label="Slot 1 tag friends"]')).toBeTruthy()
+    expect(body.querySelector('[aria-label="Slot 1 tag season 1"]')).toBeNull()
+
+    // Tapping the header again hides them.
+    await clickIn(questionsBody(), '[data-tag-section-toggle="pack"]')
+    expect(body.querySelector('[data-tag-section-toggle="pack"]').getAttribute('aria-expanded')).toBe('false')
+    expect(body.querySelectorAll('.gg-qdlg__tag')).toHaveLength(0)
+  })
+
+  it('shows only the 7 filter axes — an axis with no tags gets no section', async () => {
+    await mountQuestionsDialog({ questionsPerCard: 1 })
+    await clickIn(questionsBody(), '[aria-label="Slot 1 tag filter"]')
+    const body = questionsBody()
+
+    // The synthetic bank carries pack/season/difficulty/format tags only.
+    const sections = [...body.querySelectorAll('[data-tag-section]')].map(node => node.getAttribute('data-tag-section'))
+    expect(sections).toEqual(['pack', 'season', 'difficulty', 'format'])
+    expect(body.querySelector('[data-tag-section="genre"]')).toBeNull()
+    expect(body.querySelector('[data-tag-section="theme"]')).toBeNull()
+    expect(body.querySelector('[data-tag-section="topic"]')).toBeNull()
+    expect(body.textContent).toContain('PACK (2)')
+  })
+
+  it('searches inside an expanded section and hides the tags that miss', async () => {
+    await mountQuestionsDialog({ questionsPerCard: 1 })
+    await clickIn(questionsBody(), '[aria-label="Slot 1 tag filter"]')
+    await clickIn(questionsBody(), '[data-tag-section-toggle="pack"]')
+
+    await typeInDialog('[aria-label="Search pack tags for slot 1"]', 'frie')
+    expect(questionsBody().querySelector('[aria-label="Slot 1 tag friends"]')).toBeTruthy()
+    expect(questionsBody().querySelector('[aria-label="Slot 1 tag bbt"]')).toBeNull()
+
+    await typeInDialog('[aria-label="Search pack tags for slot 1"]', 'zzz')
+    expect(questionsBody().querySelectorAll('.gg-qdlg__tag')).toHaveLength(0)
+    expect(questionsBody().textContent).toContain('NO TAGS MATCH')
+
+    // Collapsing the section throws the search away — reopening shows every tag.
+    await clickIn(questionsBody(), '[data-tag-section-toggle="pack"]')
+    await clickIn(questionsBody(), '[data-tag-section-toggle="pack"]')
+    expect(questionsBody().querySelector('[aria-label="Slot 1 tag bbt"]')).toBeTruthy()
+  })
+
+  it('shows the selected tags as chips in their category colour', async () => {
+    const wrapper = await mountQuestionsDialog({ questionsPerCard: 1, slotTags: [['friends', 'season 1']] })
+
+    const chips = [...questionsBody().querySelectorAll<HTMLElement>('[data-selected-tag]')]
+    expect(chips.map(chip => chip.dataset.selectedTag)).toEqual(['friends', 'season 1'])
+    expect(chips.map(chip => chip.dataset.category)).toEqual(['pack', 'season'])
+    expect(chips[0]!.style.getPropertyValue('--chip-colour').toUpperCase()).toBe('#F44336')
+    expect(chips[1]!.style.getPropertyValue('--chip-colour').toUpperCase()).toBe('#2196F3')
+
+    // Clicking a chip is the quick remove — the toggle says so straight away.
+    ;(chips[0] as HTMLElement).click()
+    await nextTick()
+    expect(dialogEl('[aria-label="Slot 1 tag filter"]').textContent?.trim()).toBe('TAGS: SEASON 1')
+
+    await clickDialog('.gg-qdlg__save')
+    const patch = wrapper.emitted('save')?.at(-1)?.[0] as CardReadingSettings
+    expect(patch.slotTags[0]).toEqual(['season 1'])
+  })
+
   it('shows the slot tag filter on the toggle, removes a tag and clears the lot', async () => {
     const wrapper = await mountQuestionsDialog({ questionsPerCard: 1, slotTags: [['friends', 'season 1']] })
 
     expect(dialogEl('[aria-label="Slot 1 tag filter"]').textContent?.trim()).toBe('TAGS: FRIENDS + SEASON 1')
 
     await clickIn(questionsBody(), '[aria-label="Slot 1 tag filter"]')
+    await clickIn(questionsBody(), '[data-tag-section-toggle="pack"]')
     expect(dialogEl('[aria-label="Slot 1 tag friends"]').getAttribute('aria-pressed')).toBe('true')
 
     // Tapping a tag again drops it; the toggle says so straight away.

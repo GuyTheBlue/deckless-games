@@ -6,10 +6,19 @@
  * must never show a stale deck pre-selected. And the EXIT button in the game
  * view cancels the game and goes back to the landing page, deck still saved.
  */
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { nextTick } from 'vue'
 import { mountSuspended } from '@nuxt/test-utils/runtime'
 import CardReadingPage from '../../app/pages/game/card-reading.vue'
+
+/** Mount the page and wait for the question bank (PocketBase) to arrive. */
+async function mountPage() {
+  const wrapper = await mountSuspended(CardReadingPage)
+  await vi.waitFor(() => {
+    expect(wrapper.find('.gg-pick').exists()).toBe(true)
+  }, { timeout: 15000 })
+  return wrapper
+}
 
 /** The newest element in document.body matching `selector` (UModal teleports there). */
 function dialogEl<T extends HTMLElement>(selector: string): T {
@@ -28,7 +37,7 @@ async function typeInDialog(selector: string, value: string) {
 
 describe('card-reading page — active deck', () => {
   it('drops the active deck when the player leaves the page', async () => {
-    const wrapper = await mountSuspended(CardReadingPage)
+    const wrapper = await mountPage()
     await nextTick()
 
     // The page opens on the template picker — no deck is active yet.
@@ -45,7 +54,7 @@ describe('card-reading page — active deck', () => {
     wrapper.unmount()
     await nextTick()
 
-    const returned = await mountSuspended(CardReadingPage)
+    const returned = await mountPage()
     await nextTick()
 
     // Coming back starts at the templates again — no stale deck pre-selected.
@@ -57,7 +66,7 @@ describe('card-reading page — active deck', () => {
 
 describe('card-reading page — EXIT in the game view', () => {
   it('cancels the game, goes back to the flow and leaves the deck saved', async () => {
-    const wrapper = await mountSuspended(CardReadingPage)
+    const wrapper = await mountPage()
     await nextTick()
 
     // Save a deck of our own, open it, and deal the cards.

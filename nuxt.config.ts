@@ -97,11 +97,11 @@ export default defineNuxtConfig({
   app: {
     head: {
       htmlAttrs: { lang: 'en' },
-      title: "Guy's Games",
+      title: 'Deckless Card Bored Games',
       meta: [
         { name: 'theme-color', content: skinTheme.theme_color },
         { name: 'viewport', content: 'width=device-width, initial-scale=1, viewport-fit=cover' },
-        { name: 'description', content: skinTheme.description ?? 'Retro 8-bit games by Gsquared Productions.' },
+        { name: 'description', content: skinTheme.description ?? "Can't see? No deck? No problem! Retro 8-bit games by Gsquared." },
         { name: 'apple-mobile-web-app-capable', content: 'yes' }
       ],
       link: [
@@ -112,6 +112,12 @@ export default defineNuxtConfig({
   },
 
   runtimeConfig: {
+    // Server-only PocketBase admin (superuser) credentials — used by
+    // useServerPocketBaseAdmin() for privileged writes (creating users at
+    // registration). Overridable at runtime with NUXT_POCKETBASE_ADMIN_EMAIL /
+    // NUXT_POCKETBASE_ADMIN_PASSWORD. Never exposed to the client.
+    pocketbaseAdminEmail: process.env.NUXT_POCKETBASE_ADMIN_EMAIL || '',
+    pocketbaseAdminPassword: process.env.NUXT_POCKETBASE_ADMIN_PASSWORD || '',
     public: {
       // PocketBase base URL — overridable at runtime with NUXT_PUBLIC_POCKETBASE_URL.
       pocketBaseUrl: process.env.NUXT_PUBLIC_POCKETBASE_URL || 'http://127.0.0.1:8090',
@@ -135,7 +141,7 @@ export default defineNuxtConfig({
     manifest: {
       name: skinTheme.name,
       short_name: skinTheme.short_name,
-      description: skinTheme.description ?? 'Retro 8-bit games by Gsquared Productions.',
+      description: skinTheme.description ?? "Can't see? No deck? No problem! Retro 8-bit games by Gsquared.",
       lang: 'en',
       start_url: skinTheme.start_url,
       display: skinTheme.display,

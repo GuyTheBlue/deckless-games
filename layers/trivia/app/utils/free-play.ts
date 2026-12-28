@@ -2,7 +2,7 @@
  * Free Play engine — pure, dependency-free rules for the user-driven card
  * reading game type.
  *
- * Free Play is the second game type of Card Reading Trivia (the first is "One
+ * Free Play is the second game type of Clever Decks (the first is "One
  * for One"): the deck is dealt exactly the same way (X questions per card, N
  * cards, slot colours / tag filters / titles), but NOTHING is forced:
  *

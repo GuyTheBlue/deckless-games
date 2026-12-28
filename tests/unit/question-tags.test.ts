@@ -1,15 +1,20 @@
 import { describe, expect, it } from 'vitest'
 import {
+  FILTER_TAG_CATEGORIES,
+  HIDDEN_TAG_CATEGORIES,
   filterQuestionsByTags,
+  filterTagGroups,
   normaliseTag,
   normaliseTags,
+  questionEpisodeLabel,
   questionMatchesTags,
   questionSeries,
   questionTags,
   questionsMatchingAnySlot,
   slotPool,
   tagCatalog,
-  tagCategory
+  tagCategory,
+  tagSlug
 } from '../../layers/trivia/app/utils/question-tags'
 import type { Question, QuestionDifficulty, QuestionType } from '../../app/types/game'
 
@@ -56,19 +61,38 @@ describe('normaliseTag / normaliseTags', () => {
 
 describe('tagCategory', () => {
   it('classifies every tag type the model names', () => {
-    expect(tagCategory('friends')).toBe('series')
-    expect(tagCategory('bbt')).toBe('series')
-    expect(tagCategory('lotr')).toBe('series')
+    expect(tagCategory('friends')).toBe('pack')
+    expect(tagCategory('bbt')).toBe('pack')
+    expect(tagCategory('lotr')).toBe('pack')
     expect(tagCategory('season 1')).toBe('season')
     expect(tagCategory('Season 12')).toBe('season')
+    expect(tagCategory('friends-s1')).toBe('season')
+    expect(tagCategory('friends-s12')).toBe('season')
     expect(tagCategory('episode 5')).toBe('episode')
     expect(tagCategory('episode: the one with the ring')).toBe('episode')
+    expect(tagCategory('friends-s1e1')).toBe('episode')
+    expect(tagCategory('friends-s12e24')).toBe('episode')
     expect(tagCategory('easy')).toBe('difficulty')
     expect(tagCategory('hard')).toBe('difficulty')
     expect(tagCategory('open')).toBe('format')
     expect(tagCategory('multiple-choice')).toBe('format')
     expect(tagCategory('relationships')).toBe('topic')
     expect(tagCategory('apartments')).toBe('topic')
+  })
+
+  it('classifies episode-name slugs as name when the bank knows them', () => {
+    const slugs = new Set(['the-pilot', 'the-one-with-the-thumb'])
+    expect(tagCategory('the-pilot', slugs)).toBe('name')
+    expect(tagCategory('The One with the Thumb', slugs)).toBe('name')
+    // an unknown slug stays a topic
+    expect(tagCategory('weddings', slugs)).toBe('topic')
+    expect(tagCategory('the-pilot')).toBe('topic')
+  })
+
+  it('offers the 7 filter axes and hides episode + name from the filter UI', () => {
+    expect(FILTER_TAG_CATEGORIES).toEqual(['pack', 'season', 'topic', 'genre', 'theme', 'difficulty', 'format'])
+    expect(HIDDEN_TAG_CATEGORIES).toEqual(['episode', 'name'])
+    for (const hidden of HIDDEN_TAG_CATEGORIES) expect(FILTER_TAG_CATEGORIES).not.toContain(hidden)
   })
 })
 
@@ -161,11 +185,108 @@ describe('tagCatalog', () => {
     expect(catalog.all).toContain('hard')
     expect(catalog.all).toContain('multiple-choice')
 
-    expect(catalog.byCategory.series).toEqual(['bbt', 'friends'])
+    expect(catalog.byCategory.pack).toEqual(['bbt', 'friends'])
     expect(catalog.byCategory.season).toEqual(['season 1', 'season 2'])
     expect(catalog.byCategory.episode).toEqual(['episode 5'])
     expect(catalog.byCategory.difficulty).toEqual(['easy', 'hard', 'medium'])
     expect(catalog.byCategory.format).toEqual(['multiple-choice', 'open'])
     expect(catalog.byCategory.topic).toEqual([])
+  })
+
+  it('groups pack-scoped episode + episode-name tags as identification, not filters', () => {
+    const bank: Question[] = [
+      {
+        ...q('f1', ['friends', 'friends-s1', 'friends-s1e1', 'the-pilot', 'weddings'], 'easy', 'open'),
+        season_number: 1,
+        episode_number: 1,
+        episode_name: 'The Pilot'
+      },
+      {
+        ...q('f2', ['friends', 'friends-s1', 'friends-s1e2', 'the-one-with-the-thumb', 'food'], 'easy', 'open'),
+        season_number: 1,
+        episode_number: 2,
+        episode_name: 'The One with the Thumb'
+      }
+    ]
+    const catalog = tagCatalog(bank)
+
+    expect(catalog.byCategory.season).toEqual(['friends-s1'])
+    expect(catalog.byCategory.episode).toEqual(['friends-s1e1', 'friends-s1e2'])
+    expect(catalog.byCategory.name).toEqual(['the-one-with-the-thumb', 'the-pilot'])
+    expect(catalog.byCategory.pack).toEqual(['friends'])
+    expect(catalog.byCategory.topic).toEqual(['food', 'weddings'])
+
+    // The identification tags stay in `all` but never reach the filter UI.
+    expect(catalog.all).toContain('friends-s1e1')
+    expect(catalog.all).toContain('the-pilot')
+    expect(catalog.filterable).toEqual([
+      'easy',
+      'food',
+      'friends',
+      'friends-s1',
+      'open',
+      'weddings'
+    ])
+    expect(catalog.filterable).not.toContain('friends-s1e1')
+    expect(catalog.filterable).not.toContain('the-pilot')
+  })
+
+  it('leaves genre and theme buckets empty (metadata not carried on the bank yet)', () => {
+    const catalog = tagCatalog(BANK)
+    expect(catalog.byCategory.genre).toEqual([])
+    expect(catalog.byCategory.theme).toEqual([])
+  })
+})
+
+describe('filterTagGroups', () => {
+  it('returns the 7 filter axes in order and drops the empty ones', () => {
+    const catalog = tagCatalog(BANK)
+
+    // BANK carries pack, season, episode, difficulty and format tags only —
+    // episode is identification-only, and topic/genre/theme are empty.
+    expect(filterTagGroups(catalog.byCategory)).toEqual([
+      { category: 'pack', label: 'PACK', tags: ['bbt', 'friends'] },
+      { category: 'season', label: 'SEASON', tags: ['season 1', 'season 2'] },
+      { category: 'difficulty', label: 'DIFFICULTY', tags: ['easy', 'hard', 'medium'] },
+      { category: 'format', label: 'FORMAT', tags: ['multiple-choice', 'open'] }
+    ])
+  })
+
+  it('never offers episode or name tags, and omits axes with no tags at all', () => {
+    const bank: Question[] = [{
+      ...q('f1', ['friends', 'friends-s1', 'friends-s1e1', 'the-pilot', 'weddings'], 'easy', 'open'),
+      season_number: 1,
+      episode_number: 1,
+      episode_name: 'The Pilot'
+    }]
+    const groups = filterTagGroups(tagCatalog(bank).byCategory)
+
+    expect(groups.map(group => group.category)).toEqual(['pack', 'season', 'topic', 'difficulty', 'format'])
+    expect(groups.find(group => group.category === 'topic')?.tags).toEqual(['weddings'])
+    const flat = groups.flatMap(group => group.tags)
+    expect(flat).not.toContain('friends-s1e1')
+    expect(flat).not.toContain('the-pilot')
+    expect(groups.some(group => group.category === 'episode')).toBe(false)
+    expect(groups.some(group => group.category === 'name')).toBe(false)
+  })
+
+  it('leaves out every section when there are no tags', () => {
+    expect(filterTagGroups({})).toEqual([])
+  })
+})
+
+describe('questionEpisodeLabel / tagSlug', () => {
+  it('builds the display line from the display fields', () => {
+    expect(questionEpisodeLabel({ season_number: 1, episode_number: 5, episode_name: 'The One with the Thumb' }))
+      .toBe('S1 E5 · The One with the Thumb')
+    expect(questionEpisodeLabel({ season_number: 3, episode_number: null, episode_name: null })).toBe('S3')
+    expect(questionEpisodeLabel({ season_number: null, episode_number: 7, episode_name: '  ' })).toBe('E7')
+    expect(questionEpisodeLabel({})).toBe('')
+  })
+
+  it('slugifies episode titles the same way the parser does', () => {
+    expect(tagSlug('The One with the Thumb')).toBe('the-one-with-the-thumb')
+    expect(tagSlug("Ross's New Girlfriend")).toBe('rosss-new-girlfriend')
+    expect(tagSlug('  ')).toBe('')
   })
 })
