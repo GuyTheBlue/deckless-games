@@ -1001,15 +1001,17 @@ export function filterDecks(
 
 /**
  * Does a name collide with an existing custom deck? Used to warn before a
- * "save as new" would replace one (custom ids are derived from the name).
+ * "save as new" would replace one. Matched on the deck NAME (trimmed,
+ * case-insensitive) — custom deck ids are PocketBase record ids now, not
+ * name-derived slugs.
  */
 export function customDeckNameTaken(
   decks: readonly CardReadingDeck[],
   name: unknown
 ): boolean {
-  const id = deckIdForName(name)
-  if (!normaliseDeckName(name)) return false
-  return decks.some(deck => !deck.isDefault && deck.id === id)
+  const want = normaliseDeckName(name).toLowerCase()
+  if (!want) return false
+  return decks.some(deck => !deck.isDefault && normaliseDeckName(deck.name).toLowerCase() === want)
 }
 
 /** Same but for a hard default's name — a custom deck may not shadow one. */

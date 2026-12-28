@@ -366,6 +366,31 @@ id), 4 decks + 23 slots:
 Slot colours come from the app's 8-colour palette, wrapping for slot 9+; slot titles are
 empty on the shipped decks.
 
+### Deck storage wiring (`t_3cc51be8@guy-games`)
+
+- **Reading + writing** goes through the Nuxt routes, always with the caller's session
+  cookie (`useServerPocketBase`), so the same code path works in SSR and the browser:
+  - `GET /api/decks` — system decks for everyone, plus the caller's own decks when signed
+    in. Returns the app's `CardReadingDeck[]` shape (settings flattened, slot tag relations
+    resolved to tag names).
+  - `POST /api/decks` — create a custom deck (`owner = @request.auth.id`) + its slot rows.
+  - `PUT /api/decks/:id` — overwrite one of the caller's own decks; slots are reconciled by
+    position (update in place, create new positions, delete the ones dropped).
+  - `DELETE /api/decks/:id` — delete one of the caller's own decks (slots cascade).
+- **Mapping** lives in `layers/trivia/app/utils/deck-records.ts` (`deckFromRecords`,
+  `decksFromRecords`, `deckWritePayload`) and is unit tested directly.
+- **Deck ids in the app**: a system deck keeps its `slug` (`friends-6`, `mixed-6`, …) so the
+  DB decks answer to the same ids the code defaults used; a custom deck uses its
+  PocketBase record id. Custom decks leave `slug` EMPTY — the unique `slug` index is
+  global across users, so two players naming a deck the same thing must not collide on it.
+- **Client side** `useDecks()` (`app/composables/useDecks.ts`) loads the list, keeps the
+  custom list in localStorage (`guy-games:card-reading:decks`) as the offline cache, saves
+  optimistically then POST/PUTs in the background (queued per deck), and degrades to the
+  shipped code defaults (`defaultCardReadingDecks()`) + local cache when PocketBase is
+  unreachable. A deck saved while signed out (or offline) carries a pending id
+  (`custom-…`); on the next signed-in load it is pushed to the account and its id becomes
+  the PocketBase record id — that is the localStorage → PocketBase migration.
+
 ---
 
 ## 9. Game sessions and results

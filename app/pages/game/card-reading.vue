@@ -41,6 +41,7 @@ const {
   settings,
   decks,
   activeDeckId,
+  decksWarning,
   loadSettings,
   updateSettings,
   resetSettings,
@@ -238,6 +239,10 @@ useSeoMeta({
 
     <p v-if="bankWarning" class="gg-cr__sub font-pixel" :title="bankWarning">
       OFFLINE QUESTION BANK — POCKETBASE UNAVAILABLE
+    </p>
+
+    <p v-if="decksWarning" class="gg-cr__sub font-pixel" data-decks-warning :title="decksWarning">
+      {{ decksWarning }}
     </p>
 
     <UiPixelPanel v-if="bankLoading" accent="cyan" class="gg-cr__over">
