@@ -15,11 +15,13 @@ import {
   readPbAuthCookieFromDocument,
   syncPocketBaseAuthStore,
   toAuthUser,
-  userFromAuthCookie
+  userFromAuthCookie,
+  userRole
 } from '../../app/utils/pb-auth'
 import {
   AUTH_GUEST_PATHS,
   AUTH_PROTECTED_PATHS,
+  isAdminPath,
   isGuestOnlyPath,
   isProtectedPath,
   safeAuthRedirect
@@ -101,10 +103,28 @@ describe('pbFileUrl / toAuthUser / userFromAuthCookie', () => {
       name: 'Player One',
       avatar: 'avatar_abc.png',
       avatarUrl: 'http://pb.local/api/files/pbc_users/user1/avatar_abc.png',
+      role: 'player',
       verified: true
     })
     expect(toAuthUser(null, 'http://pb.local')).toBeNull()
     expect(toAuthUser({ name: 'no id' } as never, 'http://pb.local')).toBeNull()
+  })
+
+  it('carries an admin role through toAuthUser', () => {
+    const admin = toAuthUser({ ...record, role: 'admin' }, 'http://pb.local')
+    expect(admin?.role).toBe('admin')
+    const unknownRole = toAuthUser({ ...record, role: 'superuser' }, 'http://pb.local')
+    expect(unknownRole?.role).toBe('player')
+  })
+
+  it('normalises any stored role value to player|admin', () => {
+    expect(userRole('admin')).toBe('admin')
+    expect(userRole(' ADMIN ')).toBe('admin')
+    expect(userRole('player')).toBe('player')
+    expect(userRole('')).toBe('player')
+    expect(userRole(undefined)).toBe('player')
+    expect(userRole(null)).toBe('player')
+    expect(userRole('superuser')).toBe('player')
   })
 
   it('derives the signed-in user from a valid cookie only', () => {
@@ -162,7 +182,7 @@ describe('readPbAuthCookieFromDocument', () => {
 
 describe('auth-guards', () => {
   it('lists the protected prefixes and matches exact + child paths only', () => {
-    expect(AUTH_PROTECTED_PATHS).toEqual(['/game', '/account'])
+    expect(AUTH_PROTECTED_PATHS).toEqual(['/game', '/account', '/admin'])
     expect(AUTH_GUEST_PATHS).toEqual(['/login', '/register'])
 
     expect(isProtectedPath('/game')).toBe(true)
@@ -170,10 +190,22 @@ describe('auth-guards', () => {
     expect(isProtectedPath('/game/card-reading/')).toBe(true)
     expect(isProtectedPath('/account')).toBe(true)
     expect(isProtectedPath('/account/settings')).toBe(true)
+    expect(isProtectedPath('/admin')).toBe(true)
+    expect(isProtectedPath('/admin/users')).toBe(true)
     expect(isProtectedPath('/gamer')).toBe(false)
     expect(isProtectedPath('/accounting')).toBe(false)
     expect(isProtectedPath('/')).toBe(false)
     expect(isProtectedPath('/login')).toBe(false)
+  })
+
+  it('marks /admin and its children as admin-only paths', () => {
+    expect(isAdminPath('/admin')).toBe(true)
+    expect(isAdminPath('/admin/')).toBe(true)
+    expect(isAdminPath('/admin/users')).toBe(true)
+    expect(isAdminPath('/administrator')).toBe(false)
+    expect(isAdminPath('/game/admin')).toBe(false)
+    expect(isAdminPath('/account')).toBe(false)
+    expect(isAdminPath('/')).toBe(false)
   })
 
   it('marks login + register as guest-only', () => {

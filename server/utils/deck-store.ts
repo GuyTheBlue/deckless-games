@@ -99,7 +99,7 @@ export function deckDraftFromBody(body: unknown): DeckWriteDraft {
  * position the deck no longer has is deleted. Deleting first is what keeps the
  * unique (deck, position) index happy.
  */
-async function syncDeckSlots(pb: PocketBase, deckId: string, slots: readonly DeckSlotPayload[]): Promise<void> {
+export async function syncDeckSlots(pb: PocketBase, deckId: string, slots: readonly DeckSlotPayload[]): Promise<void> {
   const existing = await pb.collection('deck_slots').getFullList<PbDeckSlotRecord>({
     filter: `deck = "${deckId}"`,
     sort: 'position'

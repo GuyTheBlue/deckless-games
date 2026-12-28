@@ -13,7 +13,7 @@ useSeoMeta({
 const MAX_AVATAR_BYTES = 5 * 1024 * 1024
 const AVATAR_MIME_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/gif']
 
-const { currentUser, uploadAvatar, logout } = useAuth()
+const { currentUser, isAdmin, uploadAvatar, logout } = useAuth()
 
 const fileInput = ref<HTMLInputElement | null>(null)
 const selectedFile = ref<File | null>(null)
@@ -163,6 +163,14 @@ onBeforeUnmount(clearPreview)
             label="BACK TO GAMES"
             to="/"
             data-account-home
+          />
+          <UButton
+            v-if="isAdmin"
+            class="font-pixel"
+            :ui="{ base: BTN_PRIMARY }"
+            label="ADMIN"
+            to="/admin"
+            data-account-admin
           />
           <UButton
             class="font-pixel"

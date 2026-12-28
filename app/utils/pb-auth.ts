@@ -23,6 +23,20 @@ export interface PbAuthCookie {
   record: PbUserRecord | null
 }
 
+/**
+ * App-level role on the `users` collection (migration
+ * 1798580000_users_role_field.js). `admin` unlocks the /admin area; anything
+ * else — including a legacy row with no role at all — is a plain `player`.
+ */
+export type UserRole = 'player' | 'admin'
+
+export const USER_ROLES: readonly UserRole[] = ['player', 'admin']
+
+/** Normalise any stored/unknown role value to a UserRole (default `player`). */
+export function userRole(value: unknown): UserRole {
+  return String(value ?? '').trim().toLowerCase() === 'admin' ? 'admin' : 'player'
+}
+
 /** The subset of a PocketBase `users` record the UI needs. */
 export interface PbUserRecord {
   [key: string]: unknown
@@ -30,6 +44,7 @@ export interface PbUserRecord {
   email?: string
   name?: string
   avatar?: string
+  role?: string
   collectionId?: string
   collectionName?: string
   verified?: boolean
@@ -42,6 +57,7 @@ export interface AuthUser {
   name: string
   avatar: string
   avatarUrl: string
+  role: UserRole
   verified: boolean
 }
 
@@ -110,6 +126,7 @@ export function toAuthUser(record: PbUserRecord | null | undefined, baseUrl: str
     name: typeof record.name === 'string' ? record.name : '',
     avatar,
     avatarUrl: avatar ? pbFileUrl(baseUrl, record, avatar) : '',
+    role: userRole(record.role),
     verified: record.verified === true
   }
 }

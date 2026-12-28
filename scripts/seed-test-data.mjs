@@ -8,9 +8,11 @@
  * What it seeds (all idempotent — re-running converges on the same state):
  *
  *   users        batman-test@guygames.local  / TestPlayer123!   (regular player)
- *                batman-admin@guygames.local / TestAdmin123!    (admin role when the
- *                users.role field exists — see admin-role card t_06b92687; until
- *                that migration lands the user is created without a role)
+ *                batman-admin@guygames.local / TestAdmin123!    (role = admin)
+ *                Batman's own account        (BATMAN_PB_ADMIN_EMAIL, default
+ *                guy.meaker@gmail.com; password read from .env
+ *                BATMAN_PB_ADMIN_PASSWORD when present) — role = admin. This
+ *                is the account that can open /admin (kanban t_06b92687).
  *   decks        "Test Deck" — custom deck owned by the test player, 4 slots with
  *                mixed tag filters (Season 1 / Multiple Choice / Open / any friends)
  *                (the 4 system decks are already seeded by the migrations — this
@@ -34,12 +36,38 @@
  * Env:    NUXT_PUBLIC_POCKETBASE_URL, NUXT_POCKETBASE_ADMIN_EMAIL,
  *         NUXT_POCKETBASE_ADMIN_PASSWORD
  *         (defaults: local dev instance + admin@example.com / admin123)
+ *         BATMAN_PB_ADMIN_EMAIL / BATMAN_PB_ADMIN_PASSWORD — Batman's account
+ *         (read from the repo .env too; the password is never printed).
  */
+import { existsSync, readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
 import PocketBase from 'pocketbase'
+
+/** Pull KEY=VALUE pairs from the repo .env for keys not already in the env. */
+function loadDotEnv() {
+  const file = resolve(process.cwd(), '.env')
+  if (!existsSync(file)) return
+  for (const line of readFileSync(file, 'utf-8').split('\n')) {
+    const match = line.match(/^\s*([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.*)\s*$/)
+    if (!match) continue
+    const [, key, rawValue] = match
+    if (process.env[key] !== undefined) continue
+    process.env[key] = rawValue.replace(/^["']|["']$/g, '')
+  }
+}
+
+loadDotEnv()
 
 const PB_URL = (process.env.NUXT_PUBLIC_POCKETBASE_URL || 'http://127.0.0.1:8090').replace(/\/+$/, '')
 const ADMIN_EMAIL = process.env.NUXT_POCKETBASE_ADMIN_EMAIL || 'admin@example.com'
 const ADMIN_PASSWORD = process.env.NUXT_POCKETBASE_ADMIN_PASSWORD || 'admin123'
+
+/** Batman's own app account — gets role = admin so he can open /admin. */
+const BATMAN_ACCOUNT = {
+  email: (process.env.BATMAN_PB_ADMIN_EMAIL || 'guy.meaker@gmail.com').trim(),
+  password: process.env.BATMAN_PB_ADMIN_PASSWORD || '',
+  name: 'Batman'
+}
 
 /* -------------------------------------------------------------------------- */
 /* Fixture definitions                                                        */
@@ -194,6 +222,46 @@ async function ensureUser(pb, spec, roleField) {
     : 'role field not in schema yet (admin-role card t_06b92687)'
 
   return { id: record.id, action, roleNote }
+}
+
+/**
+ * Batman's own app account with role = admin (kanban t_06b92687). Idempotent by
+ * email: an existing row is promoted to admin; a missing row is created with
+ * BATMAN_PB_ADMIN_PASSWORD (from env / .env). The password is never printed.
+ */
+async function ensureBatmanAdmin(pb, roleField) {
+  const existing = await findOne(pb, 'users', `email = "${quote(BATMAN_ACCOUNT.email)}"`)
+  const adminRole = roleField.present && (roleField.values.length === 0 || roleField.values.includes('admin'))
+
+  if (existing) {
+    const write = {
+      name: existing.name || BATMAN_ACCOUNT.name,
+      emailVisibility: false
+    }
+    if (adminRole) write.role = 'admin'
+    const updated = await pb.collection('users').update(existing.id, write, { requestKey: null })
+    return {
+      id: updated.id,
+      action: adminRole ? `role=${updated.role ?? 'admin'}` : 'role field missing (admin-role card t_06b92687)'
+    }
+  }
+
+  if (!BATMAN_ACCOUNT.password) {
+    return { id: '', action: 'skipped — no BATMAN_PB_ADMIN_PASSWORD in env/.env' }
+  }
+
+  const created = await pb.collection('users').create({
+    email: BATMAN_ACCOUNT.email,
+    password: BATMAN_ACCOUNT.password,
+    passwordConfirm: BATMAN_ACCOUNT.password,
+    name: BATMAN_ACCOUNT.name,
+    emailVisibility: false,
+    ...(adminRole ? { role: 'admin' } : {})
+  }, { requestKey: null })
+  return {
+    id: created.id,
+    action: adminRole ? 'created role=admin (password from BATMAN_PB_ADMIN_PASSWORD)' : 'created (role field missing)'
+  }
 }
 
 /* -------------------------------------------------------------------------- */
@@ -504,6 +572,9 @@ async function main() {
 
   const admin = await ensureUser(pb, TEST_ADMIN, roleField)
   console.log(`  Test admin:  ${TEST_ADMIN.email} / ${TEST_ADMIN.password} — ${admin.action} [${admin.roleNote}]`)
+
+  const batman = await ensureBatmanAdmin(pb, roleField)
+  console.log(`  Batman account: ${BATMAN_ACCOUNT.email} — ${batman.action}`)
 
   // 2. Questions (the XLSX import must already be there) --------------------
   const questions = await verifyQuestions(pb)

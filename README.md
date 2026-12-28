@@ -36,8 +36,9 @@ Seeds a known player, deck and games against the running PocketBase
 
 | what | value |
 |---|---|
-| test player | `batman-test@guygames.local` / `TestPlayer123!` (regular user) |
-| test admin | `batman-admin@guygames.local` / `TestAdmin123!` — gets `role = admin` once the admin-role card adds `users.role`; until then it's a plain user and the script says so |
+| test player | `batman-test@guygames.local` / `TestPlayer123!` (regular user, `role = player`) |
+| test admin | `batman-admin@guygames.local` / `TestAdmin123!` (`role = admin` — can open `/admin`) |
+| Batman's admin account | `guy.meaker@gmail.com` (from `BATMAN_PB_ADMIN_EMAIL` in `.env`, password from `BATMAN_PB_ADMIN_PASSWORD`) — `role = admin`; created on first seed, promoted on re-seed |
 | test deck | **Test Deck** — custom deck owned by the test player, 4 slots with mixed tag filters (Season 1 / Multiple Choice / Open / any Friends) |
 | game sessions | 1 in-progress card-reading (one-for-one, turn 2 of 3), 1 in-progress free-play (turn 2 of 3), 1 finished card-reading (all marks set) |
 | game results | the finished session's `game_results` row — 2 correct, 1 wrong, 3 unanswered, per-seat tallies |
@@ -46,6 +47,15 @@ The script checks the 1,180 XLSX Friends questions and the 4 system decks are
 present (run the migrations + import first) and builds the session snapshots
 from real question `external_id`s, so the seeded in-progress games actually
 resume in the app as `batman-test@guygames.local`.
+
+## Admin area (`/admin`)
+
+Signed-in users with `role = admin` get `/admin` (users, decks, questions,
+games) — see `docs/admin-role.md`. Sign in as `batman-admin@guygames.local`
+above, or as Batman's own account (`guy.meaker@gmail.com`), and open
+http://localhost:3000/admin. Anonymous visitors are sent to `/login`;
+signed-in players are bounced to `/` — the server re-checks the role in
+PocketBase on every `/api/admin/*` call.
 
 Idempotency keys: users by email, deck by slug `test-deck`, slots by
 `(deck, position)`, sessions by owner + `deck_name` + deterministic `started_at`,
@@ -61,6 +71,8 @@ app/
   pages/index.vue             landing (retro title + game menu + CONTINUE GAME / GAME HISTORY)
   pages/game/[id].vue         play page (reads the games registry)
   pages/game/card-reading.vue read-aloud mode: setup → play → results
+  pages/admin.vue             behind-the-scenes admin (users, decks, questions, games)
+  components/admin/           UsersPanel, DecksPanel, QuestionsPanel, GamesPanel
   components/landing/         HeroTitle, GameMenu, ResumeGames, GameHistory
   components/game/            GameCard, QuestionPrompt, AnswerList, ScoreBoard
   components/card-reading/    Setup, Card, Navigator, Scoreboard, SettingsPanel (read-aloud mode)
@@ -85,6 +97,8 @@ layers/trivia/                trivia layer: rules engine (auto-imported utils)
   app/utils/card-reading-settings.ts  game-type settings, slot colour + tag filters, decks (localStorage)
   app/utils/session-records.ts     game-session records ↔ live sessions (write payloads, resume, results)
 server/api/                   auth, decks, sessions, results + pocketbase health routes (session PocketBase client)
+server/api/admin/             admin routes: users, decks, questions, sessions, results (requireAdmin gate)
+docs/admin-role.md            admin role, escalation guard, /admin page, admin API, seed details
 themes/default/theme.json     skin: PWA colours + icon base
 public/icons/                 generated retro PWA icons (scripts/generate-icons.mjs)
 tests/unit, tests/integration, tests/e2e   vitest suites

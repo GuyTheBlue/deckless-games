@@ -8,10 +8,13 @@
  */
 
 /** Route prefixes that require a signed-in user. */
-export const AUTH_PROTECTED_PATHS = ['/game', '/account'] as const
+export const AUTH_PROTECTED_PATHS = ['/game', '/account', '/admin'] as const
 
 /** Route prefixes that only make sense for a signed-out visitor. */
 export const AUTH_GUEST_PATHS = ['/login', '/register'] as const
+
+/** Route prefixes that require an admin (`users.role = admin`) on top of a session. */
+export const ADMIN_PATHS = ['/admin'] as const
 
 function matchesPath(path: string, prefix: string): boolean {
   const clean = path.length > 1 ? path.replace(/\/+$/, '') : path
@@ -26,6 +29,11 @@ export function isProtectedPath(path: string): boolean {
 /** True when `path` is a guest-only page (login/register). */
 export function isGuestOnlyPath(path: string): boolean {
   return AUTH_GUEST_PATHS.some(prefix => matchesPath(path, prefix))
+}
+
+/** True when `path` is behind-the-scenes (admin-only) — e.g. /admin. */
+export function isAdminPath(path: string): boolean {
+  return ADMIN_PATHS.some(prefix => matchesPath(path, prefix))
 }
 
 /**

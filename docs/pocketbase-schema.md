@@ -103,8 +103,15 @@ Migration chain (`pocketbase migrate up` applies all 8 in this order):
 | `1798540010_decks_deck_slots_seed.js` | 4 system decks + 23 slots |
 | `1798545000_bind_game_deck_relations.js` | backstop: attaches `deck` to sessions/results if the decks migration sorted after them (no-op otherwise) |
 | `1798560000_game_sessions_state_field.js` | adds `game_sessions.state` (json 256 KB) — the resume snapshot (§9) |
+| `1798580000_users_role_field.js` | adds `users.role` select (`player` \| `admin`) + backfills existing users with `player` |
 
-Plus `pocketbase/pb_hooks/questions.pb.js` — the multiple-choice options guard.
+Plus hooks in `pocketbase/pb_hooks/`:
+
+- `questions.pb.js` — the multiple-choice options guard (§6)
+- `users.pb.js` — the `users.role` privilege-escalation guard: a non-superuser
+  create request has `role` forced to `player`, and a non-superuser update
+  request that tries to change `role` is rejected with 403 (§10; admin docs:
+  `docs/admin-role.md`)
 
 ---
 
@@ -112,6 +119,20 @@ Plus `pocketbase/pb_hooks/questions.pb.js` — the multiple-choice options guard
 
 Rendered from the running instance. `autodate` fields `created`/`updated` exist on every
 collection and are omitted.
+
+### `users` (PocketBase auth collection)
+
+| field | type | required | notes |
+|---|---|---|---|
+| `name` | text | no | Display name |
+| `avatar` | file (single, 5 MB, jpeg/png/webp/gif) | no | Profile image (`1798550000_users_avatar_field.js`) |
+| `role` | select[player \| admin] | no | App role — empty/anything else counts as `player` (`1798580000_users_role_field.js`). `admin` unlocks `/admin` + `/api/admin/*` |
+
+Rules: list/view/update/delete `id = @request.auth.id` · create `""` (registration open).
+The API rules alone would let a player promote themselves, so `users.pb.js` pins
+`role` to `player` on any non-superuser create and rejects a non-superuser
+`role` change with 403 — only the superuser client (admin routes, seeds,
+migrations, PB dashboard) can set it.
 
 ### `packs`
 
@@ -522,7 +543,7 @@ type, turn x of y, seats, RESUME link) and `app/components/landing/GameHistory.v
 
 | collection | list / view | create / update / delete |
 |---|---|---|
-| `users` | `id = @request.auth.id` (PB default) | own record (PB default); registration open |
+| `users` | `id = @request.auth.id` (PB default) | own record (PB default); registration open. `role` is pinned to `player` for non-superuser creates/updates by `pb_hooks/users.pb.js` |
 | `packs`, `tags`, `questions` | public | superuser only (`null`) — content is written by the migrations and the importer |
 | `decks` | `is_system = true \|\| (@request.auth.id != "" && owner = @request.auth.id)` | `@request.auth.id != "" && owner = @request.auth.id` |
 | `deck_slots` | `deck.is_system = true \|\| (@request.auth.id != "" && deck.owner = @request.auth.id)` | `@request.auth.id != "" && deck.owner = @request.auth.id` |

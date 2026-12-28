@@ -18,6 +18,8 @@ import { vi } from 'vitest'
 import * as pocketbaseServer from '~~/server/utils/pocketbase'
 import * as deckStore from '~~/server/utils/deck-store'
 import * as gameSessionStore from '~~/server/utils/game-session-store'
+import * as adminGate from '~~/server/utils/admin'
+import * as adminStore from '~~/server/utils/admin-store'
 import { ADMIN_EMAIL, ADMIN_PASSWORD, PB_URL } from './helpers'
 
 /**
@@ -187,7 +189,7 @@ export function installNitroShims(): void {
   })
 
   // Every server/utils export is a Nitro auto-import in the real app.
-  for (const mod of [pocketbaseServer, deckStore, gameSessionStore]) {
+  for (const mod of [pocketbaseServer, deckStore, gameSessionStore, adminGate, adminStore]) {
     for (const [name, value] of Object.entries(mod as Record<string, unknown>)) {
       if (typeof value === 'function') g[name] = value
     }

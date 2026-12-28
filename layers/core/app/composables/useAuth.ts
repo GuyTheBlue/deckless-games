@@ -51,6 +51,8 @@ export interface AuthState {
   /** Read-only alias of `user` — the signed-in user or null. */
   currentUser: ComputedRef<AuthUser | null>
   isSignedIn: ComputedRef<boolean>
+  /** True when the signed-in user carries `role = admin` (behind-the-scenes access). */
+  isAdmin: ComputedRef<boolean>
   login: (email: string, password: string) => Promise<AuthUser>
   register: (input: RegisterInput) => Promise<AuthUser>
   logout: () => Promise<void>
@@ -203,11 +205,13 @@ export function useAuth(): AuthState {
 
   const currentUser = computed(() => user.value)
   const isSignedIn = computed(() => user.value !== null)
+  const isAdmin = computed(() => user.value?.role === 'admin')
 
   return {
     get user() { return user.value },
     currentUser,
     isSignedIn,
+    isAdmin,
     login,
     register,
     logout,

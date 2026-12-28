@@ -61,7 +61,8 @@ export default defineEventHandler(async (event) => {
       emailVisibility: false,
       password,
       passwordConfirm: password,
-      name
+      name,
+      role: 'player'
     })
   }
   catch (err) {

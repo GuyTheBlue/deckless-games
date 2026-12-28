@@ -55,10 +55,17 @@ pocketbase/
                                                       status PENDING/SENT/FAILED, attempts,
                                                       lastAttemptAt, lastError); rules locked
                                                       (superuser only) — see docs/email-queue.md
+  pb_migrations/1798580000_users_role_field.js        users.role select (player | admin) +
+                                                      backfill existing users to player —
+                                                      admin area, see docs/admin-role.md
   pb_hooks/questions.pb.js                             onRecordValidate guard on `questions`: type =
                                                       multiple-choice needs an options array with 4+
                                                       entries (returns e.next() so the built-in
                                                       field validation still runs)
+  pb_hooks/users.pb.js                                 users.role escalation guard: non-superuser
+                                                      creates get role=player, non-superuser role
+                                                      changes are rejected 403 (superuser writes —
+                                                      admin routes, seeds, PB dashboard — pass)
   pb_hooks/email-queue.pb.js                          intercepts PocketBase's password-reset
                                                       mailer → email_queue (PENDING);
                                                       cron `email_queue_worker` drains the queue

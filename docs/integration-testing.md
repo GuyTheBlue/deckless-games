@@ -33,11 +33,14 @@ The test instance is the local dev PocketBase — same `pb_data` dir as the app.
 | Dev/test super admin | `admin@example.com` / `admin123` — the default `scripts/dev-pb-setup.sh` writes and the integration suites use (`NUXT_POCKETBASE_ADMIN_EMAIL` / `NUXT_POCKETBASE_ADMIN_PASSWORD`) |
 | Reset the dev super admin | `bash scripts/dev-pb-setup.sh` (idempotent; reads `PB_DEV_EMAIL` / `PB_DEV_PASSWORD`) |
 
-There is no app-level "role" on the `users` collection (guy-games users have no
-role field), so the super admin IS a PocketBase `_superusers` account. The
-integration global setup upserts the dev super user (`admin@example.com`) when
-it has to start PocketBase itself, and fails with an instruction if a running
-instance rejects those credentials.
+There IS an app-level `role` on the `users` collection now (`player` | `admin`
+— migration `1798580000_users_role_field.js`, `docs/admin-role.md`). It is a
+separate thing from PocketBase's `_superusers`: a PocketBase superuser can
+administer the database, an app admin can open `/admin` and call
+`/api/admin/*` (the routes use the superuser client internally after checking
+`role = admin`). The integration global setup upserts the dev super user
+(`admin@example.com`) when it has to start PocketBase itself, and fails with an
+instruction if a running instance rejects those credentials.
 
 ## Test users
 
@@ -77,6 +80,7 @@ Suites and their prefixes:
 | `decks.integration.test.ts` | `TEST-DECKS-` | list / create / update (slot reconcile) / delete, system-deck read-only, per-owner isolation, 401/403/404 |
 | `sessions.integration.test.ts` | `TEST-SESSIONS-` | create, list, fetch, patch (turn 2 + snapshot), resume, finish (+ idempotent result upsert), results, delete cascade |
 | `landing.integration.test.ts` | `TEST-LANDING-` | `GET /api/sessions?status=…` (CONTINUE list), `GET /api/sessions/:id` (resume target), `GET /api/results` (game history), auth guards, isolation |
+| `admin.integration.test.ts` | `TEST-ADMIN-` | `/api/admin/*`: 401/403/200 gates, role promotion/demotion + DB re-read, self-protection, user delete, deck edit/delete (system decks too), question create/search/edit/delete + validation, sessions/results listing, `users.pb.js` escalation guard |
 
 ## Files
 
