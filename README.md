@@ -33,7 +33,7 @@ app/
   utils/games.ts              games registry (feature-gated)
   types/game.ts               Card, Question, GameSession, GameSummary
   assets/css/main.css         Tailwind + Nuxt UI + retro palette tokens
-data/friends-questions.json   Friends trivia question bank (632 questions, series tag "friends")
+data/friends-questions.json   Friends trivia question bank (1,180 questions parsed from the XLSX dataset, series tag "friends")
 layers/core/                  shell layer: NavBar, auth stub
 layers/trivia/                trivia layer: rules engine (auto-imported utils)
   app/utils/question-tags.ts       tag model: categories, AND-across/OR-within-slot matching, tag catalog

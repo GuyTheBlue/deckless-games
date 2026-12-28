@@ -72,10 +72,15 @@ node scripts/pocketbase-import.mjs
 node scripts/pocketbase-import.mjs --pack friends --clean
 
 #    other flags: --pack <slug> (one bank only), --data-dir <dir>, --dry-run
+
+# regenerate the Friends bank JSON from the XLSX workbook (no dependencies)
+node scripts/parse-xlsx-questions.mjs \
+  --xlsx "/Volumes/Secure/hermes-cmd-center/projects/guy-games/trivia-data-sets/Friends-TV-Show—Trivia Suite-Mania.xlsx" \
+  --pack friends --out data/friends-questions.json
 ```
 
 The importer reads `data/<pack>-questions.json` (Friends = `data/friends-questions.json`,
-822 questions), creates the pack row + any missing tags (season `season 3` ->
+1,180 questions), creates the pack row + any missing tags (season `season 3` ->
 `friends-s3`, topics, difficulty, format), validates multiple-choice questions
 (4+ options; the importer aborts before writing or deleting anything when a
 bank fails) and upserts by `external_id`. Tags arrive as real `tags` relations.
