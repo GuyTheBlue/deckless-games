@@ -16,6 +16,10 @@ useSeoMeta({
     <LandingHeroTitle />
 
     <LandingGameMenu :games="games" />
+
+    <div class="gg-landing__coffee">
+      <BuyMeACoffee />
+    </div>
   </div>
 </template>
 
@@ -24,5 +28,11 @@ useSeoMeta({
   display: flex;
   flex-direction: column;
   padding-bottom: 2rem;
+}
+
+.gg-landing__coffee {
+  display: flex;
+  justify-content: center;
+  margin-top: 1.5rem;
 }
 </style>
