@@ -3,14 +3,25 @@
 PocketBase schema for guy-games. Design review and the reasoning behind every
 collection: **`docs/pocketbase-schema.md`**.
 
+The 7-collection design (`packs`, `tags`, `questions`, `decks`, `deck_slots`,
+`game_sessions`, `game_results`) lands one card at a time; each migration file
+owns one slice of it.
+
 ```
 pocketbase/
-  pb_migrations/1798453000_collections_schema.js   the 11 app collections (tags, titles, seasons,
-                                                   episodes, questions, decks, deck_slots,
-                                                   game_sessions, game_turns, game_turn_questions,
-                                                   game_results)
-  pb_hooks/                                        (empty — no custom server hooks needed)
+  pb_migrations/1798453000_packs_tags_collections.js  packs + tags collections
+                                                      (list/view public, writes superuser only)
+  pb_migrations/1798453010_packs_tags_seed.js         seed: 4 packs (friends, bbt, harry-potter,
+                                                      lotr) + 35 tags from the Friends bank
+                                                      (pack / season / topic / difficulty /
+                                                      format / genre), seasons parented to friends
+  pb_hooks/                                           (empty — no custom server hooks needed)
 ```
+
+The remaining collections (`questions`, `decks`, `deck_slots`, `game_sessions`,
+`game_results`) arrive as their own migrations on sibling cards, and
+`docs/pocketbase-schema.md` + `scripts/pocketbase-import.mjs` are being
+rewritten to match (card `t_25d7976c`).
 
 `pb_data/` (the binary's data dir) and the `pocketbase` binary itself are
 git-ignored — only the migrations ship.
