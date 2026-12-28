@@ -37,6 +37,9 @@
  *   - two rows are True/False with a boolean answer cell -> "True" / "False"
  *   - numeric option/answer cells carry a number format (currency etc.), e.g.
  *     `C) $7,000` -> option "7000" with format `"$"#,##0` -> "$7,000"
+ *   - a fractional answer stored in a General-format cell (e.g. 0.97) on a
+ *     question asking for a percentage reads as "97%" (Excel's percent format
+ *     was not applied to the cell, so the raw fraction is the only clue)
  *
  * Usage:
  *   node scripts/parse-xlsx-questions.mjs \
@@ -240,7 +243,7 @@ function readCell(cellXml, attrs) {
   if (type === 'b') return { kind: 'bool', value: raw === '1' }
   if (type === 'e') return { kind: 'text', value: '' }
   if (raw === undefined || raw === '') return { kind: 'text', value: '' }
-  return { kind: 'number', value: formatNumber(raw, styles.codeForStyle(style)) }
+  return { kind: 'number', value: formatNumber(raw, styles.codeForStyle(style)), raw: Number(raw) }
 }
 
 const rows = []
@@ -343,6 +346,18 @@ rows.forEach(({ rowNumber, cells }) => {
       }
     }
     if (!answer && answerCell?.kind === 'bool') answer = answerCell.value ? 'True' : 'False'
+
+    // A General-format cell holding 0.97 on a question that asks for a
+    // percentage is Excel's 97% without the percent number format applied:
+    // turn the fraction back into "97%" instead of leaking the raw decimal.
+    // Only short-answer cells are rewritten — a multiple-choice answer must
+    // stay identical to the option text it was resolved from.
+    if (answerCell?.kind === 'number' && !answer.endsWith('%') && /percentage|%/i.test(question)) {
+      const fraction = answerCell.raw
+      if (Number.isFinite(fraction) && fraction > 0 && fraction < 1) {
+        answer = `${Number((fraction * 100).toFixed(2))}%`
+      }
+    }
   }
 
   if (!answer) {

@@ -60,6 +60,19 @@ describe('Friends question bank', () => {
     }
   })
 
+  it('formats fractional percentage answers as percentages (friends-862)', () => {
+    // Excel stored 0.97 in a General-format cell on a "what percentage…"
+    // question; the parser now reads it back as 97%.
+    const q862 = questions.find(q => q.id === 'friends-862')
+    expect(q862?.answer).toBe('97%')
+
+    for (const q of questions) {
+      if (/percentage|%/i.test(q.question)) {
+        expect(q.answer, `${q.id} raw decimal answer`).not.toMatch(/^0?\.\d+$/)
+      }
+    }
+  })
+
   it('open questions carry no options', () => {
     for (const q of questions.filter(q => q.type === 'open')) {
       expect(q.options, `${q.id} options`).toBeNull()
