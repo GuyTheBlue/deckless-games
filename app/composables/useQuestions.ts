@@ -1,6 +1,6 @@
 import type { Question, QuestionDifficulty, QuestionFilter } from '~/types/game'
 import { combineQuestionBanks, bankSeriesFromFile } from '~~/layers/trivia/app/utils/question-banks'
-import { questionMatchesTags, tagCatalog, normaliseTag } from '~~/layers/trivia/app/utils/question-tags'
+import { questionMatchesTags, tagCatalog, normaliseTag, filterTagGroups } from '~~/layers/trivia/app/utils/question-tags'
 import {
   EMPTY_QUESTION_BANK,
   fetchPocketBaseQuestions,
@@ -102,9 +102,18 @@ export function useQuestions() {
 
   // Only the 7 filter axes — episode / name identification tags stay on the
   // questions but are never offered as filter tags.
-  const availableTags = computed(() => tagCatalog(state.value.questions).filterable)
+  const catalogue = computed(() => tagCatalog(state.value.questions))
 
-  const tagCatalogue = computed(() => tagCatalog(state.value.questions))
+  const availableTags = computed(() => catalogue.value.filterable)
+
+  /**
+   * The same filter vocabulary grouped for the collapsible filter UI: the 7
+   * filter axes in order, each with its label and tags, empty axes dropped.
+   * Episode and name identification tags never appear here.
+   */
+  const availableTagGroups = computed(() => filterTagGroups(catalogue.value.byCategory))
+
+  const tagCatalogue = computed(() => catalogue.value)
 
   const difficulties = computed<QuestionDifficulty[]>(() => ['easy', 'medium', 'hard'])
 
@@ -134,6 +143,7 @@ export function useQuestions() {
     questions,
     total,
     availableTags,
+    availableTagGroups,
     tagCatalogue,
     difficulties,
     filterQuestions,

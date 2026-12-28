@@ -140,6 +140,24 @@ describe('useQuestions() — PocketBase source', () => {
     expect(api.availableTags.value).toContain('friends-s1')
   }, 20000)
 
+  it('exposes the filter tags as grouped sections — 7 axes, empty axes dropped', async () => {
+    const api = await mountBank()
+    await api.reload()
+
+    // Pack → season → topic → difficulty → format: the filter-axis order, and
+    // neither genre nor theme carries a tag in this bank, so they get no section.
+    expect(api.availableTagGroups.value).toEqual([
+      { category: 'pack', label: 'PACK', tags: ['bbt', 'friends'] },
+      { category: 'season', label: 'SEASON', tags: ['friends-s1'] },
+      { category: 'topic', label: 'TOPIC', tags: ['food', 'weddings'] },
+      { category: 'difficulty', label: 'DIFFICULTY', tags: ['easy', 'hard'] },
+      { category: 'format', label: 'FORMAT', tags: ['multiple-choice', 'open'] }
+    ])
+    // Every grouped tag is a filterable one — the groups are a partition of it.
+    const grouped = api.availableTagGroups.value.flatMap(group => group.tags).sort()
+    expect(grouped).toEqual([...api.availableTags.value].sort())
+  }, 20000)
+
   it('filters by pack, tags (AND across categories, OR within), difficulty and type', async () => {
     const api = await mountBank()
     await api.reload()

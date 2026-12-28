@@ -214,6 +214,30 @@ export interface TagCatalog {
   byCategory: Record<TagCategory, string[]>
 }
 
+/** One collapsible section of the filter UI: an axis, its label and its tags. */
+export interface TagGroup {
+  category: TagCategory
+  label: string
+  tags: string[]
+}
+
+/**
+ * The filter sections the UI shows: the 7 filter axes in order, each with its
+ * tags — and an axis with no tags (or an identification axis like episode/name)
+ * is left out entirely, so the picker never renders an empty or hidden section.
+ */
+export function filterTagGroups(
+  byCategory: Partial<Record<TagCategory, readonly string[]>>
+): TagGroup[] {
+  return FILTER_TAG_CATEGORIES
+    .map(category => ({
+      category,
+      label: TAG_CATEGORY_LABELS[category],
+      tags: [...(byCategory[category] ?? [])]
+    }))
+    .filter(group => group.tags.length > 0)
+}
+
 /**
  * Every tag the loaded bank offers (explicit tags + difficulty + format),
  * grouped by category. Episode-name tags are matched against each question's

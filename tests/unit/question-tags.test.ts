@@ -3,6 +3,7 @@ import {
   FILTER_TAG_CATEGORIES,
   HIDDEN_TAG_CATEGORIES,
   filterQuestionsByTags,
+  filterTagGroups,
   normaliseTag,
   normaliseTags,
   questionEpisodeLabel,
@@ -234,6 +235,43 @@ describe('tagCatalog', () => {
     const catalog = tagCatalog(BANK)
     expect(catalog.byCategory.genre).toEqual([])
     expect(catalog.byCategory.theme).toEqual([])
+  })
+})
+
+describe('filterTagGroups', () => {
+  it('returns the 7 filter axes in order and drops the empty ones', () => {
+    const catalog = tagCatalog(BANK)
+
+    // BANK carries pack, season, episode, difficulty and format tags only —
+    // episode is identification-only, and topic/genre/theme are empty.
+    expect(filterTagGroups(catalog.byCategory)).toEqual([
+      { category: 'pack', label: 'PACK', tags: ['bbt', 'friends'] },
+      { category: 'season', label: 'SEASON', tags: ['season 1', 'season 2'] },
+      { category: 'difficulty', label: 'DIFFICULTY', tags: ['easy', 'hard', 'medium'] },
+      { category: 'format', label: 'FORMAT', tags: ['multiple-choice', 'open'] }
+    ])
+  })
+
+  it('never offers episode or name tags, and omits axes with no tags at all', () => {
+    const bank: Question[] = [{
+      ...q('f1', ['friends', 'friends-s1', 'friends-s1e1', 'the-pilot', 'weddings'], 'easy', 'open'),
+      season_number: 1,
+      episode_number: 1,
+      episode_name: 'The Pilot'
+    }]
+    const groups = filterTagGroups(tagCatalog(bank).byCategory)
+
+    expect(groups.map(group => group.category)).toEqual(['pack', 'season', 'topic', 'difficulty', 'format'])
+    expect(groups.find(group => group.category === 'topic')?.tags).toEqual(['weddings'])
+    const flat = groups.flatMap(group => group.tags)
+    expect(flat).not.toContain('friends-s1e1')
+    expect(flat).not.toContain('the-pilot')
+    expect(groups.some(group => group.category === 'episode')).toBe(false)
+    expect(groups.some(group => group.category === 'name')).toBe(false)
+  })
+
+  it('leaves out every section when there are no tags', () => {
+    expect(filterTagGroups({})).toEqual([])
   })
 })
 
