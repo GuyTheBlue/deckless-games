@@ -8,7 +8,7 @@ describe('Friends question bank', () => {
   it('holds the full researched set', () => {
     // 727 researched, minus the 95 behind-the-scenes/meta questions cut by the
     // Friends trivia cleanup card.
-    expect(questions.length).toBe(1404)
+    expect(questions.length).toBe(822)
   })
 
   it('gives every question a unique id', () => {

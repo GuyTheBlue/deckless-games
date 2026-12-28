@@ -48,7 +48,7 @@ const MODAL_UI = {
       data-coffee-coin
       @click="open = true"
     >
-      <PixelCoin :size="24" />
+      INSERT COIN
     </UButton>
 
     <UModal v-model:open="open" :ui="MODAL_UI">

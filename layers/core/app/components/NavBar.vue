@@ -1,6 +1,5 @@
 <script setup lang="ts">
 // Retro top bar. The brand lives in HeroTitle; this is the persistent chrome.
-const route = useRoute()
 </script>
 
 <template>
@@ -10,16 +9,6 @@ const route = useRoute()
         <span class="gg-nav__dot" aria-hidden="true" />
         <span class="font-pixel text-[10px] leading-none text-nes-yellow uppercase sm:text-xs">Guy's Games</span>
       </NuxtLink>
-
-      <nav class="flex items-center gap-2">
-        <NuxtLink
-          to="/"
-          class="gg-nav__link font-pixel text-[9px] uppercase sm:text-[10px]"
-          :class="route.path === '/' ? 'gg-nav__link--active' : ''"
-        >
-          Menu
-        </NuxtLink>
-      </nav>
     </div>
   </header>
 </template>
