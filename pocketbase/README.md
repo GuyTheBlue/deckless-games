@@ -20,6 +20,14 @@ pocketbase/
                                                       owner-only CRUD
   pb_migrations/1798458701_created_game_results.js    game_results: finished-game summary row
                                                       (session cascade delete, owner-only CRUD)
+  pb_migrations/1798540000_decks_deck_slots_collections.js  decks + deck_slots collections: deck config
+                                                      (slug unique when not empty, owner -> users cascade,
+                                                      is_system) + one row per question slot (colour, title,
+                                                      tags as real tag relations, unique (deck, position));
+                                                      list/view = is_system OR owner, writes owner-only
+  pb_migrations/1798540010_decks_deck_slots_seed.js   seed: 4 system decks (friends-6, friends-10, mixed-6,
+                                                      friends-trivia-mc) + 23 slots with their tag filters
+                                                      (friends / none / friends + multiple-choice)
   pb_migrations/1798545000_bind_game_deck_relations.js  adds the `deck` relation to both when the
                                                       decks migration sorts after them (no-op
                                                       otherwise — the 8700/8701 files attach it
@@ -27,10 +35,9 @@ pocketbase/
   pb_hooks/                                           (empty — no custom server hooks needed)
 ```
 
-The remaining collections (`questions`, `decks`, `deck_slots`) arrive as their
-own migrations on sibling cards, and `docs/pocketbase-schema.md` +
-`scripts/pocketbase-import.mjs` are being rewritten to match (card
-`t_25d7976c`).
+The remaining `questions` collection arrives on its own migration (card
+`t_2ce56824`), and `docs/pocketbase-schema.md` + `scripts/pocketbase-import.mjs`
+are being rewritten to match (card `t_25d7976c`).
 
 `pb_data/` (the binary's data dir) and the `pocketbase` binary itself are
 git-ignored — only the migrations ship.
