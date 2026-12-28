@@ -1,12 +1,13 @@
 <script setup lang="ts">
 /**
- * Buy Me a Coffee — the pixel coin button (placed on the landing page, NOT in
- * the nav bar) plus the retro banner overlay it opens.
+ * Buy Me a Coffee — the INSERT COIN button (placed on the landing page, NOT
+ * in the nav bar) plus the retro banner overlay it opens.
  *
- * The coin is its own bitmap sprite (PixelCoin) so it stays sharp at any size;
- * clicking it drops a UModal "banner" with the ask and a link out to
- * buymeacoffee.com/guymeaker. No state is persisted — the overlay is purely
- * local, which keeps the core layer storage-free.
+ * The coin and the steaming cup are their own bitmap sprites (PixelCoin,
+ * PixelCoffeeCup) so they stay sharp at any size; clicking INSERT COIN drops a
+ * UModal "banner" with the ask and a link out to buymeacoffee.com/guymeaker.
+ * No state is persisted — the overlay is purely local, which keeps the core
+ * layer storage-free.
  */
 const COFFEE_URL = 'https://buymeacoffee.com/guymeaker'
 
@@ -24,8 +25,8 @@ const BTN_BASE = 'font-pixel uppercase rounded-none border-3 min-h-11 px-3 py-2 
 const BTN_PRIMARY = `${BTN_BASE} border-[var(--color-nes-black)] bg-[var(--color-nes-yellow)] text-[var(--color-nes-black)] hover:bg-[var(--color-nes-cyan)] active:bg-[var(--color-nes-cyan)]`
 const BTN_GHOST = `${BTN_BASE} border-[var(--color-nes-white)] bg-transparent text-[var(--color-nes-white)] hover:bg-[var(--color-nes-white)] hover:text-[var(--color-nes-black)]`
 
-/** Square pixel button: no padding-inflation from the default sizes, fixed 44px tap target. */
-const COIN_BTN = 'gg-coffee__coin-btn font-pixel rounded-none border-2 p-1.5 min-h-11 min-w-11 flex items-center justify-center bg-transparent text-[var(--color-nes-white)] hover:bg-[var(--color-nes-cyan)] active:bg-[var(--color-nes-cyan)]'
+/** Pixel CTA: coin sprite + INSERT COIN label, fixed 44px tap target. */
+const INSERT_COIN_BTN = `${BTN_PRIMARY} gg-coffee__insert-btn inline-flex items-center justify-center gap-2`
 
 const MODAL_UI = {
   overlay: 'bg-black/75',
@@ -43,12 +44,13 @@ const MODAL_UI = {
   <div class="gg-coffee">
     <UButton
       class="gg-coffee__coin font-pixel"
-      :ui="{ base: COIN_BTN }"
+      :ui="{ base: INSERT_COIN_BTN }"
       aria-label="Buy me a coffee"
       data-coffee-coin
       @click="open = true"
     >
-      <PixelCoin :size="24" />
+      <PixelCoin :size="20" />
+      <span>INSERT COIN</span>
     </UButton>
 
     <UModal v-model:open="open" :ui="MODAL_UI">
@@ -60,10 +62,10 @@ const MODAL_UI = {
 
       <template #body>
         <div class="gg-coffee__body">
-          <PixelCoin :size="56" class="gg-coffee__hero-coin" />
+          <PixelCoffeeCup :size="96" class="gg-coffee__hero-cup" />
 
           <p class="gg-coffee__copy font-pixel" data-coffee-copy>
-            buy me a coffee. every bit helps. thanks
+            help a fellow guy out — every bit helps. thanks!
           </p>
 
           <p class="gg-coffee__handle font-pixel" data-coffee-handle>
@@ -104,27 +106,27 @@ const MODAL_UI = {
   align-items: center;
 }
 
-/* Classic 8-bit button nudge: the coin pops down-right on press. */
-.gg-coffee__coin-btn {
+/* Classic 8-bit button nudge: the button pops down-right on press. */
+.gg-coffee__insert-btn {
   image-rendering: pixelated;
   transition: transform 80ms steps(2, end);
 }
 
-.gg-coffee__coin-btn:hover {
+.gg-coffee__insert-btn:hover {
   transform: translate(-1px, -1px);
 }
 
-.gg-coffee__coin-btn:active {
+.gg-coffee__insert-btn:active {
   transform: translate(1px, 1px);
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .gg-coffee__coin-btn {
+  .gg-coffee__insert-btn {
     transition: none;
   }
 
-  .gg-coffee__coin-btn:hover,
-  .gg-coffee__coin-btn:active {
+  .gg-coffee__insert-btn:hover,
+  .gg-coffee__insert-btn:active {
     transform: none;
   }
 }
@@ -137,8 +139,8 @@ const MODAL_UI = {
   text-align: center;
 }
 
-.gg-coffee__hero-coin {
-  filter: drop-shadow(0 0 10px color-mix(in srgb, var(--color-nes-yellow) 55%, transparent));
+.gg-coffee__hero-cup {
+  filter: drop-shadow(0 0 10px color-mix(in srgb, var(--color-nes-cyan) 45%, transparent));
 }
 
 .gg-coffee__copy {

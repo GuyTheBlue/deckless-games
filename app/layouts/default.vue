@@ -11,7 +11,27 @@
     </main>
 
     <footer class="gg-shell__footer font-pixel">
-      <span>&copy; Gsquared Productions</span>
+      <a
+        class="gg-shell__brand"
+        href="https://g-squared.co.za"
+        target="_blank"
+        rel="noopener"
+        aria-label="Gsquared — g-squared.co.za"
+      >
+        <!-- The real Gsquared logo from the portfolio site (166x51 PNG, black ink
+             on transparent). `invert(1)` turns the ink light for the dark footer,
+             the same way g-squared.co.za inverts it in dark mode. -->
+        <img
+          src="/brand/gsquared-logo.png"
+          alt="Gsquared"
+          width="166"
+          height="51"
+          class="gg-shell__logo"
+          data-gsquared-logo
+        >
+        <span>Gsquared</span>
+      </a>
+      <span class="gg-shell__author">Guy Meaker</span>
       <span class="gg-shell__blink gg-blink">PRESS START</span>
     </footer>
   </div>
@@ -45,6 +65,22 @@
   text-transform: uppercase;
   color: var(--color-nes-white);
   opacity: 0.65;
+}
+
+.gg-shell__brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: inherit;
+  text-decoration: none;
+}
+
+.gg-shell__logo {
+  display: block;
+  height: 1.75rem;
+  width: auto;
+  /* Logo art is black ink on transparent — flip to light for the dark shell. */
+  filter: invert(1);
 }
 
 .gg-shell__blink {
