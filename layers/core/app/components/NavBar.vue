@@ -44,8 +44,10 @@ const SLIDEOVER_UI = {
   <header class="gg-nav border-b-4 border-nes-cyan bg-nes-blue/60 px-4 py-3">
     <div class="mx-auto flex max-w-5xl items-center justify-between gap-3">
       <NuxtLink to="/" class="gg-nav__brand" aria-label="Deckless Card Bored Games home">
-        <PixelGlasses class="gg-nav__glasses" :size="16" />
-        <span class="gg-nav__brand-name font-pixel text-[10px] leading-none text-nes-yellow uppercase sm:text-xs">Deckless Card Bored Games</span>
+        <span class="gg-nav__logo">
+          <PixelGlasses class="gg-nav__glasses" :size="16" />
+        </span>
+        <span class="gg-nav__brand-name font-pixel text-[10px] leading-none text-nes-cyan uppercase sm:text-xs">Deckless Card Bored Games</span>
       </NuxtLink>
 
       <nav class="gg-nav__actions" aria-label="Account">
@@ -126,6 +128,22 @@ const SLIDEOVER_UI = {
   align-items: center;
   gap: 0.5rem;
   text-decoration: none;
+}
+
+/* The glasses ride in a dark 8-bit badge so the yellow frames never blur
+   into the wordmark beside them. Colour comes from the NES tokens. */
+.gg-nav__logo {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.25rem;
+  background: var(--color-nes-black);
+  border: 2px solid var(--color-nes-cyan);
+  line-height: 0;
+}
+
+.gg-nav__brand:focus-visible .gg-nav__logo {
+  border-color: var(--color-nes-white);
 }
 
 /* Mobile: glasses only — the wordmark is the hero's job. */
