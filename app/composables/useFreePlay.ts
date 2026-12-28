@@ -113,6 +113,16 @@ export function useFreePlay() {
     if (config.value) start(config.value)
   }
 
+  /**
+   * Pick a game back up: install a session rebuilt from PocketBase (see
+   * resumeFreePlay in session-records.ts) plus the config RESHUFFLE re-deals
+   * from — same seats, same colours, same order.
+   */
+  function restore(restored: FreePlaySession, restoredConfig: FreePlayConfig | null) {
+    session.value = restored
+    config.value = restoredConfig
+  }
+
   /** Tap a player icon → that player becomes the answerer (manual turn switching). */
   function selectAnswerer(index: number) {
     if (session.value) session.value = setAnswerer(session.value, index)
@@ -193,6 +203,7 @@ export function useFreePlay() {
     finished,
     start,
     reshuffle,
+    restore,
     selectAnswerer,
     selectReader,
     endTurn,

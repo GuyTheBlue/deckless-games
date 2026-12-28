@@ -17,16 +17,17 @@ pnpm dev          # http://localhost:3000
 ```
 app/
   app.vue                     UApp + NuxtLayout shell
-  pages/index.vue             landing (retro title + game menu)
+  pages/index.vue             landing (retro title + game menu + CONTINUE GAME / GAME HISTORY)
   pages/game/[id].vue         play page (reads the games registry)
   pages/game/card-reading.vue read-aloud mode: setup → play → results
-  components/landing/         HeroTitle, GameMenu
+  components/landing/         HeroTitle, GameMenu, ResumeGames, GameHistory
   components/game/            GameCard, QuestionPrompt, AnswerList, ScoreBoard
   components/card-reading/    Setup, Card, Navigator, Scoreboard, SettingsPanel (read-aloud mode)
   components/ui/              PixelPanel (pixel-art border primitive)
   composables/useGame.ts      reactive session wrapper
   composables/useCardReading.ts  read-aloud session wrapper (free nav, marks)
   composables/useCardReadingSettings.ts  game-type settings (localStorage)
+  composables/useGameSessions.ts  game sessions in PocketBase: persist, resume, results
   composables/useQuestions.ts question bank access — PocketBase-backed, JSON fallback
   layouts/default.vue         nav + CRT scanline shell
   plugins/pocketbase.client.ts  $pb PocketBase client
@@ -41,7 +42,8 @@ layers/trivia/                trivia layer: rules engine (auto-imported utils)
   app/utils/question-records.ts    maps PocketBase questions + tags records to Question[]
   app/utils/question-bank-source.ts  PocketBase reads (paged) + fallback orchestration
   app/utils/card-reading-settings.ts  game-type settings, slot colour + tag filters, decks (localStorage)
-server/api/pocketbase/        PocketBase proxy stubs
+  app/utils/session-records.ts     game-session records ↔ live sessions (write payloads, resume, results)
+server/api/                   auth, decks, sessions, results + pocketbase health routes (session PocketBase client)
 themes/default/theme.json     skin: PWA colours + icon base
 public/icons/                 generated retro PWA icons (scripts/generate-icons.mjs)
 tests/unit, tests/e2e         vitest suites
@@ -91,6 +93,17 @@ tests/unit, tests/e2e         vitest suites
   with the deck, travel with it on PLAY, and a custom deck's SAVE writes them
   back into the deck. Saving players on a hard default detaches the table into
   a custom set-up (a default can never be altered).
+- **Game sessions (PocketBase)** — a signed-in player's game is persisted as it
+  is played: the deal creates a `game_sessions` row (`useGameSessions()` → `POST
+  /api/sessions`), every change (card, pick, reveal, mark, reader/answerer
+  switch) queues a `PATCH /api/sessions/:id` carrying the pointers + the resume
+  snapshot, EXIT / NEW GAME marks it `abandoned`, and finishing writes the
+  `game_results` row (`POST /api/sessions/:id/finish`). The landing page lists
+  the unfinished games (CONTINUE GAME → `/game/card-reading?session=<id>`, the
+  game page rebuilds the deal, marks and turn from the record) and the finished
+  ones (GAME HISTORY). Mapping: `layers/trivia/app/utils/session-records.ts`;
+  routes: `server/api/sessions/*`, `server/api/results/`; schema:
+  `docs/pocketbase-schema.md` §9.1.
 
 ## Layers (features on/off)
 

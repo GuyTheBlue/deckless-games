@@ -39,6 +39,11 @@ pocketbase/
                                                       decks migration sorts after them (no-op
                                                       otherwise — the 8700/8701 files attach it
                                                       themselves when `decks` already exists)
+  pb_migrations/1798560000_game_sessions_state_field.js  adds game_sessions.state (json, 256 KB):
+                                                      the resume snapshot — dealt cards with
+                                                      their question ids + marks (docs §9.1);
+                                                      also re-words slot_config's help to say
+                                                      the slot strip stores tag NAMES
   pb_hooks/questions.pb.js                             onRecordValidate guard on `questions`: type =
                                                       multiple-choice needs an options array with 4+
                                                       entries (returns e.next() so the built-in

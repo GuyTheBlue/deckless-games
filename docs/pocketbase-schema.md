@@ -41,7 +41,10 @@ play state (`game_sessions`, `game_results`).
    - `decks.players` / `game_sessions.players` / `game_results.players` — the seat snapshot
      `[{name, colour}]` (never queried, order carries meaning),
    - `game_sessions.slot_config` — the slot strip frozen at deal time so a later deck edit
-     cannot change a game in progress.
+     cannot change a game in progress (`{ colours, slotTitles, slotTags }`, tags by name),
+   - `game_sessions.state` — the resume snapshot: the dealt cards with their question ids
+     and marks (`{ v, cards: [{ id, pickedQuestionIndex, questions: [{ id, revealed,
+     answerState, answeredBy? }] }] }`) — never queried, it is what a resume rebuilds from.
    Nothing else is JSON — no tag array, no filter list, no seat count.
 2. **One filter vocabulary: `tags`.** Pack, season, episode, name, topic, genre, theme,
    difficulty and format are all rows in `tags`, distinguished by `category`. Tag `name`
@@ -99,6 +102,7 @@ Migration chain (`pocketbase migrate up` applies all 8 in this order):
 | `1798540000_decks_deck_slots_collections.js` | `decks`, `deck_slots` |
 | `1798540010_decks_deck_slots_seed.js` | 4 system decks + 23 slots |
 | `1798545000_bind_game_deck_relations.js` | backstop: attaches `deck` to sessions/results if the decks migration sorted after them (no-op otherwise) |
+| `1798560000_game_sessions_state_field.js` | adds `game_sessions.state` (json 256 KB) — the resume snapshot (§9) |
 
 Plus `pocketbase/pb_hooks/questions.pb.js` — the multiple-choice options guard.
 
@@ -218,7 +222,7 @@ Rules: list/view `deck.is_system = true || (@request.auth.id != "" && deck.owner
 | `questions_per_card` | number int (1–50) | yes | |
 | `turns_planned` | number int (min 1) | yes | |
 | `difficulty` | select[all \| easy \| medium \| hard] | yes | |
-| `slot_config` | json(5000) | no | Frozen slot colours/titles/tag ids at deal time |
+| `slot_config` | json(5000) | no | Frozen slot strip at deal time: `{ colours, slotTitles, slotTags }` (tag NAMES). See §9 |
 | `players` | json(2000) | no | Seat snapshot: `[{name, colour}]` |
 | `player_order` | select[default \| ascending \| descending] | yes | |
 | `reader_mode` | select[rotate \| stay] | yes | |
@@ -228,6 +232,7 @@ Rules: list/view `deck.is_system = true || (@request.auth.id != "" && deck.owner
 | `current_question_index` | number int (1–50) | yes | 1-based question on the current card |
 | `started_at` | date | yes | |
 | `finished_at` | date | no | |
+| `state` | json(262144) | no | Resume snapshot: dealt cards, question ids + marks (opaque — never queried). See §9 |
 
 Indexes: `CREATE INDEX idx_game_sessions_owner_status ON game_sessions (owner, status)`
 Rules: all five `@request.auth.id != "" && owner = @request.auth.id`
@@ -398,7 +403,7 @@ empty on the shipped decks.
 - `game_sessions` — one row per game run: `game_type`, `status`, X/N/difficulty,
   `slot_config` + `players` snapshots, player order, reader mode, and the pointers
   (`current_turn`, `current_question_index`, `reader_index`, `answerer_index`), plus
-  `started_at` / `finished_at`.
+  `started_at` / `finished_at` — and `state`, the resume snapshot (§9.1).
 - `game_results` — the finished game's summary: one row per session (`unique (session)`),
   duration, turns/questions played, correct/wrong/unanswered, per-seat tallies.
 
@@ -408,6 +413,108 @@ at the table, not a user account (a table has one signed-in owner and up to six 
 There are **no** per-turn / per-question child collections (the dropped `game_turns` /
 `game_turn_questions`); `game_sessions` keeps the pointers and the frozen snapshots, and
 `game_results` keeps the outcome numbers.
+
+### 9.1 Session wiring (`t_b3afbd6e@guy-games`)
+
+The pointers alone cannot rebuild a game — where the table *is* is not what is *on the
+table*. So `game_sessions.state` carries the deal:
+
+```json
+{
+  "v": 1,
+  "cards": [
+    { "id": "card-1", "pickedQuestionIndex": 1,
+      "questions": [
+        { "id": "friends-001", "revealed": true, "answerState": "correct" },
+        { "id": "friends-002", "revealed": false, "answerState": "unanswered" }
+      ] }
+  ]
+}
+```
+
+- `id` is the question's bank id (`Question.id` = the DB `external_id`) — the resume
+  resolves it against the loaded bank; `answeredBy` (a seat id, Free Play only) is added
+  for per-seat attribution. `v` is the snapshot version (1); an unknown version or a
+  malformed payload is treated as "no snapshot" and the game is not resumed.
+- Cards are stored in deal order; `pickedQuestionIndex` is 0-based (null until the reader
+  picks). The column `current_question_index` is the 1-based question on the current card
+  (Free Play); `current_turn` is the 1-based card in play for both game types.
+- Size: 6 cards × 6 questions ≈ 2 KB; the worst possible deal (every question of the
+  1,180-question bank, one per card) ≈ 60 KB — the column is capped at 256 KB.
+
+**Mapping** lives in `layers/trivia/app/utils/session-records.ts` (pure, unit tested in
+`tests/unit/session-records.test.ts`):
+
+| what | function |
+|---|---|
+| live session → write payload | `cardReadingPayload` / `freePlayPayload` |
+| finished session → result row | `cardReadingResult` / `freePlayResult` |
+| record + bank → live session | `resumeCardReading` / `resumeFreePlay` |
+| record → list rows | `sessionSummaryFromRecord` / `resultSummaryFromRecord` |
+| request body → record fields | `sessionRecordFromBody` / `resultRecordFromBody` |
+
+**Routes** (`server/api/sessions/*`, `server/api/results/index.get.ts`, session client →
+`owner = @request.auth.id`; the store is `server/utils/game-session-store.ts`):
+
+| route | what it does |
+|---|---|
+| `GET /api/sessions?status=playing` | the caller's unfinished games (`status=all\|finished\|abandoned` widen it) |
+| `POST /api/sessions` | create one row from a write payload |
+| `GET /api/sessions/:id` | one record, `state` included — the resume read |
+| `PATCH /api/sessions/:id` | write the pointers + snapshot after a turn |
+| `POST /api/sessions/:id/finish` | session → `finished` + upsert the `game_results` row |
+| `DELETE /api/sessions/:id` | drop a game (its result cascades) |
+| `GET /api/results` | the finished-game history, newest first |
+
+`deck` arrives as a REFERENCE — a system deck's slug (`friends-6`) or a custom deck's
+record id — and the store resolves it to the decks record id (`resolveDeckRecordId`); an
+unknown reference leaves the relation alone rather than clearing it. On PATCH the field is
+only rewritten when the reference resolves (a transient lookup miss cannot wipe it).
+
+**Pointers on write / pointers on read:**
+
+- one for one — `reader_index` is the seat reading the CURRENT card (`readerIndexAt`),
+  `answerer_index` the answering seat, `current_question_index` the picked question + 1.
+  The engine rotates from a base seat (card 0), so a resume inverts: `base = (reader −
+  cardIndex) mod seats` (`readerBaseFor`) — the reader lands on the same seat and moving
+  on keeps rotating correctly. `reader_mode = stay` keeps the single reader as-is.
+- free play — `answerer_index` is the tapped seat, `current_question_index` the question
+  on the card in the middle, `player_order` the order END TURN walks. Free Play picks its
+  reader by hand, so `reader_mode` is written `stay`.
+
+**Client side** — `app/composables/useGameSessions.ts`:
+
+- `save(payload)` — POST on the deal, then a coalescing queue of PATCHes: at most one
+  pending payload per session id and it is always the LATEST (a fast run of clicks
+  becomes one or two PATCHes, not one per click). A change landing while the create is in
+  flight is pushed as a PATCH right after it.
+- `finish(payload, result)` — `POST /api/sessions/:id/finish`, then refreshes the history
+  and the CONTINUE list. If the create never landed (offline at deal time) it creates the
+  row first so the result still exists.
+- `abandon(payload)` — PATCH `status = abandoned` (EXIT / NEW GAME mid-game) so the game
+  drops off the CONTINUE list.
+- `loadPlaying()` / `loadResults()` — the landing page's CONTINUE and GAME HISTORY lists
+  (read on mount for a signed-in player; both hide when empty, and a failed load is
+  silent — offline-first, like the deck list).
+- `fetchSession(id)` — the record a resume rebuilds from.
+- A failed write never breaks the game: it sets `warning` and the next write retries.
+
+**Page wiring** — `app/pages/game/card-reading.vue`:
+
+- the deal (`onStart`) records the deck/difficulty/seat-colour meta and begins tracking;
+  a watcher on both engine sessions persists the game on every change (card change, pick,
+  reveal, mark, reader/answerer switch) — a deal creates the row, a finished session goes
+  through `finish` once (one result row);
+- PLAY AGAIN / RESHUFFLE deal a new session id → a new record;
+- EXIT / NEW GAME abandon the game in flight;
+- `/game/card-reading?session=<id>` (the landing page's RESUME link) fetches the record,
+  rebuilds the session against the loaded bank and installs it into the engine for its
+  game type; if the record is gone or the snapshot no longer resolves, a note says so and
+  the setup flow stays put.
+
+**Landing page** — `app/components/landing/ResumeGames.vue` (CONTINUE GAME: deck, game
+type, turn x of y, seats, RESUME link) and `app/components/landing/GameHistory.vue`
+(GAME HISTORY: deck, game type, date, `correct / total CORRECT`, per-seat tally).
 
 ---
 
@@ -581,3 +688,47 @@ Measured against the local PocketBase 0.40.6 instance with the 1,180-question
 Friends bank imported: SSR HTML of `/game/card-reading` renders the deck picker
 from PocketBase; with PocketBase stopped the same URL renders the offline
 warning and still deals; the dealt card shows a real Friends question.
+
+---
+
+## 15. Verification — session wiring (`t_b3afbd6e@guy-games`)
+
+Unit tier — `tests/unit/session-records.test.ts` (26), `tests/unit/use-game-sessions.test.ts`
+(16), `tests/unit/card-reading-sessions.test.ts` (6: deal → POST, pick/reveal/mark → PATCHes,
+SEE FINAL SCORE → finish + result, EXIT → abandoned, free-play deal, resume from
+`?session=<id>`, the two resume-failure notes), `tests/unit/landing-sessions.test.ts` (4:
+CONTINUE link, GAME HISTORY row, guest sees neither, signed-in player with nothing sees
+neither). Full unit suite: 30 files, 474 tests green.
+
+Live stack — fresh PocketBase 0.40.6 data dir (`migrate up` applied all 10 migrations
+incl. `1798560000_game_sessions_state_field.js`; `migrate down 1` removes `state`,
+`migrate up` re-adds it), 1,180 Friends questions imported, the app built and served
+against it, then a scripted walk over the real routes:
+
+| step | measured |
+|---|---|
+| register a user (via `/api/auth/register`) | 200 + `pb_auth` cookie |
+| guest `GET /api/sessions` | 401 |
+| `POST /api/sessions` (deck reference `friends-6`) | 200, record id; `deck` = the decks record id `k1vhmo8hsr7gdu1`, `owner` = caller |
+| stored row | `state.v=1`, 2 cards, the card-2 mark `correct`; pointers `1/1/2`; `slot_config.slotTitles[0] = "Season 1"`; players `[{Alice,#F44336},{Bob,#2196F3}]` |
+| `GET /api/sessions?status=playing` | 1 light row (`deckName`, `gameType`, `currentTurn`, `turnsPlanned`, seats — no `state`) |
+| `PATCH /api/sessions/:id` (turn 2) | 200, `current_turn 2 / reader_index 2 / current_question_index 2`, snapshot rewritten |
+| `GET /api/sessions/:id` | 200, record incl. the snapshot |
+| `PATCH` without `started_at` | 400 |
+| `PATCH` with an unknown deck reference | 200, the existing `deck` relation kept |
+| another account's `GET` / `PATCH` / list | 404 / 404 / 0 rows |
+| `POST /api/sessions/:id/finish` | 200; session `finished` + `finished_at`; result row with `turnsPlayed 2`, `correct 1`, seat tally |
+| finished game on `?status=playing` | 0 rows (it left the CONTINUE list) |
+| `GET /api/results` | 1 history row (`sessionId`, `correct`, seats) |
+| finish a second time | still 1 result row, updated (unique (session) upsert) |
+| PocketBase direct | 1 `game_sessions` row + 1 `game_results` row for the account; the session row carries `state` |
+| a second game PATCHed `abandoned` | 200; 0 rows on `?status=playing`; 2 rows on `?status=all` |
+| a 50 × 10 snapshot (500 entries) | 200 — 33,258 bytes of snapshot accepted by the 256 KB column |
+| out-of-range body (`questions_per_card 999`, `reader_index 0`, `answerer_index 99`, `current_turn -4`, `current_question_index 75`, `difficulty extreme`, `status nope`) | 200 — clamped to 50 / 1 / 6 / 1 / 50 / all / playing |
+| `DELETE /api/sessions/:id` | 200; the result row cascaded away; deleting again → 404 |
+| SSR `/` as a guest | 200, menu only (no CONTINUE / HISTORY sections); `/game/card-reading` → 302 `/login` |
+
+46/46 checks passed. What was **not** run: an in-browser click-through (the browser tool
+is unavailable in this unattended session) — the page-level behaviour is covered by the
+`mountSuspended` page tests above (real page component, real engine, real question bank,
+only `/api/sessions`+`/api/results` faked).
