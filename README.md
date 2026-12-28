@@ -101,7 +101,8 @@ server/api/admin/             admin routes: users, decks, questions, sessions, r
 docs/admin-role.md            admin role, escalation guard, /admin page, admin API, seed details
 themes/default/theme.json     skin: PWA colours + icon base
 public/icons/                 generated retro PWA icons (scripts/generate-icons.mjs)
-tests/unit, tests/integration, tests/e2e   vitest suites
+tests/unit, tests/integration, tests/e2e   vitest suites + tests/e2e/browser Playwright E2E
+docs/e2e-browser-tests.md     browser E2E suite: stack launcher, specs, cleanup
 ```
 
 ## Question tags, slots and decks
@@ -202,6 +203,7 @@ pnpm typecheck     # nuxt typecheck (vue-tsc)
 pnpm test:unit     # vitest unit tier
 pnpm test:integration # real PocketBase (auto-started if needed) — see docs/integration-testing.md
 pnpm build         # production build
-pnpm test:e2e      # e2e — needs a server: pnpm build && node .output/server/index.mjs
+pnpm test:e2e      # e2e HTTP checks — needs a server: pnpm build && node .output/server/index.mjs
+pnpm test:e2e:browser # Playwright browser E2E — self-contained stack (fresh PB + Nuxt) — see docs/e2e-browser-tests.md
 pnpm pwa:icons     # regenerate PWA icons + favicon.svg
 ```

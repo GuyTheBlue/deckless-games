@@ -15,6 +15,7 @@
     "test:unit": "vitest run --config vitest.unit.config.ts",
     "test:integration": "vitest run --config vitest.integration.config.ts",
     "test:e2e": "vitest run --config vitest.e2e.config.ts",
+    "test:e2e:browser": "playwright test",
     "db:clean-test-data": "node scripts/clean-test-data.mjs",
     "db:seed-test-data": "node scripts/seed-test-data.mjs",
     "test:watch": "vitest",
@@ -30,6 +31,7 @@
   "devDependencies": {
     "@nuxt/eslint": "^1.17.0",
     "@nuxt/test-utils": "^4.0.3",
+    "@playwright/test": "^1.62.1",
     "@types/node": "^26.6.12",
     "@vite-pwa/nuxt": "^1.1.1",
     "@vue/test-utils": "^2.6.0",

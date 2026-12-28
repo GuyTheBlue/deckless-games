@@ -26,6 +26,11 @@ logs
 .env.*
 !.env.example
 
+# Playwright browser E2E — temp PocketBase data dir + run artifacts
+tests/e2e/.tmp
+test-results
+playwright-report
+
 # Local PocketBase data (the binary + DATA, not migrations)
 pocketbase/*
 !pocketbase/README.md

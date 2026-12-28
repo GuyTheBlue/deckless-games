@@ -119,3 +119,9 @@ Suites and their prefixes:
   `admin` client. Player data uses the user's own session client/cookie.
 - Run `pnpm db:clean-test-data` if a run was killed mid-flight (or let the next
   suite's `beforeAll` heal it).
+
+## Browser E2E tier
+
+The Playwright browser tier (real Chrome + real Nuxt + a dedicated fresh
+PocketBase, one command: `pnpm test:e2e:browser`) sits on top of these 46
+handler-level tests — see `docs/e2e-browser-tests.md`.
