@@ -15,13 +15,22 @@ pocketbase/
                                                       lotr) + 35 tags from the Friends bank
                                                       (pack / season / topic / difficulty /
                                                       format / genre), seasons parented to friends
+  pb_migrations/1798458700_created_game_sessions.js   game_sessions: one row per game run (resumable
+                                                      pointers, slot_config + players snapshots),
+                                                      owner-only CRUD
+  pb_migrations/1798458701_created_game_results.js    game_results: finished-game summary row
+                                                      (session cascade delete, owner-only CRUD)
+  pb_migrations/1798545000_bind_game_deck_relations.js  adds the `deck` relation to both when the
+                                                      decks migration sorts after them (no-op
+                                                      otherwise — the 8700/8701 files attach it
+                                                      themselves when `decks` already exists)
   pb_hooks/                                           (empty — no custom server hooks needed)
 ```
 
-The remaining collections (`questions`, `decks`, `deck_slots`, `game_sessions`,
-`game_results`) arrive as their own migrations on sibling cards, and
-`docs/pocketbase-schema.md` + `scripts/pocketbase-import.mjs` are being
-rewritten to match (card `t_25d7976c`).
+The remaining collections (`questions`, `decks`, `deck_slots`) arrive as their
+own migrations on sibling cards, and `docs/pocketbase-schema.md` +
+`scripts/pocketbase-import.mjs` are being rewritten to match (card
+`t_25d7976c`).
 
 `pb_data/` (the binary's data dir) and the `pocketbase` binary itself are
 git-ignored — only the migrations ship.
