@@ -59,13 +59,40 @@ describe('NavBar — signed out', () => {
     expect(wrapper.find('[data-nav-signout]').exists()).toBe(false)
   })
 
-  it('keeps the brand link pointing home and has no MENU button', async () => {
+  it('keeps the brand link pointing home (glasses logo) and shows the MENU button', async () => {
     const wrapper = await mountNav()
 
     const home = wrapper.find('a[href="/"]')
     expect(home.exists()).toBe(true)
     expect(home.attributes('aria-label')).toBe('Deckless Card Bored Games home')
-    expect(wrapper.html()).not.toContain('MENU')
+    expect(home.find('[data-pixel-glasses]').exists()).toBe(true)
+
+    const menu = wrapper.find('[data-nav-menu]')
+    expect(menu.exists()).toBe(true)
+    expect(menu.text()).toContain('MENU')
+  })
+
+  it('the strapline is NOT in the nav bar', async () => {
+    const wrapper = await mountNav()
+
+    expect(wrapper.text()).not.toContain("Can't see? No deck? No problem!")
+  })
+
+  it('MENU opens the Nuxt UI drawer with nav links + LOGIN when signed out', async () => {
+    const wrapper = await mountNav()
+
+    await wrapper.find('[data-nav-menu]').trigger('click')
+    await nextTick()
+
+    await vi.waitFor(() => {
+      expect(document.querySelector('[data-drawer-home]')).not.toBeNull()
+    })
+
+    expect(document.querySelector('[data-drawer-home]')?.getAttribute('href')).toBe('/')
+    expect(document.querySelector('[data-drawer-play]')?.getAttribute('href')).toBe('/game/card-reading')
+    expect(document.querySelector('[data-drawer-login]')?.getAttribute('href')).toBe('/login')
+    expect(document.querySelector('[data-drawer-account]')).toBeNull()
+    expect(document.querySelector('[data-drawer-signout]')).toBeNull()
   })
 })
 
@@ -118,5 +145,22 @@ describe('NavBar — signed in', () => {
     })
 
     expect(useState<unknown>('gg-auth-user').value).toBeNull()
+  })
+
+  it('MENU drawer carries ACCOUNT + SIGN OUT and no LOGIN', async () => {
+    const wrapper = await mountNav()
+
+    await wrapper.find('[data-nav-menu]').trigger('click')
+    await nextTick()
+
+    await vi.waitFor(() => {
+      expect(document.querySelector('[data-drawer-account]')).not.toBeNull()
+    })
+
+    expect(document.querySelector('[data-drawer-account]')?.getAttribute('href')).toBe('/account')
+    const signout = document.querySelector<HTMLButtonElement>('[data-drawer-signout]')
+    expect(signout).not.toBeNull()
+    expect(signout!.tagName).toBe('BUTTON')
+    expect(document.querySelector('[data-drawer-login]')).toBeNull()
   })
 })

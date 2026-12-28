@@ -6,7 +6,7 @@
  * braai, and nobody wants to switch the lights on. Glasses it is.
  *
  * Authored as ASCII so the art is readable in the source: K = frame
- * (NES cyan), B = lens (NES blue), W = lens shine (NES white). '.' is
+ * (NES yellow), B = lens (NES blue), W = lens shine (NES white). '.' is
  * transparent. `shape-rendering="crispEdges"` keeps every square hard-edged
  * on every DPR so it stays bitmap-looking instead of blurring.
  * Decorative only: the parent link/dialog owns the labelling.
@@ -78,7 +78,7 @@ const pixels = GLASSES_ROWS.flatMap((row, y) =>
 
 /* Palette rides on the shared NES tokens — never hardcoded hex. */
 .gg-glasses__px--frame {
-  fill: var(--color-nes-cyan);
+  fill: var(--color-nes-yellow);
 }
 
 .gg-glasses__px--lens {

@@ -68,7 +68,8 @@ describe('NavBar — brand only (no MENU link)', () => {
     const brand = homeLinks.find(link => link.attributes('aria-label') === 'Deckless Card Bored Games home')
     expect(brand).toBeDefined()
     expect(brand!.text()).toContain('Deckless Card Bored Games')
-    expect(brand!.text()).toContain("Can't see? No deck? No problem!")
+    // The strapline lives in the hero + footer only — never in the nav bar.
+    expect(brand!.text()).not.toContain("Can't see? No deck? No problem!")
     expect(brand!.find('[data-pixel-glasses]').exists()).toBe(true)
   })
 
