@@ -6,7 +6,7 @@ import { BTN_GHOST, BTN_PRIMARY, CARD_UI, INPUT_UI } from '~/utils/nes-ui'
 // (POST /api/auth/forgot-password → PocketBase requestPasswordReset).
 // Ported from tappdraw's forgot-password page.
 useSeoMeta({
-  title: "Forgot Password — Card Bored Games",
+  title: "Forgot Password — Deckless Card Bored Games",
   description: 'Request a password reset link for your Guy\'s Games account.'
 })
 

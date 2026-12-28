@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "version": "0.1.0",
-  "description": "Card Bored Games — Making light of card bored. Retro 8-bit game platform by Gsquared (Nuxt 4 PWA).",
+  "description": "Deckless Card Bored Games — Can't see? No deck? No problem! Retro 8-bit game platform by Gsquared (Nuxt 4 PWA).",
   "scripts": {
     "dev": "nuxt dev",
     "build": "nuxt build",

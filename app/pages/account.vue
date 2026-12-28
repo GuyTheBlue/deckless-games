@@ -7,8 +7,8 @@ import { BTN_GHOST, BTN_OUTLINE, BTN_PRIMARY, CARD_UI } from '~/utils/nes-ui'
 // avatar id and POST /api/auth/avatar (session client, PocketBase users
 // update rule) stores that id on the user record.
 useSeoMeta({
-  title: 'Account — Card Bored Games',
-  description: 'Your Card Bored Games account and pixel avatar.'
+  title: 'Account — Deckless Card Bored Games',
+  description: 'Your Deckless Card Bored Games account and pixel avatar.'
 })
 
 const { currentUser, isAdmin, setAvatar, logout } = useAuth()

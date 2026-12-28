@@ -31,8 +31,10 @@ describe('landing page', () => {
     const html = await res.text()
 
     expect(res.status).toBe(200)
-    expect(html).toContain('CARD BORED GAMES')
-    expect(html).toContain('Making light of card bored')
+    expect(html).toContain('DECKLESS CARD BORED GAMES')
+    expect(html).toContain('Deckless Card Bored Games')
+    expect(html).toContain('where having a deck')
+    expect(html).toContain('No deck? No problem!')
     expect(html).toContain('Gsquared')
     expect(html).toContain('Clever Decks')
     expect(html).toContain('/game/card-reading')

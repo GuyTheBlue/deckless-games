@@ -36,7 +36,7 @@ migrate((app) => {
   const appName = String(settings.meta.appName || "").trim()
   if (!appName || appName === "Acme") {
     // PocketBase ships `Acme` — the reset email reads "Reset your {APP_NAME} password"
-    settings.meta.appName = "Card Bored Games"
+    settings.meta.appName = "Deckless Card Bored Games"
     dirty = true
   }
   const current = String(settings.meta.appURL || "").trim()

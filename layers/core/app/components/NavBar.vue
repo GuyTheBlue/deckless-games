@@ -22,11 +22,11 @@ async function signOut() {
 <template>
   <header class="gg-nav border-b-4 border-nes-cyan bg-nes-blue/60 px-4 py-3">
     <div class="mx-auto flex max-w-5xl items-center justify-between gap-3">
-      <NuxtLink to="/" class="gg-nav__brand" aria-label="Card Bored Games home">
+      <NuxtLink to="/" class="gg-nav__brand" aria-label="Deckless Card Bored Games home">
         <PixelGlasses class="gg-nav__glasses" :size="14" />
         <span class="gg-nav__brand-text">
-          <span class="gg-nav__brand-name font-pixel text-[10px] leading-none text-nes-yellow uppercase sm:text-xs">Card Bored Games</span>
-          <span class="gg-nav__strapline font-pixel">Making light of card bored</span>
+          <span class="gg-nav__brand-name font-pixel text-[10px] leading-none text-nes-yellow uppercase sm:text-xs">Deckless Card Bored Games</span>
+          <span class="gg-nav__strapline font-pixel">Can't see? No deck? No problem!</span>
         </span>
       </NuxtLink>
 

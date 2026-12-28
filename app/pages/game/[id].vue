@@ -69,7 +69,7 @@ const isLastCard = computed(() => (
 const cardRevealed = computed(() => !!card.value && card.value.questions.some(q => q.revealed))
 
 useSeoMeta({
-  title: () => `${game.title} — Card Bored Games`
+  title: () => `${game.title} — Deckless Card Bored Games`
 })
 </script>
 

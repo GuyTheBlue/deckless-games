@@ -1,6 +1,6 @@
-# Card Bored Games
+# Deckless Card Bored Games
 
-Making light of card bored — retro 8-bit game platform by **Gsquared**. Nuxt 4 PWA — mobile-first,
+Can't see? No deck? No problem! — retro 8-bit game platform by **Gsquared**. Nuxt 4 PWA — mobile-first,
 desktop gets the board-game layout.
 
 Stack: Nuxt 4 · Nuxt UI 4 · Tailwind CSS 4 · `@vite-pwa/nuxt` · PocketBase JS SDK · TypeScript · Vitest.

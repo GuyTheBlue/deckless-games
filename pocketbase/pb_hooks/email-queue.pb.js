@@ -77,7 +77,7 @@ cronAdd("email_queue_worker", "* * * * *", () => {
     const portRaw = parseInt(($os.getenv("NUXT_SMTP_PORT") || "").trim(), 10)
     const envPort = portRaw > 0 ? portRaw : 465
     const envFrom = ($os.getenv("NUXT_SMTP_FROM") || envUser).trim()
-    const envFromName = ($os.getenv("NUXT_SMTP_FROM_NAME") || "Card Bored Games").trim()
+    const envFromName = ($os.getenv("NUXT_SMTP_FROM_NAME") || "Deckless Card Bored Games").trim()
     const envTls = envPort === 465
 
     const current = app.settings()

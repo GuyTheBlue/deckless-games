@@ -409,7 +409,7 @@ function onGoTo(index: number) {
 }
 
 useSeoMeta({
-  title: "Clever Decks — Card Bored Games",
+  title: "Clever Decks — Deckless Card Bored Games",
   description: 'Friends trivia, read out loud: reveal the answer, mark it right or wrong, jump between cards freely.'
 })
 </script>

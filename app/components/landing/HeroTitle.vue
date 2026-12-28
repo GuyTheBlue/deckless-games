@@ -2,9 +2,11 @@
 withDefaults(defineProps<{
   title?: string
   subtitle?: string
+  blurb?: string
 }>(), {
-  title: 'CARD BORED GAMES',
-  subtitle: 'Making light of card bored'
+  title: 'DECKLESS CARD BORED GAMES',
+  subtitle: "Can't see? No deck? No problem!",
+  blurb: "Welcome to Deckless Card Bored Games—where having a deck doesn't matter. Make a deck, choose a deck, and show off your deck with giant text built for bad light and zero squinting. Can't see? No deck? No problem!"
 })
 </script>
 
@@ -22,6 +24,10 @@ withDefaults(defineProps<{
 
     <p class="gg-hero__subtitle font-pixel text-[10px] text-nes-yellow sm:text-sm">
       {{ subtitle }}
+    </p>
+
+    <p class="gg-hero__blurb">
+      {{ blurb }}
     </p>
   </section>
 </template>
@@ -53,6 +59,14 @@ withDefaults(defineProps<{
 .gg-hero__subtitle {
   letter-spacing: 0.12em;
   text-transform: uppercase;
+}
+
+.gg-hero__blurb {
+  max-width: 42rem;
+  font-size: clamp(0.55rem, 2.6vw, 0.7rem);
+  line-height: 1.9;
+  color: var(--color-nes-white);
+  opacity: 0.85;
 }
 
 .gg-hero__kicker {

@@ -65,10 +65,10 @@ describe('NavBar — brand only (no MENU link)', () => {
     const homeLinks = wrapper.findAll('a[href="/"]')
     expect(homeLinks).toHaveLength(1)
 
-    const brand = homeLinks.find(link => link.attributes('aria-label') === 'Card Bored Games home')
+    const brand = homeLinks.find(link => link.attributes('aria-label') === 'Deckless Card Bored Games home')
     expect(brand).toBeDefined()
-    expect(brand!.text()).toContain('Card Bored Games')
-    expect(brand!.text()).toContain('Making light of card bored')
+    expect(brand!.text()).toContain('Deckless Card Bored Games')
+    expect(brand!.text()).toContain("Can't see? No deck? No problem!")
     expect(brand!.find('[data-pixel-glasses]').exists()).toBe(true)
   })
 
@@ -107,8 +107,9 @@ describe('HeroTitle — kicker + wordmark', () => {
     mounted.push(wrapper)
 
     expect(wrapper.find('.gg-hero__kicker').text()).toContain('PRESS START')
-    expect(wrapper.find('.gg-hero__title').text()).toBe('CARD BORED GAMES')
-    expect(wrapper.find('.gg-hero__subtitle').text()).toBe('Making light of card bored')
+    expect(wrapper.find('.gg-hero__title').text()).toBe('DECKLESS CARD BORED GAMES')
+    expect(wrapper.find('.gg-hero__subtitle').text()).toBe("Can't see? No deck? No problem!")
+    expect(wrapper.find('.gg-hero__blurb').text()).toContain('Make a deck, choose a deck')
     expect(wrapper.find('[data-pixel-glasses]').exists()).toBe(true)
   })
 })

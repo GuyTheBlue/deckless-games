@@ -31,8 +31,8 @@
         >
         <span>Gsquared</span>
       </a>
-      <span class="gg-shell__title">Card Bored Games</span>
-      <span class="gg-shell__strapline">Making light of card bored</span>
+      <span class="gg-shell__title">Deckless Card Bored Games</span>
+      <span class="gg-shell__strapline">Can't see? No deck? No problem!</span>
       <span class="gg-shell__author">Guy Meaker</span>
       <span class="gg-shell__blink gg-blink">PRESS START</span>
     </footer>

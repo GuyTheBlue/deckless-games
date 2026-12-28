@@ -24,7 +24,7 @@ const FRAME = [0x35, 0xe0, 0xff]
 const MARK = [0xff, 0xd9, 0x3d]
 const WHITE = [0xf4, 0xf4, 0xf4]
 
-// 14x7 pixel glasses mark ("Card Bored Games" — the inside joke: trivia cards
+// 14x7 pixel glasses mark ("Deckless Card Bored Games" — the inside joke: trivia cards
 // are too small to read around the braai). K = frame, B = lens, W = shine,
 // '.' = background. Mirrors layers/core/app/components/PixelGlasses.vue.
 const GLASSES_ROWS = [
