@@ -112,6 +112,12 @@ export default defineNuxtConfig({
   },
 
   runtimeConfig: {
+    // Server-only PocketBase admin (superuser) credentials — used by
+    // useServerPocketBaseAdmin() for privileged writes (creating users at
+    // registration). Overridable at runtime with NUXT_POCKETBASE_ADMIN_EMAIL /
+    // NUXT_POCKETBASE_ADMIN_PASSWORD. Never exposed to the client.
+    pocketbaseAdminEmail: process.env.NUXT_POCKETBASE_ADMIN_EMAIL || '',
+    pocketbaseAdminPassword: process.env.NUXT_POCKETBASE_ADMIN_PASSWORD || '',
     public: {
       // PocketBase base URL — overridable at runtime with NUXT_PUBLIC_POCKETBASE_URL.
       pocketBaseUrl: process.env.NUXT_PUBLIC_POCKETBASE_URL || 'http://127.0.0.1:8090',

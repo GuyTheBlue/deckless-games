@@ -1,39 +1,179 @@
 /**
- * Auth stub (core layer).
+ * PocketBase auth (core layer) — the single auth surface the UI talks to.
  *
- * Real auth lands with the PocketBase integration: a sign-in against the
- * PocketBase `users` collection, with the session token kept in the PB SDK's
- * auth store. Until then this reports signed-out and refuses sign-in so no
- * caller can mistake a stub for a working login.
+ * The session is a `pb_auth` cookie written by the `/api/auth/*` server routes
+ * and read by the PocketBase JS SDK's CookieAuthStore (app/plugins/pocketbase.client.ts).
+ * On SSR the user is hydrated from that cookie (expired/malformed tokens count
+ * as signed out); after any auth mutation the SDK store is re-synced from the
+ * cookie so SDK calls carry the new token.
+ *
+ *   login(email, password)   → POST /api/auth/login
+ *   register({...})          → POST /api/auth/register
+ *   logout()                 → POST /api/auth/logout, clears SDK store + caches
+ *   refresh()                → GET  /api/auth/me (revalidates + rotates cookie)
+ *   uploadAvatar(file)       → POST /api/auth/avatar (multipart)
  */
-export interface AuthUser {
-  id: string
-  name: string
+import type { BaseAuthStore } from 'pocketbase'
+import type { ComputedRef } from 'vue'
+import {
+  PB_AUTH_COOKIE,
+  httpErrorStatus,
+  parsePbAuthCookie,
+  readPbAuthCookieFromDocument,
+  syncPocketBaseAuthStore,
+  userFromAuthCookie
+} from '../../../../app/utils/pb-auth'
+import type { AuthUser } from '../../../../app/utils/pb-auth'
+
+export type { AuthUser }
+
+export interface RegisterInput {
   email: string
+  password: string
+  name: string
+  passwordConfirm?: string
 }
 
 export interface AuthState {
+  /** Reactive current user (null when signed out). */
   user: AuthUser | null
-  isSignedIn: boolean
-  signIn: (email: string, password: string) => Promise<{ ok: boolean, reason?: string }>
-  signOut: () => void
+  /** Read-only alias of `user` — the signed-in user or null. */
+  currentUser: ComputedRef<AuthUser | null>
+  isSignedIn: ComputedRef<boolean>
+  login: (email: string, password: string) => Promise<AuthUser>
+  register: (input: RegisterInput) => Promise<AuthUser>
+  logout: () => Promise<void>
+  refresh: () => Promise<AuthUser | null>
+  uploadAvatar: (file: File) => Promise<AuthUser>
+}
+
+interface AuthResponse {
+  user: AuthUser | null
+}
+
+type AuthStoreLike = Pick<BaseAuthStore, 'save' | 'clear'>
+
+/** Cookie-derived user for the first render (SSR and client hydration). */
+function initialAuthUser(): AuthUser | null {
+  const config = useRuntimeConfig()
+  const raw = useCookie<unknown>(PB_AUTH_COOKIE, { default: () => null }).value
+  const cookie = parsePbAuthCookie(raw)
+  return userFromAuthCookie(cookie, config.public.pocketBaseUrl)
+}
+
+/** The client PocketBase SDK's auth store, when the plugin has provided one. */
+function clientAuthStore(nuxtApp: ReturnType<typeof useNuxtApp>): AuthStoreLike | null {
+  const pb = (nuxtApp as unknown as { $pb?: { authStore?: AuthStoreLike } }).$pb
+  return pb?.authStore ?? null
 }
 
 export function useAuth(): AuthState {
-  const user = useState<AuthUser | null>('gg-auth-user', () => null)
+  const user = useState<AuthUser | null>('gg-auth-user', initialAuthUser)
+  const nuxtApp = useNuxtApp()
 
-  async function signIn(_email: string, _password: string) {
-    return { ok: false, reason: 'auth-not-implemented' }
+  /** Pull the freshly written `pb_auth` cookie into the SDK's auth store. */
+  function syncClientStore(): void {
+    if (import.meta.server) return
+    const store = clientAuthStore(nuxtApp)
+    if (store) syncPocketBaseAuthStore(store, readPbAuthCookieFromDocument())
   }
 
-  function signOut() {
+  function clearClientStore(): void {
+    if (import.meta.server) return
+    clientAuthStore(nuxtApp)?.clear()
+  }
+
+  async function login(email: string, password: string): Promise<AuthUser> {
+    const res = await $fetch<AuthResponse>('/api/auth/login', {
+      method: 'POST',
+      body: { email, password }
+    })
+    if (!res?.user) throw new Error('Sign-in returned no user.')
+    user.value = res.user
+    syncClientStore()
+    return res.user
+  }
+
+  async function register(input: RegisterInput): Promise<AuthUser> {
+    const res = await $fetch<AuthResponse>('/api/auth/register', {
+      method: 'POST',
+      body: {
+        email: input.email,
+        password: input.password,
+        passwordConfirm: input.passwordConfirm ?? input.password,
+        name: input.name
+      }
+    })
+    if (!res?.user) throw new Error('Registration returned no user.')
+    user.value = res.user
+    syncClientStore()
+    return res.user
+  }
+
+  async function logout(): Promise<void> {
+    try {
+      await $fetch('/api/auth/logout', { method: 'POST' })
+    }
+    catch {
+      // Even if the server is unreachable, drop the local session below.
+    }
     user.value = null
+    if (import.meta.client) {
+      clearClientStore()
+      // Shared-device safety net: the next user should not see cached assets.
+      if (typeof caches !== 'undefined') {
+        try {
+          const names = await caches.keys()
+          await Promise.all(names.map(name => caches.delete(name)))
+        }
+        catch {
+          // Cache API unavailable (private mode / insecure context) — ignore.
+        }
+      }
+    }
   }
+
+  async function refresh(): Promise<AuthUser | null> {
+    try {
+      const res = await $fetch<AuthResponse>('/api/auth/me')
+      user.value = res?.user ?? null
+      syncClientStore()
+      return user.value
+    }
+    catch (err) {
+      if (httpErrorStatus(err) === 401) {
+        user.value = null
+        clearClientStore()
+        return null
+      }
+      throw err
+    }
+  }
+
+  async function uploadAvatar(file: File): Promise<AuthUser> {
+    const form = new FormData()
+    form.append('avatar', file, file.name || 'avatar')
+    const res = await $fetch<AuthResponse>('/api/auth/avatar', {
+      method: 'POST',
+      body: form
+    })
+    if (!res?.user) throw new Error('Avatar upload returned no user.')
+    user.value = res.user
+    syncClientStore()
+    return res.user
+  }
+
+  const currentUser = computed(() => user.value)
+  const isSignedIn = computed(() => user.value !== null)
 
   return {
     get user() { return user.value },
-    get isSignedIn() { return user.value !== null },
-    signIn,
-    signOut
+    currentUser,
+    isSignedIn,
+    login,
+    register,
+    logout,
+    refresh,
+    uploadAvatar
   }
 }

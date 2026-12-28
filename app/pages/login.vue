@@ -1,0 +1,177 @@
+<script setup lang="ts">
+import { safeAuthRedirect } from '~/utils/auth-guards'
+import { authErrorMessage } from '~/utils/pb-auth'
+import { BTN_GHOST, BTN_PRIMARY, CARD_UI, INPUT_UI } from '~/utils/nes-ui'
+
+// Email + password sign-in against PocketBase (via POST /api/auth/login).
+// A `?redirect=` query sends the player back to the page the guard bounced
+// them from — same-origin paths only.
+useSeoMeta({
+  title: "Sign In — Guy's Games",
+  description: 'Sign in to your Guy\'s Games account.'
+})
+
+const route = useRoute()
+const { login } = useAuth()
+
+const email = ref('')
+const password = ref('')
+const pending = ref(false)
+const error = ref('')
+
+const redirectTarget = computed(() => safeAuthRedirect(route.query.redirect, '/'))
+const registerLink = computed(() => ({
+  path: '/register',
+  query: typeof route.query.redirect === 'string' && route.query.redirect
+    ? { redirect: route.query.redirect }
+    : {}
+}))
+
+async function submit() {
+  if (pending.value) return
+  error.value = ''
+  const cleanEmail = email.value.trim()
+  if (!cleanEmail || !password.value) {
+    error.value = 'Enter your email and password.'
+    return
+  }
+  pending.value = true
+  try {
+    await login(cleanEmail, password.value)
+    await navigateTo(redirectTarget.value)
+  }
+  catch (err) {
+    error.value = authErrorMessage(err, 'Could not sign you in. Try again.')
+  }
+  finally {
+    pending.value = false
+  }
+}
+</script>
+
+<template>
+  <section class="gg-auth">
+    <UCard class="gg-auth__card" :ui="CARD_UI">
+      <template #header>
+        <h1 class="gg-auth__title font-pixel">
+          SIGN IN
+        </h1>
+      </template>
+
+      <form class="gg-auth__form" data-login-form method="post" @submit.prevent="submit">
+        <label class="gg-auth__label font-pixel" for="login-email">EMAIL</label>
+        <UInput
+          id="login-email"
+          v-model="email"
+          class="gg-auth__field"
+          data-login-email
+          type="email"
+          name="email"
+          autocomplete="email"
+          placeholder="YOU@EXAMPLE.COM"
+          aria-label="Email"
+          :ui="INPUT_UI"
+          :disabled="pending"
+        />
+
+        <label class="gg-auth__label font-pixel" for="login-password">PASSWORD</label>
+        <UInput
+          id="login-password"
+          v-model="password"
+          class="gg-auth__field"
+          data-login-password
+          type="password"
+          name="password"
+          autocomplete="current-password"
+          placeholder="PASSWORD"
+          aria-label="Password"
+          :ui="INPUT_UI"
+          :disabled="pending"
+        />
+
+        <p v-if="error" class="gg-auth__error font-pixel" role="alert" data-auth-error>
+          {{ error }}
+        </p>
+
+        <div class="gg-auth__actions">
+          <UButton
+            type="submit"
+            class="gg-auth__submit font-pixel"
+            data-login-submit
+            :ui="{ base: BTN_PRIMARY }"
+            :label="pending ? 'SIGNING IN…' : 'SIGN IN'"
+            :loading="pending"
+            :disabled="pending"
+          />
+        </div>
+
+        <p class="gg-auth__switch font-pixel">
+          NO ACCOUNT?
+          <UButton
+            class="font-pixel"
+            data-register-link
+            :to="registerLink"
+            :ui="{ base: BTN_GHOST }"
+            label="CREATE ONE"
+          />
+        </p>
+      </form>
+    </UCard>
+  </section>
+</template>
+
+<style scoped>
+.gg-auth {
+  display: flex;
+  justify-content: center;
+  padding: 2rem 1rem;
+}
+
+.gg-auth__card {
+  width: 100%;
+  max-width: 26rem;
+}
+
+.gg-auth__title {
+  font-size: 12px;
+  letter-spacing: 0.12em;
+  color: var(--color-nes-yellow);
+}
+
+.gg-auth__form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.gg-auth__label {
+  font-size: 8px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--color-nes-cyan);
+}
+
+.gg-auth__error {
+  font-size: 8px;
+  line-height: 1.8;
+  letter-spacing: 0.06em;
+  color: var(--color-nes-yellow);
+}
+
+.gg-auth__actions {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 0.35rem;
+}
+
+.gg-auth__switch {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem;
+  margin-top: 0.5rem;
+  font-size: 8px;
+  letter-spacing: 0.08em;
+  color: color-mix(in srgb, var(--color-nes-white) 70%, transparent);
+}
+</style>
