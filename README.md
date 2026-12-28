@@ -25,6 +25,34 @@ superuser, so `NUXT_POCKETBASE_ADMIN_EMAIL` / `NUXT_POCKETBASE_ADMIN_PASSWORD`
 must be in the root `.env` AND the dev server restarted after writing it —
 otherwise the route answers 503 "admin credentials are not configured".
 
+## Test data (seed)
+
+```bash
+pnpm db:seed-test-data      # idempotent — safe to re-run after a wipe
+```
+
+Seeds a known player, deck and games against the running PocketBase
+(superuser from `.env`, defaults `admin@example.com` / `admin123`):
+
+| what | value |
+|---|---|
+| test player | `batman-test@guygames.local` / `TestPlayer123!` (regular user) |
+| test admin | `batman-admin@guygames.local` / `TestAdmin123!` — gets `role = admin` once the admin-role card adds `users.role`; until then it's a plain user and the script says so |
+| test deck | **Test Deck** — custom deck owned by the test player, 4 slots with mixed tag filters (Season 1 / Multiple Choice / Open / any Friends) |
+| game sessions | 1 in-progress card-reading (one-for-one, turn 2 of 3), 1 in-progress free-play (turn 2 of 3), 1 finished card-reading (all marks set) |
+| game results | the finished session's `game_results` row — 2 correct, 1 wrong, 3 unanswered, per-seat tallies |
+
+The script checks the 1,180 XLSX Friends questions and the 4 system decks are
+present (run the migrations + import first) and builds the session snapshots
+from real question `external_id`s, so the seeded in-progress games actually
+resume in the app as `batman-test@guygames.local`.
+
+Idempotency keys: users by email, deck by slug `test-deck`, slots by
+`(deck, position)`, sessions by owner + `deck_name` + deterministic `started_at`,
+results by `session`. `pnpm db:clean-test-data` sweeps every `TEST-` / `test-`
+row — that includes the test deck (its slug is `test-deck`), while the seeded
+users and sessions stay; re-run the seed to rebuild the deck.
+
 ## Layout
 
 ```

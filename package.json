@@ -16,6 +16,7 @@
     "test:integration": "vitest run --config vitest.integration.config.ts",
     "test:e2e": "vitest run --config vitest.e2e.config.ts",
     "db:clean-test-data": "node scripts/clean-test-data.mjs",
+    "db:seed-test-data": "node scripts/seed-test-data.mjs",
     "test:watch": "vitest",
     "pwa:icons": "node scripts/generate-icons.mjs"
   },
