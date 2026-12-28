@@ -15,6 +15,7 @@ import { mountSuspended } from '@nuxt/test-utils/runtime'
 import NavBar from '../../layers/core/app/components/NavBar.vue'
 import BuyMeACoffee from '../../layers/core/app/components/BuyMeACoffee.vue'
 import PixelCoin from '../../layers/core/app/components/PixelCoin.vue'
+import PixelGlasses from '../../layers/core/app/components/PixelGlasses.vue'
 import PixelCoffeeCup from '../../layers/core/app/components/PixelCoffeeCup.vue'
 import LandingPage from '../../app/pages/index.vue'
 import DefaultLayout from '../../app/layouts/default.vue'
@@ -64,9 +65,11 @@ describe('NavBar — brand only (no MENU link)', () => {
     const homeLinks = wrapper.findAll('a[href="/"]')
     expect(homeLinks).toHaveLength(1)
 
-    const brand = homeLinks.find(link => link.attributes('aria-label') === "Guy's Games home")
+    const brand = homeLinks.find(link => link.attributes('aria-label') === 'Card Bored Games home')
     expect(brand).toBeDefined()
-    expect(brand!.text()).toContain("Guy's Games")
+    expect(brand!.text()).toContain('Card Bored Games')
+    expect(brand!.text()).toContain('Making light of card bored')
+    expect(brand!.find('[data-pixel-glasses]').exists()).toBe(true)
   })
 
   it('does NOT host the coffee coin in the nav bar', async () => {
@@ -99,12 +102,14 @@ describe('Landing page — Buy Me a Coffee is its own element', () => {
 })
 
 describe('HeroTitle — kicker + wordmark', () => {
-  it('uses PRESS START as the kicker and Gsquared as the subtitle', async () => {
+  it('uses PRESS START as the kicker, the new wordmark and the strapline as the subtitle', async () => {
     const wrapper = await mountSuspended(HeroTitle)
     mounted.push(wrapper)
 
     expect(wrapper.find('.gg-hero__kicker').text()).toContain('PRESS START')
-    expect(wrapper.find('.gg-hero__subtitle').text()).toBe('Gsquared')
+    expect(wrapper.find('.gg-hero__title').text()).toBe('CARD BORED GAMES')
+    expect(wrapper.find('.gg-hero__subtitle').text()).toBe('Making light of card bored')
+    expect(wrapper.find('[data-pixel-glasses]').exists()).toBe(true)
   })
 })
 
@@ -148,6 +153,27 @@ describe('PixelCoin — bitmap sprite', () => {
     const rects = wrapper.findAll('rect')
     // One square per painted cell; the coin body has plenty of them.
     expect(rects.length).toBeGreaterThan(80)
+    for (const rect of rects) {
+      expect(rect.attributes('width')).toBe('1')
+      expect(rect.attributes('height')).toBe('1')
+    }
+  })
+})
+
+describe('PixelGlasses — brand bitmap sprite', () => {
+  it('draws the 14x7 glasses grid as crisp single-unit rects', async () => {
+    const wrapper = await mountSuspended(PixelGlasses)
+    const svg = wrapper.find('[data-pixel-glasses]')
+
+    expect(svg.attributes('viewBox')).toBe('0 0 14 7')
+    expect(svg.attributes('shape-rendering')).toBe('crispEdges')
+    expect(svg.attributes('aria-hidden')).toBe('true')
+
+    const rects = wrapper.findAll('rect')
+    expect(rects.length).toBe(82)
+    expect(wrapper.findAll('.gg-glasses__px--frame').length).toBeGreaterThan(0)
+    expect(wrapper.findAll('.gg-glasses__px--lens').length).toBeGreaterThan(0)
+    expect(wrapper.findAll('.gg-glasses__px--shine').length).toBe(2)
     for (const rect of rects) {
       expect(rect.attributes('width')).toBe('1')
       expect(rect.attributes('height')).toBe('1')

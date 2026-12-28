@@ -65,7 +65,7 @@ describe('NavBar — signed out', () => {
 
     const home = wrapper.find('a[href="/"]')
     expect(home.exists()).toBe(true)
-    expect(home.attributes('aria-label')).toBe("Guy's Games home")
+    expect(home.attributes('aria-label')).toBe('Card Bored Games home')
     expect(wrapper.html()).not.toContain('MENU')
   })
 })
@@ -89,7 +89,7 @@ describe('NavBar — signed in', () => {
     expect(signout.text()).toContain('SIGN OUT')
 
     expect(wrapper.find('[data-nav-login]').exists()).toBe(false)
-    expect(wrapper.find('a[href="/"]').attributes('aria-label')).toBe("Guy's Games home")
+    expect(wrapper.find('a[href="/"]').attributes('aria-label')).toBe('Card Bored Games home')
   })
 
   it('SIGN OUT calls logout() and redirects to /', async () => {

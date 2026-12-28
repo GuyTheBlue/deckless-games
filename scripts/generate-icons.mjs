@@ -2,7 +2,7 @@
 /**
  * Retro 8-bit PWA icon generator — zero dependencies (node:zlib only).
  *
- * Draws the "GG" pixel monogram on a 16x16 logical grid, scales it nearest-
+ * Draws the glasses pixel mark on a 16x16 logical grid, scales it nearest-
  * neighbour to each icon size and writes real PNGs.
  *
  *   node scripts/generate-icons.mjs
@@ -22,17 +22,22 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const BG = [0x0b, 0x1f, 0x6b]
 const FRAME = [0x35, 0xe0, 0xff]
 const MARK = [0xff, 0xd9, 0x3d]
+const WHITE = [0xf4, 0xf4, 0xf4]
 
-// 11x7 pixel "GG" mark — '1' paints, '.' is background.
-const MARK_ROWS = [
-  '01110..01110',
-  '10001..10001',
-  '10000..10000',
-  '10000..10000',
-  '10111..10111',
-  '10001..10001',
-  '01110..01110'
+// 14x7 pixel glasses mark ("Card Bored Games" — the inside joke: trivia cards
+// are too small to read around the braai). K = frame, B = lens, W = shine,
+// '.' = background. Mirrors layers/core/app/components/PixelGlasses.vue.
+const GLASSES_ROWS = [
+  'KKKKKK..KKKKKK',
+  'KBBBBK..KBBBBK',
+  'KBBBBK..KBBBBK',
+  'KBWBBKKKKBWBBK',
+  'KBBBBK..KBBBBK',
+  'KBBBBK..KBBBBK',
+  '.KKKK....KKKK.'
 ]
+
+const SHADE_COLOUR = { K: MARK, B: BG, W: WHITE }
 
 const GRID = 16
 
@@ -49,14 +54,15 @@ function buildGrid({ frame }) {
     }
   }
 
-  const markW = MARK_ROWS[0].length
-  const markH = MARK_ROWS.length
+  const markW = GLASSES_ROWS[0].length
+  const markH = GLASSES_ROWS.length
   const x0 = Math.floor((GRID - markW) / 2)
   const y0 = Math.floor((GRID - markH) / 2)
 
   for (let r = 0; r < markH; r++) {
     for (let c = 0; c < markW; c++) {
-      if (MARK_ROWS[r][c] === '1') grid[y0 + r][x0 + c] = MARK
+      const cell = GLASSES_ROWS[r][c]
+      if (cell !== '.') grid[y0 + r][x0 + c] = SHADE_COLOUR[cell]
     }
   }
 

@@ -9,7 +9,7 @@ import { usePasswordStrength } from '~/composables/usePasswordStrength'
 // the local session is dropped (a password change rotates the PB token) and
 // the player is sent to /login. Ported from tappdraw's reset-password page.
 useSeoMeta({
-  title: "Reset Password — Guy's Games",
+  title: "Reset Password — Card Bored Games",
   description: 'Choose a new password for your Guy\'s Games account.',
   robots: 'noindex'
 })

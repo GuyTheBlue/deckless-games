@@ -6,7 +6,7 @@ import { BTN_GHOST, BTN_OUTLINE, BTN_PRIMARY, CARD_UI } from '~/utils/nes-ui'
 // The avatar goes through POST /api/auth/avatar (session client, PocketBase
 // users update rule), which writes the refreshed record back into `pb_auth`.
 useSeoMeta({
-  title: "Account — Guy's Games",
+  title: "Account — Card Bored Games",
   description: 'Your Guy\'s Games account and avatar.'
 })
 

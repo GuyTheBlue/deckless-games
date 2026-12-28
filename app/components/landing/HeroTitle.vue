@@ -3,8 +3,8 @@ withDefaults(defineProps<{
   title?: string
   subtitle?: string
 }>(), {
-  title: 'GUY\'S GAMES',
-  subtitle: 'Gsquared'
+  title: 'CARD BORED GAMES',
+  subtitle: 'Making light of card bored'
 })
 </script>
 
@@ -13,6 +13,8 @@ withDefaults(defineProps<{
     <p class="gg-hero__kicker font-pixel text-[9px] text-nes-cyan sm:text-[10px]">
       &gt; PRESS START
     </p>
+
+    <PixelGlasses class="gg-hero__glasses" :size="28" />
 
     <h1 class="gg-hero__title font-pixel">
       {{ title }}
@@ -32,6 +34,10 @@ withDefaults(defineProps<{
   gap: 1rem;
   text-align: center;
   padding: 1.5rem 1rem 0.5rem;
+}
+
+.gg-hero__glasses {
+  margin-bottom: 0.25rem;
 }
 
 .gg-hero__title {

@@ -20,9 +20,12 @@ async function signOut() {
 <template>
   <header class="gg-nav border-b-4 border-nes-cyan bg-nes-blue/60 px-4 py-3">
     <div class="mx-auto flex max-w-5xl items-center justify-between gap-3">
-      <NuxtLink to="/" class="gg-nav__brand" aria-label="Guy's Games home">
-        <span class="gg-nav__dot" aria-hidden="true" />
-        <span class="font-pixel text-[10px] leading-none text-nes-yellow uppercase sm:text-xs">Guy's Games</span>
+      <NuxtLink to="/" class="gg-nav__brand" aria-label="Card Bored Games home">
+        <PixelGlasses class="gg-nav__glasses" :size="14" />
+        <span class="gg-nav__brand-text">
+          <span class="gg-nav__brand-name font-pixel text-[10px] leading-none text-nes-yellow uppercase sm:text-xs">Card Bored Games</span>
+          <span class="gg-nav__strapline font-pixel">Making light of card bored</span>
+        </span>
       </NuxtLink>
 
       <nav class="gg-nav__actions" aria-label="Account">
@@ -56,11 +59,19 @@ async function signOut() {
   text-decoration: none;
 }
 
-.gg-nav__dot {
-  width: 10px;
-  height: 10px;
-  background: var(--color-nes-cyan);
-  box-shadow: 0 0 0 2px var(--color-nes-black), 0 0 8px var(--color-nes-cyan);
+.gg-nav__brand-text {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.gg-nav__strapline {
+  font-size: 6px;
+  line-height: 1;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-nes-cyan);
+  white-space: nowrap;
 }
 
 .gg-nav__actions {

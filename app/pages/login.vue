@@ -7,7 +7,7 @@ import { BTN_GHOST, BTN_PRIMARY, CARD_UI, INPUT_UI } from '~/utils/nes-ui'
 // A `?redirect=` query sends the player back to the page the guard bounced
 // them from — same-origin paths only. `?reset=1` shows a post-reset notice.
 useSeoMeta({
-  title: "Sign In — Guy's Games",
+  title: "Sign In — Card Bored Games",
   description: 'Sign in to your Guy\'s Games account.'
 })
 

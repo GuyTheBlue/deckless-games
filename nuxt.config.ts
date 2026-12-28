@@ -97,11 +97,11 @@ export default defineNuxtConfig({
   app: {
     head: {
       htmlAttrs: { lang: 'en' },
-      title: "Guy's Games",
+      title: 'Card Bored Games',
       meta: [
         { name: 'theme-color', content: skinTheme.theme_color },
         { name: 'viewport', content: 'width=device-width, initial-scale=1, viewport-fit=cover' },
-        { name: 'description', content: skinTheme.description ?? 'Retro 8-bit games by Gsquared Productions.' },
+        { name: 'description', content: skinTheme.description ?? 'Making light of card bored. Retro 8-bit games by Gsquared.' },
         { name: 'apple-mobile-web-app-capable', content: 'yes' }
       ],
       link: [
@@ -141,7 +141,7 @@ export default defineNuxtConfig({
     manifest: {
       name: skinTheme.name,
       short_name: skinTheme.short_name,
-      description: skinTheme.description ?? 'Retro 8-bit games by Gsquared Productions.',
+      description: skinTheme.description ?? 'Making light of card bored. Retro 8-bit games by Gsquared.',
       lang: 'en',
       start_url: skinTheme.start_url,
       display: skinTheme.display,

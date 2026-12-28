@@ -9,7 +9,7 @@ import { usePasswordStrength } from '~/composables/usePasswordStrength'
 // writes the session cookie). The password rules match the strength meter
 // (ported from tappdraw): 8+ chars, upper, lower, number, symbol, no spaces.
 useSeoMeta({
-  title: "Create Account — Guy's Games",
+  title: "Create Account — Card Bored Games",
   description: 'Create a Guy\'s Games account.'
 })
 

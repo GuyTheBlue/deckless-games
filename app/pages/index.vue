@@ -25,8 +25,8 @@ onMounted(() => {
 })
 
 useSeoMeta({
-  title: "Guy's Games — Gsquared",
-  description: 'Retro 8-bit games by Gsquared. Pick a game and press start.'
+  title: 'Card Bored Games — Making light of card bored',
+  description: 'Making light of card bored. Retro 8-bit games by Gsquared. Pick a game and press start.'
 })
 </script>
 

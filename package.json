@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "version": "0.1.0",
-  "description": "Guy's Games — Gsquared Productions. Retro 8-bit game platform (Nuxt 4 PWA).",
+  "description": "Card Bored Games — Making light of card bored. Retro 8-bit game platform by Gsquared (Nuxt 4 PWA).",
   "scripts": {
     "dev": "nuxt dev",
     "build": "nuxt build",

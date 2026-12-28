@@ -31,6 +31,8 @@
         >
         <span>Gsquared</span>
       </a>
+      <span class="gg-shell__title">Card Bored Games</span>
+      <span class="gg-shell__strapline">Making light of card bored</span>
       <span class="gg-shell__author">Guy Meaker</span>
       <span class="gg-shell__blink gg-blink">PRESS START</span>
     </footer>
@@ -81,6 +83,14 @@
   width: auto;
   /* Logo art is black ink on transparent — flip to light for the dark shell. */
   filter: invert(1);
+}
+
+.gg-shell__title {
+  color: var(--color-nes-yellow);
+}
+
+.gg-shell__strapline {
+  color: var(--color-nes-cyan);
 }
 
 .gg-shell__blink {

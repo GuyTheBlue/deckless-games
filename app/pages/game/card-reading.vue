@@ -409,7 +409,7 @@ function onGoTo(index: number) {
 }
 
 useSeoMeta({
-  title: "Card Reading Trivia — Guy's Games",
+  title: "Card Reading Trivia — Card Bored Games",
   description: 'Friends trivia, read out loud: reveal the answer, mark it right or wrong, jump between cards freely.'
 })
 </script>

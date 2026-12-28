@@ -31,7 +31,8 @@ describe('landing page', () => {
     const html = await res.text()
 
     expect(res.status).toBe(200)
-    expect(html).toContain('GUY')
+    expect(html).toContain('CARD BORED GAMES')
+    expect(html).toContain('Making light of card bored')
     expect(html).toContain('Gsquared')
     expect(html).toContain('Card Reading Trivia')
     expect(html).toContain('/game/card-reading')

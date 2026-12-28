@@ -1,5 +1,5 @@
 /**
- * Guy's Games transactional email templates (ported from tappdraw, re-branded).
+ * Card Bored Games transactional email templates (ported from tappdraw, re-branded).
  *
  * Note: PocketBase's own auth emails (password reset via
  * onMailerRecordPasswordResetSend in pb_hooks/email-queue.pb.js) are rendered
@@ -38,20 +38,20 @@ const emailShell = ({ heading, body, ctaText, ctaUrl, mutedNote }: EmailShell): 
 
 export const verificationEmailTemplate = (name: string, verificationUrl: string): EmailContent => {
   return {
-    subject: "Guy's Games - Verify Your Email Address",
+    subject: 'Card Bored Games - Verify Your Email Address',
     html: emailShell({
       heading: `Verify Your Email, ${name}`,
       body: 'Thanks for signing up. Click the button below to verify your email address and finish setting up your player account.',
       ctaText: 'Verify Email Address',
       ctaUrl: verificationUrl,
-      mutedNote: "If you did not register for Guy's Games, please ignore this email."
+      mutedNote: 'If you did not register for Card Bored Games, please ignore this email.'
     })
   }
 }
 
 export const passwordResetEmailTemplate = (name: string, resetUrl: string): EmailContent => {
   return {
-    subject: "Guy's Games - Reset Your Password",
+    subject: 'Card Bored Games - Reset Your Password',
     html: emailShell({
       heading: `Password Reset Request, ${name}`,
       body: 'We received a request to reset your password. Click the button below to choose a new one.',
@@ -64,10 +64,10 @@ export const passwordResetEmailTemplate = (name: string, resetUrl: string): Emai
 
 export const emailChangeEmailTemplate = (name: string, confirmUrl: string, newEmail: string): EmailContent => {
   return {
-    subject: "Guy's Games - Confirm Your New Email Address",
+    subject: 'Card Bored Games - Confirm Your New Email Address',
     html: emailShell({
       heading: `Confirm Your New Email, ${name}`,
-      body: `You asked to change the email address on your Guy's Games account to <strong>${newEmail}</strong>. Click the button below to confirm — your sign-in email is updated the moment you click.`,
+      body: `You asked to change the email address on your Card Bored Games account to <strong>${newEmail}</strong>. Click the button below to confirm — your sign-in email is updated the moment you click.`,
       ctaText: 'Confirm New Email',
       ctaUrl: confirmUrl,
       mutedNote: 'This link will expire in 24 hours. If you did not request this change, you can safely ignore this email — your current email address stays the same.'

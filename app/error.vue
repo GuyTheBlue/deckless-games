@@ -70,7 +70,7 @@ const skullPixels = SKULL_ROWS.flatMap((row, y) =>
 )
 
 useHead({
-  title: computed(() => `${code.value} ${label.value} — Guy's Games`),
+  title: computed(() => `${code.value} ${label.value} — Card Bored Games`),
   meta: [{ name: 'robots', content: 'noindex' }]
 })
 
@@ -148,7 +148,7 @@ function goHome() {
       </main>
 
       <footer class="gg-error__footer font-pixel">
-        <span>Guy's Games</span>
+        <span>Card Bored Games</span>
         <span class="gg-error__footer-brand">Gsquared · Guy Meaker</span>
       </footer>
     </div>
