@@ -40,7 +40,7 @@ const record = {
   collectionName: 'users',
   email: 'player@example.com',
   name: 'Player One',
-  avatar: 'avatar_abc.png',
+  avatar: 'friends-monica',
   verified: true
 }
 
@@ -96,24 +96,31 @@ describe('pbFileUrl / toAuthUser / userFromAuthCookie', () => {
     expect(pbFileUrl('http://pb.local', record, '')).toBe('')
   })
 
-  it('maps a PocketBase record to the public AuthUser shape', () => {
-    expect(toAuthUser(record, 'http://pb.local')).toEqual({
+  it('maps a PocketBase record to the public AuthUser shape (avatar = pixel avatar id)', () => {
+    expect(toAuthUser(record)).toEqual({
       id: 'user1',
       email: 'player@example.com',
       name: 'Player One',
-      avatar: 'avatar_abc.png',
-      avatarUrl: 'http://pb.local/api/files/pbc_users/user1/avatar_abc.png',
+      avatar: 'friends-monica',
       role: 'player',
       verified: true
     })
-    expect(toAuthUser(null, 'http://pb.local')).toBeNull()
-    expect(toAuthUser({ name: 'no id' } as never, 'http://pb.local')).toBeNull()
+    expect(toAuthUser(null)).toBeNull()
+    expect(toAuthUser({ name: 'no id' } as never)).toBeNull()
+  })
+
+  it('drops anything that is not a known pixel avatar id (legacy uploads, junk, empty)', () => {
+    expect(toAuthUser({ ...record, avatar: 'avatar_abc.png' })?.avatar).toBe('')
+    expect(toAuthUser({ ...record, avatar: 'friends-nobody' })?.avatar).toBe('')
+    expect(toAuthUser({ ...record, avatar: '' })?.avatar).toBe('')
+    expect(toAuthUser({ id: 'user2', email: 'x@example.com' })?.avatar).toBe('')
+    expect(toAuthUser({ ...record, avatar: '  friends-joey  ' })?.avatar).toBe('friends-joey')
   })
 
   it('carries an admin role through toAuthUser', () => {
-    const admin = toAuthUser({ ...record, role: 'admin' }, 'http://pb.local')
+    const admin = toAuthUser({ ...record, role: 'admin' })
     expect(admin?.role).toBe('admin')
-    const unknownRole = toAuthUser({ ...record, role: 'superuser' }, 'http://pb.local')
+    const unknownRole = toAuthUser({ ...record, role: 'superuser' })
     expect(unknownRole?.role).toBe('player')
   })
 
@@ -129,9 +136,9 @@ describe('pbFileUrl / toAuthUser / userFromAuthCookie', () => {
 
   it('derives the signed-in user from a valid cookie only', () => {
     const valid = { token: tokenWithExp(600), record }
-    expect(userFromAuthCookie(valid, 'http://pb.local')?.id).toBe('user1')
-    expect(userFromAuthCookie({ token: tokenWithExp(-10), record }, 'http://pb.local')).toBeNull()
-    expect(userFromAuthCookie(null, 'http://pb.local')).toBeNull()
+    expect(userFromAuthCookie(valid)?.id).toBe('user1')
+    expect(userFromAuthCookie({ token: tokenWithExp(-10), record })).toBeNull()
+    expect(userFromAuthCookie(null)).toBeNull()
   })
 })
 

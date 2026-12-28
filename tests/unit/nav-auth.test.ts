@@ -23,7 +23,6 @@ const user = {
   email: 'player@example.com',
   name: 'Player One',
   avatar: '',
-  avatarUrl: '',
   role: 'player',
   verified: false
 }

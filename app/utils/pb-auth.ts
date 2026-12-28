@@ -14,6 +14,7 @@
  */
 import { BaseAuthStore, cookieParse, getTokenPayload } from 'pocketbase'
 import type { AuthRecord, SerializeOptions } from 'pocketbase'
+import { normalisePixelAvatarId } from '../../layers/core/app/utils/pixel-avatars'
 
 export const PB_AUTH_COOKIE = 'pb_auth'
 
@@ -55,8 +56,12 @@ export interface AuthUser {
   id: string
   email: string
   name: string
+  /**
+   * Pixel avatar id from the catalogue (e.g. `friends-monica`), or `''` when
+   * the player has not picked one. Never a file name — the avatar renders from
+   * `PixelAvatar.vue`, so there is no avatar URL any more.
+   */
   avatar: string
-  avatarUrl: string
   role: UserRole
   verified: boolean
 }
@@ -108,7 +113,7 @@ export function isPbTokenValid(token: string | null | undefined, nowMs: number =
   return exp * 1000 > nowMs
 }
 
-/** Absolute PocketBase file URL for a record's stored file field. */
+/** Absolute PocketBase file URL for a record's stored file field (avatar is a pixel id now, not a file). */
 export function pbFileUrl(baseUrl: string, record: Pick<PbUserRecord, 'id' | 'collectionId' | 'collectionName'>, filename: string): string {
   if (!filename) return ''
   const owner = record.collectionId || record.collectionName || 'users'
@@ -116,25 +121,26 @@ export function pbFileUrl(baseUrl: string, record: Pick<PbUserRecord, 'id' | 'co
   return `${base}/api/files/${owner}/${record.id}/${filename}`
 }
 
-/** Maps a PocketBase user record to the public `AuthUser` shape. */
-export function toAuthUser(record: PbUserRecord | null | undefined, baseUrl: string): AuthUser | null {
+/**
+ * Maps a PocketBase user record to the public `AuthUser` shape.
+ * `avatar` is normalised to a known pixel avatar id (`''` for anything else).
+ */
+export function toAuthUser(record: PbUserRecord | null | undefined): AuthUser | null {
   if (!record || typeof record.id !== 'string' || !record.id) return null
-  const avatar = typeof record.avatar === 'string' ? record.avatar : ''
   return {
     id: record.id,
     email: typeof record.email === 'string' ? record.email : '',
     name: typeof record.name === 'string' ? record.name : '',
-    avatar,
-    avatarUrl: avatar ? pbFileUrl(baseUrl, record, avatar) : '',
+    avatar: normalisePixelAvatarId(record.avatar),
     role: userRole(record.role),
     verified: record.verified === true
   }
 }
 
 /** The signed-in user a `pb_auth` cookie represents, or null if absent/expired. */
-export function userFromAuthCookie(cookie: PbAuthCookie | null | undefined, baseUrl: string): AuthUser | null {
+export function userFromAuthCookie(cookie: PbAuthCookie | null | undefined): AuthUser | null {
   if (!cookie || !isPbTokenValid(cookie.token)) return null
-  return toAuthUser(cookie.record, baseUrl)
+  return toAuthUser(cookie.record)
 }
 
 /** `document.cookie` when running in a browser, else null (SSR/Node safe). */

@@ -58,6 +58,13 @@ pocketbase/
   pb_migrations/1798580000_users_role_field.js        users.role select (player | admin) +
                                                       backfill existing users to player —
                                                       admin area, see docs/admin-role.md
+  pb_migrations/1798600000_users_avatar_pixel_id.js   users.avatar swaps the image FILE field
+                                                      for a text field holding a pixel avatar
+                                                      id (friends-monica, …); the catalogue
+                                                      lives in
+                                                      layers/core/app/utils/pixel-avatars.ts.
+                                                      Legacy uploaded filenames are cleared
+                                                      (the UI falls back to initials)
   pb_hooks/questions.pb.js                             onRecordValidate guard on `questions`: type =
                                                       multiple-choice needs an options array with 4+
                                                       entries (returns e.next() so the built-in

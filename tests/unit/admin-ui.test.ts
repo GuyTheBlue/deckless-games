@@ -28,7 +28,6 @@ const adminUser = {
   email: 'admin@example.com',
   name: 'Admin',
   avatar: '',
-  avatarUrl: '',
   role: 'admin',
   verified: true
 }

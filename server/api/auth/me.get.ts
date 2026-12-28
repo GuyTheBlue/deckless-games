@@ -8,7 +8,6 @@ import { isPbTokenValid, toAuthUser } from '~~/app/utils/pb-auth'
 import type { PbUserRecord } from '~~/app/utils/pb-auth'
 
 export default defineEventHandler(async (event) => {
-  const config = useRuntimeConfig(event)
   const pb = useServerPocketBase(event)
   const token = pb.authStore.token
 
@@ -20,7 +19,7 @@ export default defineEventHandler(async (event) => {
   try {
     const auth = await pb.collection('users').authRefresh()
     writePbAuthCookie(event, auth.token, auth.record)
-    return { user: toAuthUser(auth.record as unknown as PbUserRecord, config.public.pocketBaseUrl) }
+    return { user: toAuthUser(auth.record as unknown as PbUserRecord) }
   }
   catch (err) {
     const status = pocketBaseErrorStatus(err)

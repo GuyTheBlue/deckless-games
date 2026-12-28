@@ -81,7 +81,7 @@ export default defineEventHandler(async (event) => {
   try {
     const auth = await pb.collection('users').authWithPassword(email, password)
     writePbAuthCookie(event, auth.token, auth.record)
-    return { user: toAuthUser(auth.record as unknown as PbUserRecord, config.public.pocketBaseUrl) }
+    return { user: toAuthUser(auth.record as unknown as PbUserRecord) }
   }
   catch (err) {
     const status = pocketBaseErrorStatus(err)

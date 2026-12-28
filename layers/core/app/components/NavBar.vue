@@ -1,8 +1,10 @@
 <script setup lang="ts">
-// Retro top bar. Auth-aware: ACCOUNT + SIGN OUT when signed in, LOGIN when
-// not. The brand always links home. No MENU button (deliberately removed).
-const { isSignedIn, logout } = useAuth()
+// Retro top bar. Auth-aware: ACCOUNT (with the player's pixel avatar preview)
+// + SIGN OUT when signed in, LOGIN when not. The brand always links home. No
+// MENU button (deliberately removed).
+const { isSignedIn, currentUser, logout } = useAuth()
 const signingOut = ref(false)
+const avatarId = computed(() => currentUser.value?.avatar ?? '')
 
 async function signOut() {
   if (signingOut.value) return
@@ -30,8 +32,9 @@ async function signOut() {
 
       <nav class="gg-nav__actions" aria-label="Account">
         <template v-if="isSignedIn">
-          <NuxtLink to="/account" class="gg-nav__link font-pixel" data-nav-account>
-            ACCOUNT
+          <NuxtLink to="/account" class="gg-nav__link gg-nav__account font-pixel" data-nav-account>
+            <PixelAvatar v-if="avatarId" :id="avatarId" :size="22" decorative class="gg-nav__avatar" data-nav-avatar />
+            <span>ACCOUNT</span>
           </NuxtLink>
           <button
             type="button"
@@ -101,6 +104,16 @@ async function signOut() {
 .gg-nav__signout {
   background: transparent;
   cursor: pointer;
+}
+
+.gg-nav__account {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.gg-nav__avatar {
+  box-shadow: 0 0 0 2px var(--color-nes-black);
 }
 
 .gg-nav__signout:disabled {

@@ -41,7 +41,6 @@ const user = {
   email: 'player@example.com',
   name: 'Player One',
   avatar: '',
-  avatarUrl: '',
   verified: false
 }
 
@@ -256,24 +255,20 @@ describe('useAuth()', () => {
     expect(fetchMock).toHaveBeenCalledWith('/api/auth/me')
   })
 
-  it('uploadAvatar POSTs multipart FormData with the file', async () => {
-    const updated = { ...user, avatar: 'a.png', avatarUrl: 'http://pb.local/api/files/pbc_users/user1/a.png' }
+  it('setAvatar POSTs the pixel avatar id as JSON (no file upload)', async () => {
+    const updated = { ...user, avatar: 'friends-monica' }
     fetchMock.mockResolvedValueOnce({ user: updated })
 
     const auth = await mountAuthHarness()
-    const file = new File([new Uint8Array([137, 80, 78, 71])], 'me.png', { type: 'image/png' })
-    const result = await auth.uploadAvatar(file)
+    const result = await auth.setAvatar('friends-monica')
 
     expect(result).toEqual(updated)
     expect(auth.currentUser.value).toEqual(updated)
     expect(fetchMock).toHaveBeenCalledTimes(1)
-    const [url, options] = fetchMock.mock.calls[0]!
-    expect(url).toBe('/api/auth/avatar')
-    expect(options.method).toBe('POST')
-    expect(options.body).toBeInstanceOf(FormData)
-    const posted = options.body.get('avatar') as File
-    expect(posted.name).toBe('me.png')
-    expect(posted.type).toBe('image/png')
+    expect(fetchMock).toHaveBeenCalledWith('/api/auth/avatar', {
+      method: 'POST',
+      body: { avatar: 'friends-monica' }
+    })
   })
 
   it('logout clears the local session even when the API call fails', async () => {

@@ -130,7 +130,7 @@ collection and are omitted.
 | field | type | required | notes |
 |---|---|---|---|
 | `name` | text | no | Display name |
-| `avatar` | file (single, 5 MB, jpeg/png/webp/gif) | no | Profile image (`1798550000_users_avatar_field.js`) |
+| `avatar` | text(40) | no | Pixel avatar id from the catalogue (`friends-monica`, `friends-rachel`, …). Empty = no avatar, the UI shows initials. No file upload any more — `1798600000_users_avatar_pixel_id.js` swapped the old image field for this one. Validated against `layers/core/app/utils/pixel-avatars.ts` by `POST /api/auth/avatar` |
 | `role` | select[player \| admin] | no | App role — empty/anything else counts as `player` (`1798580000_users_role_field.js`). `admin` unlocks `/admin` + `/api/admin/*` |
 
 Rules: list/view/update/delete `id = @request.auth.id` · create `""` (registration open).

@@ -34,7 +34,6 @@ const SIGNED_IN: AuthUser = {
   email: 'player@example.com',
   name: 'Player One',
   avatar: '',
-  avatarUrl: '',
   verified: false
 }
 

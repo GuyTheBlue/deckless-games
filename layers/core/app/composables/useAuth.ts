@@ -11,7 +11,7 @@
  *   register({...})          → POST /api/auth/register
  *   logout()                 → POST /api/auth/logout, clears SDK store + caches
  *   refresh()                → GET  /api/auth/me (revalidates + rotates cookie)
- *   uploadAvatar(file)       → POST /api/auth/avatar (multipart)
+ *   setAvatar(id)            → POST /api/auth/avatar (pixel avatar id, JSON)
  */
 import type { BaseAuthStore } from 'pocketbase'
 import type { ComputedRef } from 'vue'
@@ -57,7 +57,11 @@ export interface AuthState {
   register: (input: RegisterInput) => Promise<AuthUser>
   logout: () => Promise<void>
   refresh: () => Promise<AuthUser | null>
-  uploadAvatar: (file: File) => Promise<AuthUser>
+  /**
+   * Saves a pixel avatar id (from layers/core/app/utils/pixel-avatars.ts) as
+   * the caller's avatar. `''` clears it. There is no file upload any more.
+   */
+  setAvatar: (avatarId: string) => Promise<AuthUser>
   forgotPassword: (email: string) => Promise<AuthMessage>
   resetPassword: (input: ResetPasswordInput) => Promise<AuthMessage>
 }
@@ -70,10 +74,9 @@ type AuthStoreLike = Pick<BaseAuthStore, 'save' | 'clear'>
 
 /** Cookie-derived user for the first render (SSR and client hydration). */
 function initialAuthUser(): AuthUser | null {
-  const config = useRuntimeConfig()
   const raw = useCookie<unknown>(PB_AUTH_COOKIE, { default: () => null }).value
   const cookie = parsePbAuthCookie(raw)
-  return userFromAuthCookie(cookie, config.public.pocketBaseUrl)
+  return userFromAuthCookie(cookie)
 }
 
 /** The client PocketBase SDK's auth store, when the plugin has provided one. */
@@ -165,14 +168,12 @@ export function useAuth(): AuthState {
     }
   }
 
-  async function uploadAvatar(file: File): Promise<AuthUser> {
-    const form = new FormData()
-    form.append('avatar', file, file.name || 'avatar')
+  async function setAvatar(avatarId: string): Promise<AuthUser> {
     const res = await $fetch<AuthResponse>('/api/auth/avatar', {
       method: 'POST',
-      body: form
+      body: { avatar: avatarId }
     })
-    if (!res?.user) throw new Error('Avatar upload returned no user.')
+    if (!res?.user) throw new Error('Avatar update returned no user.')
     user.value = res.user
     syncClientStore()
     return res.user
@@ -216,7 +217,7 @@ export function useAuth(): AuthState {
     register,
     logout,
     refresh,
-    uploadAvatar,
+    setAvatar,
     forgotPassword,
     resetPassword
   }
