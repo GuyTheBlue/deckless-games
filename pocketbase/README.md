@@ -50,10 +50,21 @@ pocketbase/
                                                       seeds meta.appURL from NUXT_PUBLIC_SITE_URL
                                                       (dev fallback http://localhost:3000) when
                                                       it is still PB's http://localhost:8090
+  pb_migrations/1798570000_created_email_queue.js     email_queue: the transactional
+                                                      outbox (to, subject, html, emailType,
+                                                      status PENDING/SENT/FAILED, attempts,
+                                                      lastAttemptAt, lastError); rules locked
+                                                      (superuser only) — see docs/email-queue.md
   pb_hooks/questions.pb.js                             onRecordValidate guard on `questions`: type =
                                                       multiple-choice needs an options array with 4+
                                                       entries (returns e.next() so the built-in
                                                       field validation still runs)
+  pb_hooks/email-queue.pb.js                          intercepts PocketBase's password-reset
+                                                      mailer → email_queue (PENDING);
+                                                      cron `email_queue_worker` drains the queue
+                                                      through PB's built-in mailer (retry 3x,
+                                                      60s*attempts backoff) and applies
+                                                      NUXT_SMTP_* env to PB's mail settings
 ```
 
 The importer (`scripts/pocketbase-import.mjs`) speaks the 7-collection
@@ -68,15 +79,25 @@ git-ignored — only the migrations ship.
 `POST /api/auth/forgot-password` calls PocketBase's
 `requestPasswordReset(email)`; the reset link in that email is
 `{APP_URL}/reset-password?token={TOKEN}` (see
-`1798560100_users_password_reset.js`). Two things must be true for the link to
-work end to end:
+`1798560100_users_password_reset.js`).
+
+PocketBase does **not** send that email inline: `pb_hooks/email-queue.pb.js`
+intercepts the password-reset mailer event and parks the rendered message in
+`email_queue` (status PENDING). The `email_queue_worker` cron then drains the
+queue through PocketBase's built-in mailer. Full design + env vars:
+**`docs/email-queue.md`**.
+
+Two things must be true for the link to work end to end:
 
 - **PocketBase `meta.appURL`** (Settings → Application URL) must be the app's
   public origin — the migration seeds it from `NUXT_PUBLIC_SITE_URL` / `APP_URL`
   (dev fallback `http://localhost:3000`) when it is still PB's stock
   `http://localhost:8090`. Override it in the PB dashboard for any other host.
-- **SMTP** (Settings → Mail settings) must be configured. Without it PocketBase
-  answers `request-password-reset` with `204` and sends nothing.
+- **SMTP** (Settings → Mail settings) must be configured — either set the
+  `NUXT_SMTP_*` env vars before starting PocketBase (the worker applies them)
+  or fill in Settings → Mail settings directly. Without SMTP PocketBase answers
+  `request-password-reset` with `204`, the reset row waits in `email_queue` as
+  PENDING and nothing is sent.
 
 ## Run it locally
 
