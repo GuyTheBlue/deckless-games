@@ -1,27 +1,19 @@
 import {
-  allCardReadingDecks,
   applyDeckToSettings,
   customDeckNameTaken,
-  deckIdForName,
   defaultCardReadingSettings,
-  deleteCustomDeck,
   findDeck,
   moveSlot,
   normaliseCardReadingSettings,
   normaliseDeckName,
   readCardReadingSettings,
-  readCustomDecks,
-  rekeyDeckId,
-  saveCustomDeck,
   setSlotTags,
   setSlotTitle as setSlotTitleIn,
-  updateCustomDeck,
   writeCardReadingSettings
 } from '~~/layers/trivia/app/utils/card-reading-settings'
 import type {
   CardReadingDeck,
   CardReadingSettings,
-  DeckDraft,
   DeckMode,
   PlayerMode,
   StoredCardReadingDeck
@@ -39,7 +31,7 @@ export interface DeckInput {
 }
 
 /**
- * Card-reading game-type settings, shared by every card-reading game and
+ * Card-reading game-type settings — shared by every card-reading game and
  * persisted in localStorage (key `guy-games:card-reading:settings`).
  *
  * Lives in useState so the setup screen and the play screen agree, and so
@@ -47,27 +39,55 @@ export interface DeckInput {
  * client-side on mount (never during SSR) so the server-rendered setup screen
  * always paints the defaults and hydration stays clean.
  *
- * Decks: hard defaults ("Friends Trivia 6", "Friends Trivia 10", "Mixed Trivia
- * 6") always show and can only be copied; the player's own decks live in
- * localStorage under `guy-games:card-reading:decks` (legacy `presets` blobs
- * are migrated on read).
+ * Decks live in PocketBase (see `useDecks`): the system decks come from the
+ * `decks` collection (seeded, read-only) and the player's own decks are saved
+ * per user, with localStorage kept as the offline cache. Saves are optimistic —
+ * the deck list updates straight away and the PocketBase write follows in the
+ * background — so the setup screen stays synchronous while PocketBase holds the
+ * source of truth for signed-in players.
  */
 export function useCardReadingSettings() {
   const settings = useState<CardReadingSettings>('gg-card-reading-settings', () => defaultCardReadingSettings())
   const hydrated = useState<boolean>('gg-card-reading-settings-hydrated', () => false)
-  const customDecks = useState<StoredCardReadingDeck[]>('gg-card-reading-decks', () => [])
   /** Id of the deck the table is currently on (null = hand-made set-up). */
   const activeDeckId = useState<string | null>('gg-card-reading-active-deck', () => null)
 
-  /** Hard defaults first, then the player's own saved decks. */
-  const decks = computed<CardReadingDeck[]>(() => allCardReadingDecks(customDecks.value))
+  const {
+    customDecks,
+    decks,
+    loading: decksLoading,
+    source: decksSource,
+    warning: decksWarning,
+    loadDecks,
+    createDeck,
+    updateDeck: updateStoredDeck,
+    removeDeck,
+    resolveDeckId
+  } = useDecks()
 
-  /** Read the stored settings + saved decks once, after hydration. No-op on the server. */
+  /**
+   * A pending deck (`local-…`) that finished syncing has a PocketBase record
+   * id — keep the table attached to it by following the alias.
+   */
+  watch(customDecks, () => {
+    const current = activeDeckId.value
+    if (!current) return
+    const resolved = resolveDeckId(current)
+    if (resolved !== current) activeDeckId.value = resolved
+  })
+
+  /**
+   * Read the stored settings once after hydration, then load/sync the deck
+   * list (PocketBase first, localStorage cache as the offline fallback).
+   * No-op on the server.
+   */
   function loadSettings() {
-    if (!import.meta.client || hydrated.value) return
-    settings.value = readCardReadingSettings(window.localStorage)
-    customDecks.value = readCustomDecks(window.localStorage)
-    hydrated.value = true
+    if (!import.meta.client) return
+    if (!hydrated.value) {
+      settings.value = readCardReadingSettings(window.localStorage)
+      hydrated.value = true
+    }
+    void loadDecks()
   }
 
   /** Merge a patch into the settings, clamp it and write it back to storage. */
@@ -103,7 +123,7 @@ export function useCardReadingSettings() {
 
   /** Select the deck the table is on (null = hand-made set-up). */
   function selectDeck(id: string | null) {
-    activeDeckId.value = id
+    activeDeckId.value = id ? resolveDeckId(id) : null
   }
 
   /** Save the current settings as a named custom deck and select it. */
@@ -111,27 +131,26 @@ export function useCardReadingSettings() {
     if (!import.meta.client) return null
     const clean = normaliseDeckName(input.name)
     if (!clean) return null
-    const draft: DeckDraft = {
+    const deck = createDeck({
       name: clean,
       description: input.description ?? '',
       mode: input.mode ?? 'card-reading',
       settings: settings.value
-    }
-    customDecks.value = saveCustomDeck(window.localStorage, draft)
-    const id = customDecks.value.find(deck => deck.id === deckIdForName(clean))?.id ?? null
-    if (id) activeDeckId.value = id
-    return id
+    })
+    if (!deck) return null
+    activeDeckId.value = deck.id
+    return deck.id
   }
 
   /**
-   * COPY a deck — hard default or the player's own — into a brand-new,
-   * INDEPENDENT custom deck under a new name, and select it.
+   * COPY a deck — system or the player's own — into a brand-new, INDEPENDENT
+   * custom deck under a new name, and select it.
    *
    * The copy is built from the SOURCE deck's own snapshot (its settings + its
    * deck mode), never from the table's live settings: those may belong to
    * whatever was playing before (e.g. the player's own custom deck), which is
    * how a "copy & edit" of a template used to end up as a copy of the wrong
-   * deck. A default deck keeps the table's seats (seats belong to the table),
+   * deck. A system deck keeps the table's seats (seats belong to the table),
    * exactly like applying it does.
    *
    * A name that is already taken is REFUSED (null): copying never overwrites
@@ -139,62 +158,68 @@ export function useCardReadingSettings() {
    */
   function copyDeck(sourceId: string, input: DeckInput): string | null {
     if (!import.meta.client) return null
-    const source = findDeck(decks.value, sourceId)
+    const source = findDeck(decks.value, resolveDeckId(sourceId))
     if (!source) return null
     const clean = normaliseDeckName(input.name)
     if (!clean) return null
     if (customDeckNameTaken(decks.value, clean)) return null
 
-    const draft: DeckDraft = {
+    const deck = createDeck({
       name: clean,
       description: input.description ?? '',
       mode: input.mode ?? source.mode,
       settings: applyDeckToSettings(settings.value, source)
-    }
-    customDecks.value = saveCustomDeck(window.localStorage, draft)
-    const id = customDecks.value.find(deck => deck.id === deckIdForName(clean))?.id ?? null
-    if (id) activeDeckId.value = id
-    return id
+    })
+    if (!deck) return null
+    activeDeckId.value = deck.id
+    return deck.id
   }
 
-  /** Remove one of the player's own decks. Hard defaults are never stored. */
+  /** Remove one of the player's own decks. System decks are never stored locally. */
   function deleteDeck(id: string) {
     if (!import.meta.client) return
-    customDecks.value = deleteCustomDeck(window.localStorage, id)
-    if (activeDeckId.value === id) activeDeckId.value = null
+    const target = resolveDeckId(id)
+    removeDeck(target)
+    if (activeDeckId.value === id || activeDeckId.value === target) activeDeckId.value = null
   }
 
   /**
    * Save over one of the player's own decks IN PLACE (the "SAVE" action):
-   * new name/description/game type and the current settings. Hard defaults
-   * are never stored, so an unknown id is a no-op — a default deck can only
-   * be copied. Returns the id the deck ends up on (a rename re-keys it).
+   * new name/description/mode and the current settings. System decks can only
+   * be copied. Returns the id the deck ends up on (the same id — custom deck
+   * ids are stable now).
    */
   function updateDeck(id: string, input: Partial<DeckInput>): string | null {
     if (!import.meta.client) return null
-    const existing = customDecks.value.find(deck => deck.id === id)
+    const target = resolveDeckId(id)
+    const existing = customDecks.value.find(deck => deck.id === target)
     if (!existing) return null
+
     const wantedName = input.name ? (normaliseDeckName(input.name) || existing.name) : existing.name
-    const nextId = rekeyDeckId(customDecks.value, existing.id, wantedName)
-    const draft: DeckDraft = {
+    const deck = updateStoredDeck(target, {
       name: wantedName,
       description: input.description === undefined ? existing.description : input.description,
       mode: input.mode === undefined ? existing.mode : input.mode,
       settings: settings.value
-    }
-    customDecks.value = updateCustomDeck(window.localStorage, existing.id, draft)
-    if (activeDeckId.value === id) activeDeckId.value = nextId
-    return nextId
+    })
+    if (!deck) return null
+    if (activeDeckId.value === id || activeDeckId.value === target) activeDeckId.value = deck.id
+    return deck.id
   }
 
-  /** Apply a deck by id (hard default or saved), select it and persist the result. */
+  /** Apply a deck by id (system or saved), select it and persist the result. */
   function applyDeckById(id: string): CardReadingDeck | undefined {
-    const deck = findDeck(decks.value, id)
+    const deck = findDeck(decks.value, resolveDeckId(id))
     if (!deck) return undefined
     settings.value = applyDeckToSettings(settings.value, deck)
     if (import.meta.client) writeCardReadingSettings(window.localStorage, settings.value)
     activeDeckId.value = deck.id
     return deck
+  }
+
+  /** Re-fetch the deck list (system + own) from PocketBase. */
+  function reloadDecks(): Promise<void> {
+    return loadDecks(true)
   }
 
   /** Back to the shipped defaults and persist them; detaches from any deck. */
@@ -212,7 +237,11 @@ export function useCardReadingSettings() {
     decks,
     customDecks,
     activeDeckId,
+    decksLoading,
+    decksSource,
+    decksWarning,
     loadSettings,
+    reloadDecks,
     updateSettings,
     setSlotColour,
     setSlotTagFilter,

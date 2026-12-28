@@ -17,6 +17,12 @@ export interface Question {
   options: string[] | null
   tags: string[]
   color: string
+  /** Display-only season number from the source bank (never a filter tag). */
+  season_number?: number | null
+  /** Display-only episode number from the source bank (never a filter tag). */
+  episode_number?: number | null
+  /** Display-only episode title from the source bank (never a filter tag). */
+  episode_name?: string | null
 }
 
 /**
@@ -126,6 +132,8 @@ export interface QuestionFilter {
   difficulty?: QuestionDifficulty | 'all'
   type?: QuestionType | 'all'
   tags?: string[]
+  /** Pack slug (e.g. 'friends') — matches the pack tag every question of that pack carries. */
+  pack?: string
 }
 
 /** Registry entry for a game shown on the landing menu. */

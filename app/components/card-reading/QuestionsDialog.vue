@@ -22,7 +22,13 @@ import type {
   PackForecast,
   SlotPackForecast
 } from '~~/layers/trivia/app/utils/card-reading-settings'
-import { TAG_CATEGORY_LABELS, normaliseTags, tagCatalog, tagCategory } from '~~/layers/trivia/app/utils/question-tags'
+import {
+  TAG_CATEGORIES,
+  filterTagGroups,
+  normaliseTags,
+  tagCatalog,
+  tagCategory
+} from '~~/layers/trivia/app/utils/question-tags'
 import type { TagCategory } from '~~/layers/trivia/app/utils/question-tags'
 import type { Question } from '~/types/game'
 import {
@@ -69,6 +75,27 @@ const DIFFICULTIES: { value: CardReadingSettings['difficulty'], label: string }[
   { value: 'hard', label: 'HARD' }
 ]
 
+/**
+ * One identity colour per filter axis — a selected tag wears it as a chip so
+ * the category reads at a glance. The 7 filter axes only; anything else (a
+ * legacy tag with no filter category) falls back to the cyan accent.
+ */
+const TAG_CATEGORY_COLOURS: Partial<Record<TagCategory, string>> = {
+  pack: '#F44336',
+  season: '#2196F3',
+  topic: '#4CAF50',
+  genre: '#9C27B0',
+  theme: '#FF9800',
+  difficulty: '#FFEB3B',
+  format: '#E91E63'
+}
+const TAG_CHIP_FALLBACK_COLOUR = '#35E0FF'
+
+/** Every section starts COLLAPSED — tags are revealed on a click, never dumped. */
+const openSections = ref<TagCategory[]>([])
+/** Per-section search text (keyed by category — one slot's picker is open at a time). */
+const sectionSearch = ref<Partial<Record<TagCategory, string>>>({})
+
 /* -------------------------------------------------------------------------- */
 /* Draft — nothing is emitted until SAVE                                       */
 /* -------------------------------------------------------------------------- */
@@ -81,6 +108,7 @@ watch(open, (isOpen) => {
   if (!isOpen) return
   draft.value = normaliseCardReadingSettings(props.settings)
   openTagSlot.value = null
+  resetSectionState()
 }, { immediate: true })
 
 /** Patch the draft and normalise — everything but the slot titles. */
@@ -109,7 +137,7 @@ const slotColours = computed(() => draft.value.colours.slice(0, draft.value.ques
 const slotTagFilters = computed(() => draft.value.slotTags.slice(0, draft.value.questionsPerCard))
 const slotTitles = computed(() => draft.value.slotTitles.slice(0, draft.value.questionsPerCard))
 
-/** The tags offered in the picker, grouped by category. */
+/** The tags offered in the picker, grouped by category — 7 filter axes only. */
 const tagGroups = computed<{ category: TagCategory, label: string, tags: string[] }[]>(() => {
   let byCategory: Record<TagCategory, string[]>
 
@@ -120,17 +148,92 @@ const tagGroups = computed<{ category: TagCategory, label: string, tags: string[
     const source = props.tags.length > 0
       ? normaliseTags(props.tags)
       : normaliseTags(draft.value.slotTags.flat())
-    byCategory = { series: [], season: [], episode: [], difficulty: [], format: [], topic: [] }
+    byCategory = Object.fromEntries(
+      TAG_CATEGORIES.map(category => [category, [] as string[]])
+    ) as Record<TagCategory, string[]>
     for (const tag of source) byCategory[tagCategory(tag)].push(tag)
   }
 
-  return (Object.keys(byCategory) as TagCategory[])
-    .filter(category => byCategory[category].length > 0)
-    .map(category => ({ category, label: TAG_CATEGORY_LABELS[category], tags: byCategory[category] }))
+  // Episode and name tags are identification tags (friends-s1e5, the-pilot):
+  // they live on the questions and in the tags collection, never as filters.
+  // Empty axes are dropped too — no section ever renders with nothing in it.
+  return filterTagGroups(byCategory)
 })
 
+/**
+ * The tag sections on screen: the 7 filter axes that actually carry tags,
+ * each narrowed by its own search box. Empty categories never reach the UI.
+ */
+const visibleTagGroups = computed(() => tagGroups.value.map((group) => {
+  const needle = (sectionSearch.value[group.category] ?? '').trim().toLowerCase()
+  const visibleTags = needle
+    ? group.tags.filter(tag => tag.toLowerCase().includes(needle))
+    : group.tags
+  return { ...group, visibleTags }
+}))
+
+/** Collapse everything and drop the search text — a closed picker starts fresh. */
+function resetSectionState() {
+  openSections.value = []
+  sectionSearch.value = {}
+}
+
 function toggleTagPicker(slot: number) {
-  openTagSlot.value = openTagSlot.value === slot ? null : slot
+  if (openTagSlot.value === slot) {
+    openTagSlot.value = null
+    resetSectionState()
+    return
+  }
+  openTagSlot.value = slot
+  resetSectionState()
+}
+
+function isSectionOpen(category: TagCategory): boolean {
+  return openSections.value.includes(category)
+}
+
+/** Click a section header to reveal or hide its tags. */
+function toggleSection(category: TagCategory) {
+  if (isSectionOpen(category)) {
+    openSections.value = openSections.value.filter(open => open !== category)
+    // Collapsing throws the section's search away so reopening shows every tag.
+    const { [category]: _dropped, ...rest } = sectionSearch.value
+    sectionSearch.value = rest
+    return
+  }
+  openSections.value = [...openSections.value, category]
+}
+
+function sectionSearchValue(category: TagCategory): string {
+  return sectionSearch.value[category] ?? ''
+}
+
+function onSectionSearch(category: TagCategory, value: string | number) {
+  sectionSearch.value = { ...sectionSearch.value, [category]: String(value) }
+}
+
+function sectionId(slot: number, category: TagCategory): string {
+  return `gg-qdlg-tags-${slot}-${category}`
+}
+
+/** The chip colour for a tag: its filter axis identity colour. */
+function tagChipColour(tag: string): string {
+  return TAG_CATEGORY_COLOURS[tagCategory(tag)] ?? TAG_CHIP_FALLBACK_COLOUR
+}
+
+/** "TAGS: FRIENDS + HARD" or "TAGS: ANY" on the slot's tag picker summary. */
+function slotTagLabel(slot: number): string {
+  const tags = slotTagFilters.value[slot] ?? []
+  return tags.length > 0 ? `TAGS: ${tags.join(' + ').toUpperCase()}` : 'TAGS: ANY'
+}
+
+/** The slot's selected tags as chips — always on show, colour-coded by axis. */
+function slotTagChips(slot: number): { tag: string, category: TagCategory, colour: string }[] {
+  return (slotTagFilters.value[slot] ?? []).map(tag => ({
+    tag,
+    category: tagCategory(tag),
+    colour: tagChipColour(tag)
+  }))
 }
 
 function paletteColour(slot: number): string {
@@ -141,12 +244,6 @@ function slotSwatchLabel(slot: number): string {
   const current = paletteColour(slot)
   const known = SLOT_PALETTE.find(colour => colour.hex === current.toUpperCase())
   return known ? `${known.name} #${slot + 1}` : `#${slot + 1}`
-}
-
-/** "TAGS: FRIENDS + HARD" or "TAGS: ANY" on the slot's tag picker summary. */
-function slotTagLabel(slot: number): string {
-  const tags = slotTagFilters.value[slot] ?? []
-  return tags.length > 0 ? `TAGS: ${tags.join(' + ').toUpperCase()}` : 'TAGS: ANY'
 }
 
 function slotHasTag(slot: number, tag: string): boolean {
@@ -381,25 +478,80 @@ function cancel() {
                   :aria-expanded="openTagSlot === slot"
                   @click="toggleTagPicker(slot)"
                 />
+                <ul
+                  v-if="slotTagChips(slot).length > 0"
+                  class="gg-qdlg__selected"
+                  :aria-label="`Slot ${slot + 1} selected tags`"
+                >
+                  <li v-for="chip in slotTagChips(slot)" :key="chip.tag">
+                    <button
+                      type="button"
+                      class="gg-qdlg__chip font-pixel"
+                      :class="`gg-qdlg__chip--${chip.category}`"
+                      :data-selected-tag="chip.tag"
+                      :data-category="chip.category"
+                      :style="{ '--chip-colour': chip.colour }"
+                      :aria-label="`Slot ${slot + 1} selected tag ${chip.tag} — remove`"
+                      @click="toggleTag(slot, chip.tag)"
+                    >
+                      <span class="gg-qdlg__chip-swatch" aria-hidden="true" />
+                      {{ chip.tag.toUpperCase() }}
+                    </button>
+                  </li>
+                </ul>
                 <div v-if="openTagSlot === slot" class="gg-qdlg__tagpick-body">
                   <div
-                    v-for="group in tagGroups"
+                    v-for="group in visibleTagGroups"
                     :key="group.category"
                     class="gg-qdlg__taggroup"
-                    role="group"
-                    :aria-label="`Slot ${slot + 1} ${group.label.toLowerCase()} tags`"
+                    :data-tag-section="group.category"
                   >
-                    <span class="gg-qdlg__taggrouplabel font-pixel">{{ group.label }}</span>
                     <UButton
-                      v-for="tag in group.tags"
-                      :key="tag"
-                      class="gg-qdlg__tag font-pixel"
-                      :ui="{ base: slotHasTag(slot, tag) ? BTN_PRIMARY : BTN_OUTLINE }"
-                      :label="tag.toUpperCase()"
-                      :aria-label="`Slot ${slot + 1} tag ${tag}`"
-                      :aria-pressed="slotHasTag(slot, tag)"
-                      @click="toggleTag(slot, tag)"
+                      class="gg-qdlg__taggroup-toggle font-pixel"
+                      :ui="{ base: BTN_OUTLINE }"
+                      :label="`${group.label} (${group.tags.length})`"
+                      :data-tag-section-toggle="group.category"
+                      :aria-label="`Slot ${slot + 1} ${group.label.toLowerCase()} tags`"
+                      :aria-expanded="isSectionOpen(group.category)"
+                      :aria-controls="sectionId(slot, group.category)"
+                      @click="toggleSection(group.category)"
                     />
+                    <div
+                      v-if="isSectionOpen(group.category)"
+                      :id="sectionId(slot, group.category)"
+                      class="gg-qdlg__taggroup-body"
+                    >
+                      <UInput
+                        class="gg-qdlg__tagsearch"
+                        :ui="INPUT_UI"
+                        type="search"
+                        :model-value="sectionSearchValue(group.category)"
+                        :placeholder="`SEARCH ${group.label}`"
+                        :aria-label="`Search ${group.label.toLowerCase()} tags for slot ${slot + 1}`"
+                        autocomplete="off"
+                        @update:model-value="onSectionSearch(group.category, $event)"
+                      />
+                      <div
+                        class="gg-qdlg__tags"
+                        role="group"
+                        :aria-label="`Slot ${slot + 1} ${group.label.toLowerCase()} tags`"
+                      >
+                        <UButton
+                          v-for="tag in group.visibleTags"
+                          :key="tag"
+                          class="gg-qdlg__tag font-pixel"
+                          :class="`gg-qdlg__tag--${group.category}`"
+                          :ui="{ base: slotHasTag(slot, tag) ? BTN_PRIMARY : BTN_OUTLINE }"
+                          :label="tag.toUpperCase()"
+                          :aria-label="`Slot ${slot + 1} tag ${tag}`"
+                          :aria-pressed="slotHasTag(slot, tag)"
+                          @click="toggleTag(slot, tag)"
+                        />
+                        <p v-if="group.visibleTags.length === 0" class="gg-qdlg__tagempty font-pixel">
+                          NO TAGS MATCH
+                        </p>
+                      </div>
+                    </div>
                   </div>
                   <UButton
                     v-if="(slotTagFilters[slot] ?? []).length > 0"
@@ -613,16 +765,73 @@ function cancel() {
 
 .gg-qdlg__taggroup {
   display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  border: 2px solid color-mix(in srgb, var(--color-nes-cyan) 22%, transparent);
+  padding: 0.3rem;
+}
+
+.gg-qdlg__taggroup-toggle {
+  width: 100%;
+  text-align: left;
+}
+
+.gg-qdlg__taggroup-body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  padding: 0.15rem 0.1rem 0.25rem;
+}
+
+.gg-qdlg__tagsearch {
+  width: 100%;
+}
+
+.gg-qdlg__tags {
+  display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 0.35rem;
 }
 
-.gg-qdlg__taggrouplabel {
-  width: 100%;
+.gg-qdlg__tagempty {
   font-size: 8px;
-  letter-spacing: 0.1em;
-  color: var(--color-nes-cyan);
+  letter-spacing: 0.08em;
+  color: color-mix(in srgb, var(--color-nes-white) 55%, transparent);
+}
+
+/* Selected tags: a chip per tag, worn in its category's identity colour. */
+.gg-qdlg__selected {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.gg-qdlg__chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.2rem 0.4rem;
+  font-size: 8px;
+  letter-spacing: 0.06em;
+  color: var(--color-nes-white);
+  border: 2px solid var(--chip-colour, var(--color-nes-cyan));
+  background: color-mix(in srgb, var(--chip-colour, var(--color-nes-cyan)) 30%, var(--color-nes-black));
+  cursor: pointer;
+}
+
+.gg-qdlg__chip:hover,
+.gg-qdlg__chip:focus-visible {
+  background: color-mix(in srgb, var(--chip-colour, var(--color-nes-cyan)) 55%, var(--color-nes-black));
+}
+
+.gg-qdlg__chip-swatch {
+  width: 8px;
+  height: 8px;
+  background: var(--chip-colour, var(--color-nes-cyan));
 }
 
 .gg-qdlg__slot-count {

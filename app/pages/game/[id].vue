@@ -22,9 +22,23 @@ const { session, card, progress, isPlaying, isFinished, start, answer, reveal, n
 const picks = ref<Record<string, string>>({})
 const selected = computed<string | null>(() => (card.value ? (picks.value[card.value.id] ?? null) : null))
 
+// The bank comes from the PocketBase-backed useQuestions() composable. The page
+// waits for it before dealing (useAsyncData blocks first paint), paints the
+// loading panel while it is on its way, and offers a RETRY if no bank could be
+// loaded at all.
+const { loading: bankLoading, error: bankError, reload: reloadBank } = useQuestions()
+
 onMounted(() => {
-  if (!session.value) start({ count: CARDS_PER_GAME })
+  if (!session.value && !bankError.value) start({ count: CARDS_PER_GAME })
 })
+
+async function onRetryBank() {
+  await reloadBank()
+  if (!bankError.value) {
+    picks.value = {}
+    start({ count: CARDS_PER_GAME })
+  }
+}
 
 function onAnswer(choice: string | null) {
   if (card.value && choice !== null) picks.value[card.value.id] = choice
@@ -55,7 +69,7 @@ const isLastCard = computed(() => (
 const cardRevealed = computed(() => !!card.value && card.value.questions.some(q => q.revealed))
 
 useSeoMeta({
-  title: () => `${game.title} — Guy's Games`
+  title: () => `${game.title} — Deckless Card Bored Games`
 })
 </script>
 
@@ -65,8 +79,22 @@ useSeoMeta({
       {{ game.title }}
     </h1>
 
-    <UiPixelPanel v-if="!session" accent="cyan" class="gg-play__panel">
-      <p class="gg-play__loading font-pixel gg-blink">LOADING...</p>
+    <UiPixelPanel v-if="!session && bankError" accent="yellow" class="gg-play__panel">
+      <p class="gg-play__over-title font-pixel">
+        QUESTIONS UNAVAILABLE
+      </p>
+      <p class="gg-play__loading font-pixel">
+        {{ bankError }}
+      </p>
+      <button type="button" class="gg-play__btn font-pixel" @click="onRetryBank">
+        TRY AGAIN
+      </button>
+    </UiPixelPanel>
+
+    <UiPixelPanel v-else-if="!session || bankLoading" accent="cyan" class="gg-play__panel">
+      <p class="gg-play__loading font-pixel gg-blink">
+        LOADING...
+      </p>
     </UiPixelPanel>
 
     <template v-else>

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { CardMark } from '~/types/game'
 import type { FreePlayCard, FreePlayQuestion } from '~~/layers/trivia/app/utils/free-play'
+import { questionEpisodeLabel } from '~~/layers/trivia/app/utils/question-tags'
 
 // The single Free Play card in the middle. Unlike One for One, EVERY question
 // on the card can be played: the reader walks the card with the question pager
@@ -47,6 +48,12 @@ const mark = computed<CardMark>(() => {
 })
 /** The title (label) of the slot the question in play sits in ('' = none). */
 const slotTitle = computed(() => (props.titles?.[props.questionIndex] ?? '').trim())
+/**
+ * "S1 E5 · The One with the Thumb" — the episode coordinates of the question
+ * in play, read off its display fields (never off the identification tags).
+ * '' when the question carries none, so the line disappears.
+ */
+const episodeMeta = computed(() => (question.value ? questionEpisodeLabel(question.value) : ''))
 const cardColour = computed(() => (
   props.colours?.[props.questionIndex] || question.value?.color || 'var(--color-nes-cyan)'
 ))
@@ -131,6 +138,10 @@ function toggle(value: Exclude<CardMark, null>) {
         <p v-if="slotTitle" class="gg-fpcard__qtitle font-pixel" data-slot-title>
           <span class="gg-fpcard__qtitle-chip" aria-hidden="true" />
           <span class="gg-fpcard__qtitle-text">{{ slotTitle }}</span>
+        </p>
+
+        <p v-if="episodeMeta" class="gg-fpcard__episode font-pixel" data-episode-meta>
+          {{ episodeMeta }}
         </p>
 
         <p class="gg-fpcard__question">
@@ -365,6 +376,14 @@ function toggle(value: Exclude<CardMark, null>) {
 .gg-fpcard__qtitle-text {
   min-width: 0;
   overflow-wrap: anywhere;
+}
+
+/* Episode coordinates of the question in play (S1 E5 · The One with the ...). */
+.gg-fpcard__episode {
+  font-size: 8px;
+  line-height: 1.6;
+  letter-spacing: 0.1em;
+  color: color-mix(in srgb, var(--color-nes-cyan) 80%, var(--color-nes-white));
 }
 
 .gg-fpcard__empty {

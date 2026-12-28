@@ -305,6 +305,25 @@ describe('card-reading/Card.vue', () => {
     })
     expect(blank.find('.gg-rcard__qtitle').exists()).toBe(false)
   })
+
+  it('shows the picked question\'s season/episode/name from the display fields', async () => {
+    const baseQ = makeCardQuestion('c1-q1').question
+    const card = makeCard('c1', [
+      makeCardQuestion('c1-q1', {
+        question: { ...baseQ, season_number: 2, episode_number: 8, episode_name: 'The One with the List' }
+      })
+    ], 0)
+    const wrapper = mount(CardReadingCard, { props: { ...baseProps, card }, global })
+
+    expect(wrapper.find('[data-episode-meta]').text()).toBe('S2 E8 · The One with the List')
+
+    // No display coordinates → no episode line at all.
+    const plain = mount(CardReadingCard, {
+      props: { ...baseProps, card: makeCard('c2', [makeCardQuestion('c2-q1')], 0) },
+      global
+    })
+    expect(plain.find('[data-episode-meta]').exists()).toBe(false)
+  })
 })
 
 describe('card-reading/Navigator.vue', () => {

@@ -1,7 +1,7 @@
 /**
  * Games registry — the landing menu reads GAMES.
  *
- * There is ONE game: Card Reading Trivia. Decks are just configurations of it
+ * There is ONE game: Clever Decks. Decks are just configurations of it
  * (name, tags, settings), not separate game types.
  *
  * OFF_MENU_GAMES holds playable routes that are NOT on the landing menu: the
@@ -21,7 +21,7 @@ export const GAMES: GameSummary[] = [
   {
     id: 'card-reading',
     feature: 'trivia',
-    title: 'Card Reading Trivia',
+    title: 'Clever Decks',
     tagline: 'One player reads the question aloud, the table calls the answer. Reveal it, mark it right or wrong, jump between cards as you please.',
     players: '1-6 players',
     accent: '#35e0ff',

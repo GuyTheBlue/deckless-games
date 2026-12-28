@@ -8,6 +8,6 @@ export default defineVitestConfig({
     globals: true,
     setupFiles: ['./vitest.setup.ts'],
     include: ['tests/unit/**/*.test.ts', '**/*.test.ts', '**/*.spec.ts'],
-    exclude: ['**/*.integration.test.ts', '**/*.e2e.test.ts', '**/node_modules/**', '**/.git/**']
+    exclude: ['**/*.integration.test.ts', '**/*.e2e.test.ts', 'tests/e2e/browser/**', '**/node_modules/**', '**/.git/**']
   }
 })

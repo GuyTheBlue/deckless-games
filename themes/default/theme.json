@@ -1,7 +1,7 @@
 {
-  "name": "Guy's Games",
-  "short_name": "Guy's Games",
-  "description": "Retro 8-bit games by Gsquared Productions.",
+  "name": "Deckless Card Bored Games",
+  "short_name": "Deckless",
+  "description": "Can't see? No deck? No problem! Retro 8-bit games by Gsquared.",
   "background_color": "#0b0b1a",
   "theme_color": "#0b0b1a",
   "start_url": "/",

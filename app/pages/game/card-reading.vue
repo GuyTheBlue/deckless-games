@@ -1,8 +1,18 @@
 <script setup lang="ts">
-import type { GameType } from '~/types/game'
+import type { GameSession, GameType } from '~/types/game'
 import type { CardReadingConfig } from '~/composables/useCardReading'
 import { activePlayerColours } from '~~/layers/trivia/app/utils/card-reading-settings'
 import type { CardReadingSettings } from '~/composables/useCardReadingSettings'
+import {
+  cardReadingPayload,
+  cardReadingResult,
+  freePlayPayload,
+  freePlayResult,
+  resumeCardReading,
+  resumeFreePlay
+} from '~~/layers/trivia/app/utils/session-records'
+import type { ResultWritePayload, SessionMeta, SessionWritePayload } from '~~/layers/trivia/app/utils/session-records'
+import type { FreePlaySession } from '~~/layers/trivia/app/utils/free-play'
 
 // Card-reading game mode, played one of two ways (the PLAY STYLE setting,
 // saved with the deck):
@@ -18,17 +28,36 @@ import type { CardReadingSettings } from '~/composables/useCardReadingSettings'
 // order, questions per card, turns, difficulty, player count, colour per
 // question slot) are shared across every card-reading game and persisted in
 // localStorage.
+//
+// Every game is persisted to PocketBase as it is played (signed-in players):
+// the deal creates one game_sessions row, every change queues a PATCH with the
+// pointers + the resume snapshot, and finishing writes the game_results row.
+// `/game/card-reading?session=<id>` (the landing page's RESUME link) rebuilds
+// the game from that record.
 const config = useRuntimeConfig()
 
 if (config.public.features.trivia === false) {
   throw createError({ statusCode: 404, statusMessage: 'Game not found', fatal: true })
 }
 
-const { questions, filterQuestions, availableTags } = useQuestions()
+// The bank comes from PocketBase; the page paints a loading panel while it is
+// on its way and an error panel (with RETRY) if no bank could be loaded at all.
+// A `warning` means PocketBase was unreachable and the offline JSON bank is
+// playing instead — the game still works, the header says so.
+const {
+  questions,
+  filterQuestions,
+  availableTags,
+  loading: bankLoading,
+  error: bankError,
+  warning: bankWarning,
+  reload: reloadBank
+} = useQuestions()
 const {
   settings,
   decks,
   activeDeckId,
+  decksWarning,
   loadSettings,
   updateSettings,
   resetSettings,
@@ -61,6 +90,7 @@ const {
   answerer,
   start,
   playAgain,
+  restore,
   goTo,
   next,
   prev,
@@ -74,6 +104,159 @@ const freePlay = useFreePlay()
 
 /** Which way the table is playing right now (null = no session in flight). */
 const playing = useState<GameType | null>('gg-card-reading-playing-type', () => null)
+
+/* -------------------------------------------------------------------------- */
+/* PocketBase game sessions — persist every turn, resume, results              */
+/* -------------------------------------------------------------------------- */
+
+const route = useRoute()
+const {
+  warning: sessionWarning,
+  signedIn: sessionsSignedIn,
+  begin: beginSession,
+  adopt: adoptSession,
+  reset: resetSession,
+  save: saveSession,
+  finish: finishSession,
+  abandon: abandonSession,
+  fetchSession
+} = useGameSessions()
+
+/** The deck/difficulty/seat colours the game in play was dealt from (null = nothing tracked). */
+const gameMeta = ref<SessionMeta | null>(null)
+/** The app-side session id of the deal being persisted (`reading-…` / `freeplay-…` / the record id). */
+let trackedSessionId: string | null = null
+/** The finished state was already sent (one result row per session). */
+let finishedSaved = false
+/** A RESUME that could not be rebuilt — shown under the header. */
+const resumeNote = ref('')
+
+/** The session in play, whichever game type is being played. */
+const liveSession = computed<GameSession | FreePlaySession | null>(() => (
+  playing.value === 'free-play' ? freePlay.session.value : session.value
+))
+
+function sessionPayload(
+  active: GameSession | FreePlaySession,
+  meta: SessionMeta,
+  status?: 'playing' | 'finished' | 'abandoned'
+): SessionWritePayload {
+  return playing.value === 'free-play'
+    ? freePlayPayload(active as FreePlaySession, meta, status)
+    : cardReadingPayload(active as GameSession, meta, status)
+}
+
+function sessionResult(active: GameSession | FreePlaySession, meta: SessionMeta): ResultWritePayload {
+  return playing.value === 'free-play'
+    ? freePlayResult(active as FreePlaySession, meta)
+    : cardReadingResult(active as GameSession, meta)
+}
+
+/**
+ * Persist the game on every state change: the deal creates the session row,
+ * every later change queues a PATCH carrying the pointers + the resume
+ * snapshot, and a finished session goes through finish() ONCE (status +
+ * game_results row). A guest (or signed-out player) is a no-op.
+ */
+function persistLive() {
+  if (!sessionsSignedIn.value) return
+  const meta = gameMeta.value
+  const active = liveSession.value
+  if (!meta || !active) return
+
+  if (active.id !== trackedSessionId) {
+    // A freshly dealt deck (deal / PLAY AGAIN / RESHUFFLE) is a new game.
+    trackedSessionId = active.id
+    finishedSaved = false
+    beginSession()
+  }
+
+  if (active.status === 'finished') {
+    if (finishedSaved) return
+    finishedSaved = true
+    finishSession(sessionPayload(active, meta), sessionResult(active, meta))
+    return
+  }
+  saveSession(sessionPayload(active, meta))
+}
+
+watch([() => session.value, () => freePlay.session.value], persistLive)
+
+/** Leaving a game in flight (EXIT / NEW GAME): mark it abandoned so it leaves the CONTINUE list. */
+function abandonLive() {
+  const meta = gameMeta.value
+  const active = liveSession.value
+  if (meta && active && active.status !== 'finished' && sessionsSignedIn.value) {
+    abandonSession(sessionPayload(active, meta, 'abandoned'))
+  }
+  gameMeta.value = null
+  trackedSessionId = null
+  finishedSaved = false
+  resetSession()
+}
+
+const RESUME_BANK_WAIT_MS = 15000
+
+/** Wait (briefly) for the question bank the resume snapshot is resolved against. */
+async function waitForBank() {
+  const startedAt = Date.now()
+  while (questions.value.length === 0 && bankLoading.value && Date.now() - startedAt < RESUME_BANK_WAIT_MS) {
+    await new Promise(resolve => setTimeout(resolve, 50))
+  }
+}
+
+/**
+ * Resume a game from its PocketBase record: `/game/card-reading?session=<id>`
+ * (the landing page's RESUME link). The record is fetched, the snapshot is
+ * resolved against the bank and the rebuilt session is installed into the
+ * engine that owns that game type.
+ */
+async function resumeFromQuery() {
+  const id = String(route.query.session ?? '').trim()
+  if (!id || !sessionsSignedIn.value) return
+
+  await waitForBank()
+  const record = await fetchSession(id)
+  if (!record) {
+    resumeNote.value = 'GAME NOT FOUND — IT MAY HAVE BEEN DELETED'
+    return
+  }
+
+  if (record.game_type === 'free-play') {
+    const resumed = resumeFreePlay(record, questions.value)
+    if (!resumed) {
+      resumeNote.value = 'THIS GAME CAN NO LONGER BE RESUMED — THE QUESTIONS CHANGED'
+      return
+    }
+    clear()
+    playing.value = 'free-play'
+    freePlay.restore(resumed.session, resumed.config)
+    gameMeta.value = resumed.meta
+    trackedSessionId = resumed.session.id
+  }
+  else {
+    const resumed = resumeCardReading(record, questions.value)
+    if (!resumed) {
+      resumeNote.value = 'THIS GAME CAN NO LONGER BE RESUMED — THE QUESTIONS CHANGED'
+      return
+    }
+    freePlay.clear()
+    playing.value = 'one-for-one'
+    restore(resumed.session, resumed.config)
+    gameMeta.value = resumed.meta
+    trackedSessionId = resumed.session.id
+  }
+
+  finishedSaved = record.status === 'finished'
+  adoptSession(record.id)
+  showSetup.value = false
+}
+
+// The resume link lands here on client-side navigation: read the record after
+// hydration (SSR paints the setup screen, as before).
+onMounted(() => {
+  void resumeFromQuery()
+})
 
 // Re-entering the page with a live session resumes play; a cold load starts
 // at setup (also what SSR renders, so the setup screen is crawlable).
@@ -117,6 +300,21 @@ const subtitle = computed(() => {
 function onStart(payload: CardReadingConfig) {
   const gameType = settings.value.gameType
   playing.value = gameType
+
+  // The session's meta: which deck it came from + the difficulty and seat
+  // colours the record's snapshot needs (the dealt session cannot know them).
+  const deck = decks.value.find(entry => entry.id === activeDeckId.value)
+  gameMeta.value = {
+    deckId: activeDeckId.value,
+    deckName: deck?.name ?? '',
+    difficulty: payload.difficulty,
+    slotTags: payload.slotTags,
+    playerColours: activePlayerColours(settings.value)
+  }
+  trackedSessionId = null
+  finishedSaved = false
+  beginSession()
+
   if (gameType === 'free-play') {
     // Free Play keeps its own session slot; drop any stale One for One deal.
     clear()
@@ -187,6 +385,7 @@ function onPlayAgain() {
 }
 
 function onNewGame() {
+  abandonLive()
   clear()
   freePlay.clear()
   playing.value = null
@@ -195,7 +394,9 @@ function onNewGame() {
 
 // EXIT — cancel the game in flight and go back to the landing page. The deck
 // itself is untouched: it is saved in localStorage and nothing here deletes it.
+// The session is marked abandoned so it leaves the CONTINUE list.
 function onExit() {
+  abandonLive()
   clear()
   freePlay.clear()
   playing.value = null
@@ -208,7 +409,7 @@ function onGoTo(index: number) {
 }
 
 useSeoMeta({
-  title: "Card Reading Trivia — Guy's Games",
+  title: "Clever Decks — Deckless Card Bored Games",
   description: 'Friends trivia, read out loud: reveal the answer, mark it right or wrong, jump between cards freely.'
 })
 </script>
@@ -217,15 +418,51 @@ useSeoMeta({
   <div class="gg-cr">
     <header class="gg-cr__head">
       <h1 class="gg-cr__title font-pixel">
-        CARD READING TRIVIA
+        CLEVER DECKS
       </h1>
       <p class="gg-cr__sub font-pixel">
         {{ subtitle }}
       </p>
     </header>
 
+    <p v-if="bankWarning" class="gg-cr__sub font-pixel" :title="bankWarning">
+      OFFLINE QUESTION BANK — POCKETBASE UNAVAILABLE
+    </p>
+
+    <p v-if="decksWarning" class="gg-cr__sub font-pixel" data-decks-warning :title="decksWarning">
+      {{ decksWarning }}
+    </p>
+
+    <p v-if="sessionWarning" class="gg-cr__sub font-pixel" data-sessions-warning :title="sessionWarning">
+      {{ sessionWarning }}
+    </p>
+
+    <p v-if="resumeNote" class="gg-cr__sub font-pixel" data-resume-note>
+      {{ resumeNote }}
+    </p>
+
+    <UiPixelPanel v-if="bankLoading" accent="cyan" class="gg-cr__over">
+      <p class="gg-cr__over-sub font-pixel gg-blink">
+        LOADING QUESTIONS...
+      </p>
+    </UiPixelPanel>
+
+    <UiPixelPanel v-else-if="bankError" accent="yellow" class="gg-cr__over">
+      <h2 class="gg-cr__over-title font-pixel">
+        QUESTIONS UNAVAILABLE
+      </h2>
+      <p class="gg-cr__over-sub font-pixel">
+        {{ bankError }}
+      </p>
+      <div class="gg-cr__actions">
+        <button type="button" class="gg-cr__btn gg-cr__btn--primary font-pixel" @click="reloadBank()">
+          TRY AGAIN
+        </button>
+      </div>
+    </UiPixelPanel>
+
     <CardReadingSetup
-      v-if="phase === 'setup'"
+      v-else-if="phase === 'setup'"
       :counts="counts"
       :settings="settings"
       :questions="questions"

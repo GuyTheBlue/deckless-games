@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { Card, CardMark, CardQuestion } from '~/types/game'
+import { questionEpisodeLabel } from '~~/layers/trivia/app/utils/question-tags'
 
 // One card in play — one card = one turn. A card holds X colour-coded
 // questions; the reader picks ONE of them off the card (tap a dot), reads it
@@ -58,6 +59,13 @@ const pickedTitle = computed(() => {
   return (props.titles?.[pickedIndex.value] ?? '').trim()
 })
 
+/**
+ * "S1 E5 · The One with the Thumb" — the episode coordinates of the picked
+ * question, read off its display fields (never off the identification tags).
+ * '' when the question carries none, so the line disappears.
+ */
+const episodeMeta = computed(() => (question.value ? questionEpisodeLabel(question.value) : ''))
+
 function toggle(value: Exclude<CardMark, null>) {
   emit('mark', props.mark === value ? null : value)
 }
@@ -111,6 +119,10 @@ function questionColor(entry: CardQuestion, index: number): string {
       <template v-if="question">
         <p v-if="pickedTitle" class="gg-rcard__qtitle font-pixel">
           {{ pickedTitle }}
+        </p>
+
+        <p v-if="episodeMeta" class="gg-rcard__episode font-pixel" data-episode-meta>
+          {{ episodeMeta }}
         </p>
 
         <p class="gg-rcard__question">
@@ -289,6 +301,14 @@ function questionColor(entry: CardQuestion, index: number): string {
   letter-spacing: 0.14em;
   text-transform: uppercase;
   color: color-mix(in srgb, var(--color-nes-white) 60%, transparent);
+}
+
+/* Episode coordinates of the picked question (S1 E5 · The One with the ...). */
+.gg-rcard__episode {
+  font-size: 8px;
+  line-height: 1.6;
+  letter-spacing: 0.1em;
+  color: color-mix(in srgb, var(--color-nes-cyan) 80%, var(--color-nes-white));
 }
 
 .gg-rcard__empty {

@@ -15,7 +15,11 @@ import { mountSuspended } from '@nuxt/test-utils/runtime'
 import NavBar from '../../layers/core/app/components/NavBar.vue'
 import BuyMeACoffee from '../../layers/core/app/components/BuyMeACoffee.vue'
 import PixelCoin from '../../layers/core/app/components/PixelCoin.vue'
+import PixelGlasses from '../../layers/core/app/components/PixelGlasses.vue'
+import PixelCoffeeCup from '../../layers/core/app/components/PixelCoffeeCup.vue'
 import LandingPage from '../../app/pages/index.vue'
+import DefaultLayout from '../../app/layouts/default.vue'
+import HeroTitle from '../../app/components/landing/HeroTitle.vue'
 
 /**
  * UModal teleports its content into document.body and Reka keeps the node
@@ -54,22 +58,19 @@ afterEach(() => {
   while (mounted.length) mounted.pop()!.unmount()
 })
 
-describe('NavBar — MENU link restored', () => {
-  it('has the brand linking home AND a MENU nav link pointing at "/"', async () => {
+describe('NavBar — brand only (no MENU link)', () => {
+  it('has the brand linking home', async () => {
     const wrapper = await mountNav()
 
     const homeLinks = wrapper.findAll('a[href="/"]')
-    expect(homeLinks).toHaveLength(2)
+    expect(homeLinks).toHaveLength(1)
 
-    const brand = homeLinks.find(link => link.attributes('aria-label') === "Guy's Games home")
+    const brand = homeLinks.find(link => link.attributes('aria-label') === 'Deckless Card Bored Games home')
     expect(brand).toBeDefined()
-    expect(brand!.text()).toContain("Guy's Games")
-
-    const nav = wrapper.find('nav')
-    expect(nav.exists()).toBe(true)
-    const menuLink = nav.find('a[href="/"]')
-    expect(menuLink.exists()).toBe(true)
-    expect(menuLink.text()).toMatch(/\bmenu\b/i)
+    expect(brand!.text()).toContain('Deckless Card Bored Games')
+    // The strapline lives in the hero + footer only — never in the nav bar.
+    expect(brand!.text()).not.toContain("Can't see? No deck? No problem!")
+    expect(brand!.find('[data-pixel-glasses]').exists()).toBe(true)
   })
 
   it('does NOT host the coffee coin in the nav bar', async () => {
@@ -80,14 +81,65 @@ describe('NavBar — MENU link restored', () => {
 })
 
 describe('Landing page — Buy Me a Coffee is its own element', () => {
-  it('renders the coin outside the nav bar', async () => {
+  it('renders the INSERT COIN button outside the nav bar', async () => {
     const wrapper = await mountSuspended(LandingPage)
     mounted.push(wrapper)
 
     const coin = wrapper.find('[data-coffee-coin]')
     expect(coin.exists()).toBe(true)
     expect(coin.attributes('aria-label')).toBe('Buy me a coffee')
+    expect(coin.text()).toContain('INSERT COIN')
     expect(coin.find('[data-pixel-coin]').exists()).toBe(true)
+  })
+
+  it('keeps INSERT COIN as the ONLY one on the page — the hero kicker says PRESS START', async () => {
+    const wrapper = await mountSuspended(LandingPage)
+    mounted.push(wrapper)
+
+    const html = wrapper.html().toUpperCase()
+    expect(html.match(/INSERT COIN/g) ?? []).toHaveLength(1)
+    expect(wrapper.find('.gg-hero__kicker').text()).toContain('PRESS START')
+  })
+})
+
+describe('HeroTitle — kicker + wordmark', () => {
+  it('uses PRESS START as the kicker, the new wordmark and the strapline as the subtitle', async () => {
+    const wrapper = await mountSuspended(HeroTitle)
+    mounted.push(wrapper)
+
+    expect(wrapper.find('.gg-hero__kicker').text()).toContain('PRESS START')
+    expect(wrapper.find('.gg-hero__title').text()).toBe('DECKLESS CARD BORED GAMES')
+    expect(wrapper.find('.gg-hero__subtitle').text()).toBe("Can't see? No deck? No problem!")
+    expect(wrapper.find('.gg-hero__blurb').text()).toContain('Make a deck, choose a deck')
+    expect(wrapper.find('[data-pixel-glasses]').exists()).toBe(true)
+  })
+})
+
+describe('DefaultLayout — footer with Guy Meaker + the real Gsquared logo', () => {
+  it('renders Guy Meaker, Gsquared (not Productions) and the portfolio-site logo PNG', async () => {
+    const wrapper = await mountSuspended(DefaultLayout)
+    mounted.push(wrapper)
+
+    const footer = wrapper.find('footer')
+    expect(footer.exists()).toBe(true)
+    expect(footer.text()).toContain('Guy Meaker')
+    expect(footer.text()).toContain('Gsquared')
+    expect(footer.text()).not.toContain('Gsquared Productions')
+
+    // The actual Gsquared logo from the portfolio site — not a pixel-art
+    // approximation. The PNG is served from public/brand/.
+    expect(footer.find('[data-pixel-gsquared-logo]').exists()).toBe(false)
+    const logo = footer.find('[data-gsquared-logo]')
+    expect(logo.exists()).toBe(true)
+    expect(logo.element.tagName).toBe('IMG')
+    expect(logo.attributes('src')).toBe('/brand/gsquared-logo.png')
+    expect(logo.attributes('alt')).toBe('Gsquared')
+
+    // The brand block links out to the portfolio site.
+    const brandLink = footer.find('a.gg-shell__brand')
+    expect(brandLink.exists()).toBe(true)
+    expect(brandLink.attributes('href')).toBe('https://g-squared.co.za')
+    expect(brandLink.attributes('rel')).toContain('noopener')
   })
 })
 
@@ -110,6 +162,45 @@ describe('PixelCoin — bitmap sprite', () => {
   })
 })
 
+describe('PixelGlasses — brand bitmap sprite', () => {
+  it('draws the 14x7 glasses grid as crisp single-unit rects', async () => {
+    const wrapper = await mountSuspended(PixelGlasses)
+    const svg = wrapper.find('[data-pixel-glasses]')
+
+    expect(svg.attributes('viewBox')).toBe('0 0 14 7')
+    expect(svg.attributes('shape-rendering')).toBe('crispEdges')
+    expect(svg.attributes('aria-hidden')).toBe('true')
+
+    const rects = wrapper.findAll('rect')
+    expect(rects.length).toBe(82)
+    expect(wrapper.findAll('.gg-glasses__px--frame').length).toBeGreaterThan(0)
+    expect(wrapper.findAll('.gg-glasses__px--lens').length).toBeGreaterThan(0)
+    expect(wrapper.findAll('.gg-glasses__px--shine').length).toBe(2)
+    for (const rect of rects) {
+      expect(rect.attributes('width')).toBe('1')
+      expect(rect.attributes('height')).toBe('1')
+    }
+  })
+})
+
+describe('PixelCoffeeCup — steaming bitmap sprite', () => {
+  it('draws the 16x16 grid with steam cells as crisp single-unit rects', async () => {
+    const wrapper = await mountSuspended(PixelCoffeeCup)
+    const svg = wrapper.find('[data-pixel-coffee-cup]')
+
+    expect(svg.attributes('viewBox')).toBe('0 0 16 16')
+    expect(svg.attributes('shape-rendering')).toBe('crispEdges')
+
+    const rects = wrapper.findAll('rect')
+    expect(rects.length).toBeGreaterThan(60)
+    expect(wrapper.findAll('.gg-cup__px--steam').length).toBeGreaterThan(0)
+    for (const rect of rects) {
+      expect(rect.attributes('width')).toBe('1')
+      expect(rect.attributes('height')).toBe('1')
+    }
+  })
+})
+
 describe('Buy Me a Coffee banner overlay', () => {
   it('stays shut until the coin is clicked, then shows the copy + the link out', async () => {
     expect(bannerEl()).toBeNull()
@@ -120,7 +211,7 @@ describe('Buy Me a Coffee banner overlay', () => {
 
     const copy = bannerEl()
     expect(copy).not.toBeNull()
-    expect(copy!.textContent?.trim()).toBe('buy me a coffee. every bit helps. thanks')
+    expect(copy!.textContent?.trim()).toBe('help a fellow guy out — every bit helps. thanks!')
 
     const openContent = document.querySelector<HTMLElement>('[data-slot="content"][data-state="open"]')!
 
@@ -134,9 +225,10 @@ describe('Buy Me a Coffee banner overlay', () => {
     expect(openContent.querySelector('[data-coffee-handle]')?.textContent?.trim())
       .toBe('buymeacoffee.com/guymeaker')
 
-    // The banner carries a second, larger coin — same sprite component.
-    expect(openContent.querySelector('[data-pixel-coin]')).not.toBeNull()
-    expect(openContent.querySelectorAll('[data-pixel-coin] rect').length).toBeGreaterThan(80)
+    // The banner carries the steaming coffee cup sprite (bitmap SVG).
+    const cup = openContent.querySelector('[data-pixel-coffee-cup]')
+    expect(cup).not.toBeNull()
+    expect(openContent.querySelectorAll('[data-pixel-coffee-cup] rect').length).toBeGreaterThan(60)
   })
 
   it('CLOSE dismisses the banner', async () => {

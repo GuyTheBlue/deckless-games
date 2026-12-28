@@ -1,9 +1,10 @@
 // @vitest-environment nuxt
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { defineComponent, h, nextTick } from 'vue'
 import { mountSuspended } from '@nuxt/test-utils/runtime'
 import FreePlayBoard from '../../app/components/free-play/Board.vue'
 import { useFreePlay } from '../../app/composables/useFreePlay'
+import { useQuestions } from '../../app/composables/useQuestions'
 import type { FreePlayConfig } from '../../app/composables/useFreePlay'
 
 /**
@@ -28,7 +29,11 @@ const Harness = defineComponent({
   components: { FreePlayBoard },
   setup() {
     const fp = useFreePlay()
+    const bank = useQuestions()
     return () => h('div', [
+      // The bank loads from PocketBase asynchronously — the count is the signal
+      // mountTable waits on before dealing.
+      h('span', { 'data-bank': String(bank.total.value) }, String(bank.total.value)),
       h('button', { 'data-start': '', onClick: () => fp.start(CONFIG) }, 'start'),
       h('button', { 'data-clear': '', onClick: () => fp.clear() }, 'clear'),
       h(FreePlayBoard, { onNewGame: () => {} })
@@ -36,8 +41,16 @@ const Harness = defineComponent({
   }
 })
 
+/** The question bank loads asynchronously (PocketBase) — wait until it is in. */
+async function waitForBank(wrapper: ReturntypeofMount) {
+  await vi.waitFor(() => {
+    expect(wrapper.find('[data-bank]').text()).not.toBe('0')
+  }, { timeout: 15000 })
+}
+
 async function mountTable() {
   const wrapper = await mountSuspended(Harness)
+  await waitForBank(wrapper)
   await wrapper.find('[data-start]').trigger('click')
   await nextTick()
   return wrapper
@@ -54,7 +67,9 @@ const TitledHarness = defineComponent({
   components: { FreePlayBoard },
   setup() {
     const fp = useFreePlay()
+    const bank = useQuestions()
     return () => h('div', [
+      h('span', { 'data-bank': String(bank.total.value) }, String(bank.total.value)),
       h('button', { 'data-start': '', onClick: () => fp.start(TITLED_CONFIG) }, 'start'),
       h(FreePlayBoard, { onNewGame: () => {} })
     ])
@@ -86,6 +101,7 @@ describe('Free Play table (Board + composable)', () => {
 
   it('shows the slot title on the card in play and flags an answered question with a tick / cross', async () => {
     const wrapper = await mountSuspended(TitledHarness)
+    await waitForBank(wrapper)
     await wrapper.find('[data-start]').trigger('click')
     await nextTick()
 
