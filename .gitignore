@@ -28,6 +28,7 @@ logs
 
 # Local PocketBase data (the binary + DATA, not migrations)
 pocketbase/*
+!pocketbase/README.md
 !pocketbase/pb_migrations/
 !pocketbase/pb_migrations/*
 !pocketbase/pb_hooks/
