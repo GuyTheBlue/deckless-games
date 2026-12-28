@@ -5,8 +5,9 @@
  * What it does
  *   1. reads the question bank(s) in the data dir — data/<pack>-questions.json,
  *      one file = one pack (friends-questions.json -> pack `friends`)
- *   2. makes sure the pack exists in `packs` (creates it from data/titles.json
- *      when it is missing; an existing pack row is left as it is)
+ *   2. makes sure the pack exists in `packs` (an existing pack row is left as
+ *      it is — its metadata is owned by the packs seed migration / admin UI;
+ *      a missing one is created with a slug-derived name and content_type tv)
  *   3. makes sure every tag the bank needs exists in `tags` — the pack tag,
  *      season tags (season 3 -> friends-s3, parent friends), topic tags,
  *      difficulty tags and format tags — creating the missing ones
@@ -36,7 +37,7 @@
  *                   every pack by accident)
  *   --dry-run       validate + log the plan, write nothing
  */
-import { existsSync, readdirSync, readFileSync } from 'node:fs'
+import { readdirSync, readFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 
 /* -------------------------------------------------------------------- args */
@@ -158,12 +159,6 @@ if (bankFiles.length === 0) {
     ? `No bank for pack '${PACK_FILTER}' (expected ${DATA_DIR}/${PACK_FILTER}-questions.json)`
     : `No *-questions.json files in ${DATA_DIR}`)
   process.exit(1)
-}
-
-let titlesMeta = {}
-const metaPath = join(DATA_DIR, 'titles.json')
-if (existsSync(metaPath)) {
-  try { titlesMeta = JSON.parse(readFileSync(metaPath, 'utf8')) } catch { /* optional */ }
 }
 
 /* --------------------------------------------------------- existing records */
@@ -331,23 +326,22 @@ async function resolveTagIds(row, packTag, packSlug) {
 
 async function importBank(file) {
   const slug = slugify(file.replace(/-questions\.json$/i, ''))
-  const meta = titlesMeta[slug] || {}
   const bank = JSON.parse(readFileSync(join(DATA_DIR, file), 'utf8'))
   const questions = Array.isArray(bank) ? bank : (bank.questions || [])
 
   // validation first — nothing is written or deleted for a broken bank
   const rows = prepareBank(slug, questions)
 
-  // 1. pack row
+  // 1. pack row — metadata (name / year / description) belongs to the packs
+  //    seed migration or the admin UI; a brand-new bank only gets a minimal row
   let pack = existingPacks.get(slug)
   if (!pack) {
     const packBody = {
-      name: meta.name || titleCase(slug.replace(/-/g, ' ')),
+      name: titleCase(slug.replace(/-/g, ' ')),
       slug,
-      content_type: meta.content_type || 'tv',
-      description: meta.description || ''
+      content_type: 'tv',
+      description: ''
     }
-    if (meta.year) packBody.year = meta.year
     if (DRY) {
       pack = { id: `dry-pack-${slug}`, ...packBody }
     } else {
@@ -359,7 +353,7 @@ async function importBank(file) {
 
   // 2. the pack's own tag (category pack)
   const packTag = await ensureTag(slug, {
-    label: pack.name || meta.name || titleCase(slug.replace(/-/g, ' ')),
+    label: pack.name || titleCase(slug.replace(/-/g, ' ')),
     category: 'pack'
   })
 

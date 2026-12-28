@@ -45,10 +45,9 @@ pocketbase/
                                                       field validation still runs)
 ```
 
-The importer (`scripts/pocketbase-import.mjs`) now speaks the 7-collection
+The importer (`scripts/pocketbase-import.mjs`) speaks the 7-collection
 schema: packs, tags and questions only — the system decks are seeded by the
-migrations above. `docs/pocketbase-schema.md` still describes the old
-11-collection design and is being rewritten under card `t_25d7976c`.
+migrations above.
 
 `pb_data/` (the binary's data dir) and the `pocketbase` binary itself are
 git-ignored — only the migrations ship.
