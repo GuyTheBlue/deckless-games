@@ -6,8 +6,8 @@ const config = useRuntimeConfig()
 const games = computed(() => availableGames(config.public.features))
 
 useSeoMeta({
-  title: "Guy's Games — Gsquared Productions",
-  description: 'Retro 8-bit games by Gsquared Productions. Pick a game and press start.'
+  title: "Guy's Games — Gsquared",
+  description: 'Retro 8-bit games by Gsquared. Pick a game and press start.'
 })
 </script>
 

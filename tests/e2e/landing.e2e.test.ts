@@ -32,7 +32,7 @@ describe('landing page', () => {
 
     expect(res.status).toBe(200)
     expect(html).toContain('GUY')
-    expect(html).toContain('Gsquared Productions')
+    expect(html).toContain('Gsquared')
     expect(html).toContain('Card Reading Trivia')
     expect(html).toContain('/game/card-reading')
     // One game on the menu — the multiple-choice page is reached as a deck, not a menu card.

@@ -11,7 +11,11 @@
     </main>
 
     <footer class="gg-shell__footer font-pixel">
-      <span>&copy; Gsquared Productions</span>
+      <div class="gg-shell__brand">
+        <PixelGsquaredLogo :size="28" class="gg-shell__logo" />
+        <span>Gsquared</span>
+      </div>
+      <span class="gg-shell__author">Guy Meaker</span>
       <span class="gg-shell__blink gg-blink">PRESS START</span>
     </footer>
   </div>
@@ -45,6 +49,16 @@
   text-transform: uppercase;
   color: var(--color-nes-white);
   opacity: 0.65;
+}
+
+.gg-shell__brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.gg-shell__logo {
+  opacity: 1;
 }
 
 .gg-shell__blink {
