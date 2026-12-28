@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest'
 import {
   CARD_READING_SETTINGS_KEY,
   GAME_TYPES,
+  answersPerCardLabel,
   applyDeckToSettings,
+  defaultAnswersPerCardFor,
   defaultCardReadingDecks,
   defaultCardReadingSettings,
   gameTypeLabel,
@@ -11,6 +13,7 @@ import {
   parseCardReadingSettings,
   readCardReadingSettings,
   readCustomDecks,
+  resolveAnswersPerCard,
   saveCustomDeck,
   serialiseCardReadingSettings,
   writeCardReadingSettings
@@ -119,5 +122,82 @@ describe('game type + player order settings', () => {
 
     expect(next.gameType).toBe('free-play')
     expect(next.playerOrder).toBe('ascending')
+  })
+})
+
+describe('answersPerCard — single vs multiple answers per card', () => {
+  it('ships one answer per card and defaults by game type when a blob predates the setting', () => {
+    expect(defaultCardReadingSettings().answersPerCard).toBe('single')
+    expect(defaultAnswersPerCardFor('one-for-one')).toBe('single')
+    expect(defaultAnswersPerCardFor('free-play')).toBe('multiple')
+    expect(defaultAnswersPerCardFor(undefined)).toBe('single')
+
+    expect(normaliseCardReadingSettings({ gameType: 'free-play' }).answersPerCard).toBe('multiple')
+    expect(normaliseCardReadingSettings({ gameType: 'one-for-one' }).answersPerCard).toBe('single')
+    expect(normaliseCardReadingSettings({}).answersPerCard).toBe('single')
+  })
+
+  it('lets an explicit value win over the game type default, and replaces junk with it', () => {
+    const single = normaliseCardReadingSettings({ gameType: 'free-play', answersPerCard: 'single' })
+    expect(single.gameType).toBe('free-play')
+    expect(single.answersPerCard).toBe('single')
+
+    const multiple = normaliseCardReadingSettings({ gameType: 'one-for-one', answersPerCard: 'multiple' })
+    expect(multiple.gameType).toBe('one-for-one')
+    expect(multiple.answersPerCard).toBe('multiple')
+
+    expect(resolveAnswersPerCard('multiple', 'one-for-one')).toBe('multiple')
+    expect(resolveAnswersPerCard('sideways', 'free-play')).toBe('multiple')
+    expect(normaliseCardReadingSettings({ gameType: 'one-for-one', answersPerCard: 'all' }).answersPerCard).toBe('single')
+  })
+
+  it('labels the setting for the UI', () => {
+    expect(answersPerCardLabel('single')).toBe('ONE ANSWER PER CARD')
+    expect(answersPerCardLabel('multiple')).toBe('MULTIPLE ANSWERS PER CARD')
+    expect(answersPerCardLabel(undefined)).toBe('ONE ANSWER PER CARD')
+  })
+
+  it('survives a localStorage round trip', () => {
+    const storage = memoryStorage()
+    const settings = normaliseCardReadingSettings({ answersPerCard: 'multiple', turns: 4 })
+    writeCardReadingSettings(storage, settings)
+
+    expect(storage.getItem(CARD_READING_SETTINGS_KEY)).toContain('"answersPerCard":"multiple"')
+    expect(readCardReadingSettings(storage)).toEqual(settings)
+    expect(parseCardReadingSettings(serialiseCardReadingSettings(settings)).answersPerCard).toBe('multiple')
+  })
+
+  it('keeps a stored blob without answersPerCard readable (derives from the game type)', () => {
+    const old = JSON.parse(serialiseCardReadingSettings(defaultCardReadingSettings()))
+    delete old.answersPerCard
+
+    expect(parseCardReadingSettings(JSON.stringify(old)).answersPerCard).toBe('single')
+    expect(parseCardReadingSettings(JSON.stringify({ ...old, gameType: 'free-play' })).answersPerCard).toBe('multiple')
+  })
+
+  it('a custom deck saves and loads with its answers-per-card setting', () => {
+    const storage = memoryStorage()
+    const settings = normaliseCardReadingSettings({ gameType: 'one-for-one', answersPerCard: 'multiple', turns: 3 })
+    saveCustomDeck(storage, { name: 'Every answer', description: 'mark the whole card', settings })
+
+    const stored = readCustomDecks(storage)
+    expect(stored).toHaveLength(1)
+    expect(stored[0]?.settings.gameType).toBe('one-for-one')
+    expect(stored[0]?.settings.answersPerCard).toBe('multiple')
+  })
+
+  it('applying a deck carries its answers-per-card setting to the table', () => {
+    const table = defaultCardReadingSettings()
+    const deck = { settings: normaliseCardReadingSettings({ gameType: 'one-for-one', answersPerCard: 'multiple' }) }
+    expect(applyDeckToSettings(table, deck).answersPerCard).toBe('multiple')
+
+    const singleDeck = { settings: normaliseCardReadingSettings({ gameType: 'one-for-one', answersPerCard: 'single' }) }
+    expect(applyDeckToSettings({ ...table, answersPerCard: 'multiple' }, singleDeck).answersPerCard).toBe('single')
+  })
+
+  it('hard default decks ship one answer per card (One for One)', () => {
+    for (const deck of defaultCardReadingDecks()) {
+      expect(deck.settings.answersPerCard).toBe('single')
+    }
   })
 })

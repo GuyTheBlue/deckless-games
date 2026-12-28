@@ -22,6 +22,12 @@ const props = defineProps<{
   total: number
   /** The turn's verdict: the mark on the picked question. */
   mark: CardMark
+  /**
+   * A verdict per question on the card (index = card order). Passed when a
+   * deck takes 'multiple' answers per card, so every answered question keeps
+   * its own CORRECT / WRONG dot. Omitted = only the picked question's mark.
+   */
+  marks?: CardMark[]
   readerName: string
   /** Who is answering (null in solo mode — the reader is also the answerer). */
   answererName: string | null
@@ -90,12 +96,23 @@ function toggle(value: Exclude<CardMark, null>) {
   emit('mark', props.mark === value ? null : value)
 }
 
+/**
+ * The verdict on one question of the card: the per-question marks when the
+ * card is played with multiple answers per card, else the turn's single mark
+ * (only the picked question ever carries one).
+ */
+function markFor(index: number): CardMark {
+  if (props.marks) return props.marks[index] ?? null
+  return index === pickedIndex.value ? props.mark : null
+}
+
 function questionStateClass(_entry: CardQuestion, index: number): Record<string, boolean> {
   const picked = index === pickedIndex.value
+  const mark = markFor(index)
   return {
     'gg-rcard__q--picked': picked,
-    'gg-rcard__q--correct': picked && props.mark === 'correct',
-    'gg-rcard__q--wrong': picked && props.mark === 'wrong'
+    'gg-rcard__q--correct': mark === 'correct',
+    'gg-rcard__q--wrong': mark === 'wrong'
   }
 }
 

@@ -29,6 +29,7 @@
  * (tests/unit/session-records.test.ts).
  */
 import type {
+  AnswersPerCard,
   Card,
   CardQuestion,
   CardReadingPlayer,
@@ -47,6 +48,8 @@ import {
   defaultPlayerColours,
   isHexColour,
   markOfCard,
+  marksOfCard,
+  normaliseAnswersPerCard,
   normalisePlayerColours,
   normalisePlayerName,
   normaliseSlotColours,
@@ -120,11 +123,13 @@ export interface PbGameResultRecord {
   updated?: string
 }
 
-/** The frozen slot strip stored in `slot_config` — colours, titles, tag filters (tag NAMES). */
+/** The frozen slot strip stored in `slot_config` — colours, titles, tag filters (tag NAMES) + answers per card. */
 export interface SlotConfig {
   colours: string[]
   slotTitles: string[]
   slotTags: string[][]
+  /** How many answers a card took in the deal that was frozen ('single' | 'multiple'). */
+  answersPerCard: AnswersPerCard
 }
 
 /** The snapshot version this build writes and reads. */
@@ -311,14 +316,16 @@ export function parseSessionSnapshot(value: unknown): SessionSnapshot | null {
 
 /** The frozen slot strip of a session — colours/titles from the session, tags from the meta. */
 export function slotConfigFromSession(
-  session: Pick<GameSession, 'colours' | 'slotTitles' | 'slotTags' | 'questionsPerCard'>,
+  session: Pick<GameSession, 'colours' | 'slotTitles' | 'slotTags' | 'questionsPerCard'>
+    & { answersPerCard?: AnswersPerCard },
   fallbackTags?: readonly (readonly string[])[]
 ): SlotConfig {
   const perCard = clampInt(session.questionsPerCard ?? DEFAULT_QUESTIONS_PER_CARD, 1, MAX_QUESTIONS_PER_CARD, DEFAULT_QUESTIONS_PER_CARD)
   return {
     colours: normaliseSlotColours(session.colours, perCard),
     slotTitles: normaliseSlotTitles(session.slotTitles, perCard),
-    slotTags: normaliseSlotTags(session.slotTags ?? fallbackTags, perCard)
+    slotTags: normaliseSlotTags(session.slotTags ?? fallbackTags, perCard),
+    answersPerCard: normaliseAnswersPerCard(session.answersPerCard)
   }
 }
 
@@ -329,11 +336,13 @@ export function slotConfigFromRecord(value: unknown, perCard: number): SlotConfi
     colours?: unknown
     slotTitles?: unknown
     slotTags?: unknown
+    answersPerCard?: unknown
   }
   return {
     colours: normaliseSlotColours(Array.isArray(source.colours) ? source.colours : [], slots),
     slotTitles: normaliseSlotTitles(Array.isArray(source.slotTitles) ? source.slotTitles : [], slots),
-    slotTags: normaliseSlotTags(Array.isArray(source.slotTags) ? source.slotTags as unknown[][] : [], slots)
+    slotTags: normaliseSlotTags(Array.isArray(source.slotTags) ? source.slotTags as unknown[][] : [], slots),
+    answersPerCard: normaliseAnswersPerCard(source.answersPerCard)
   }
 }
 
@@ -494,7 +503,7 @@ export function freePlayPayload(
     questions_per_card: perCard,
     turns_planned: Math.max(1, cards.length || session.turns || 1),
     difficulty: normaliseDifficulty(meta.difficulty),
-    slot_config: slotConfigFromSession(session, meta.slotTags),
+    slot_config: slotConfigFromSession({ ...session, answersPerCard: 'multiple' }, meta.slotTags),
     players: players.slice(0, MAX_PLAYERS).map((player, index) => ({
       name: normalisePlayerName(player.name) || `Player ${index + 1}`,
       colour: colours[index] ?? seatColour(undefined, index)
@@ -543,9 +552,11 @@ export interface ResultWritePayload {
 }
 
 /**
- * One for One result — one mark per card (turn), so `turns_played` counts the
- * cards that carry a verdict, `correct`/`wrong` are the verdict counts and
- * `unanswered` is the turns never marked.
+ * One for One result — one mark per card (turn) with 'single' answers per
+ * card, so `turns_played` counts the cards that carry a verdict,
+ * `correct`/`wrong` are the verdict counts and `unanswered` is the turns never
+ * marked. With 'multiple' answers per card every marked question counts and
+ * `turns_played` counts the cards carrying at least one mark.
  */
 export function cardReadingResult(session: GameSession, meta: SessionMeta = {}): ResultWritePayload {
   const summary = scoreSummary(session)
@@ -569,7 +580,9 @@ export function cardReadingResult(session: GameSession, meta: SessionMeta = {}):
     started_at: startedAt,
     finished_at: finishedAt,
     duration_seconds: durationSeconds(startedAt, finishedAt),
-    turns_played: cards.filter(card => markOfCard(card) !== null).length,
+    turns_played: cards.filter(card => (session.answersPerCard === 'multiple'
+      ? marksOfCard(card).some(mark => mark !== null)
+      : markOfCard(card) !== null)).length,
     questions_played: summary.correct + summary.wrong,
     correct: summary.correct,
     wrong: summary.wrong,
@@ -718,6 +731,7 @@ export interface CardReadingResume {
     difficulty: QuestionDifficulty | 'all'
     questionsPerCard: number
     turns: number
+    answersPerCard: AnswersPerCard
     colours: string[]
     slotTags: string[][]
     slotTitles: string[]
@@ -835,7 +849,8 @@ export function resumeCardReading(
     turns: cards.length,
     colours: slot.colours,
     slotTags: slot.slotTags,
-    slotTitles: slot.slotTitles
+    slotTitles: slot.slotTitles,
+    answersPerCard: slot.answersPerCard
   }
 
   return {
@@ -844,6 +859,7 @@ export function resumeCardReading(
       difficulty,
       questionsPerCard: perCard,
       turns: cards.length,
+      answersPerCard: slot.answersPerCard,
       colours: slot.colours,
       slotTags: slot.slotTags,
       slotTitles: slot.slotTitles,
@@ -989,11 +1005,12 @@ export function sessionRecordFromBody(body: unknown): SessionRecordFields | null
   const perCard = clampInt(source.questions_per_card, 1, MAX_QUESTIONS_PER_CARD, DEFAULT_QUESTIONS_PER_CARD)
   const slotSource = (source.slot_config && typeof source.slot_config === 'object' && !Array.isArray(source.slot_config)
     ? source.slot_config
-    : {}) as { colours?: unknown, slotTitles?: unknown, slotTags?: unknown }
+    : {}) as { colours?: unknown, slotTitles?: unknown, slotTags?: unknown, answersPerCard?: unknown }
   const slot: SlotConfig = {
     colours: normaliseSlotColours(Array.isArray(slotSource.colours) ? slotSource.colours : [], perCard),
     slotTitles: normaliseSlotTitles(Array.isArray(slotSource.slotTitles) ? slotSource.slotTitles : [], perCard),
-    slotTags: normaliseSlotTags(Array.isArray(slotSource.slotTags) ? slotSource.slotTags as unknown[][] : [], perCard)
+    slotTags: normaliseSlotTags(Array.isArray(slotSource.slotTags) ? slotSource.slotTags as unknown[][] : [], perCard),
+    answersPerCard: normaliseAnswersPerCard(slotSource.answersPerCard)
   }
 
   const seatList = Array.isArray(source.players) ? source.players : []

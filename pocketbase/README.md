@@ -65,6 +65,11 @@ pocketbase/
                                                       layers/core/app/utils/pixel-avatars.ts.
                                                       Legacy uploaded filenames are cleared
                                                       (the UI falls back to initials)
+  pb_migrations/1798620000_decks_answers_per_card.js  decks.answers_per_card select (single |
+                                                      multiple) — how many answers a card takes,
+                                                      independent of game_type; existing rows
+                                                      backfilled (free-play -> multiple, else
+                                                      single)
   pb_hooks/questions.pb.js                             onRecordValidate guard on `questions`: type =
                                                       multiple-choice needs an options array with 4+
                                                       entries (returns e.next() so the built-in

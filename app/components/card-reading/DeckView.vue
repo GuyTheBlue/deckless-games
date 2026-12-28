@@ -7,6 +7,7 @@ import {
   activePlayerNames,
   activeSlotColours,
   activeSlotTags,
+  answersPerCardLabel,
   customDeckNameTaken,
   deckIdForName,
   deckSummary,
@@ -211,9 +212,12 @@ const PLAYER_ORDER_LABELS: Record<CardReadingSettings['playerOrder'], string> = 
   descending: 'Z → A'
 }
 
-const styleDetail = computed(() => (viewed.value.gameType === 'free-play'
-  ? `PLAYER ORDER: ${PLAYER_ORDER_LABELS[viewed.value.playerOrder]}`
-  : 'ONE CARD PER TURN · ONE QUESTION PER CARD'))
+const styleDetail = computed(() => {
+  const answers = answersPerCardLabel(viewed.value.answersPerCard)
+  return viewed.value.gameType === 'free-play'
+    ? `PLAYER ORDER: ${PLAYER_ORDER_LABELS[viewed.value.playerOrder]} · ${answers}`
+    : `ONE CARD PER TURN · ${answers}`
+})
 
 /** The table plays on one screen — the device count is a fact, never a field. */
 const deviceCountText = '1 DEVICE'
@@ -272,8 +276,17 @@ function onPlayersSave(players: PlayerSettings) {
   section.value = null
 }
 
-function onStyleSave(payload: { gameType: CardReadingSettings['gameType'], playerOrder: CardReadingSettings['playerOrder'], readerMode: ReaderMode }) {
-  emit('change', { gameType: payload.gameType, playerOrder: payload.playerOrder })
+function onStyleSave(payload: {
+  gameType: CardReadingSettings['gameType']
+  playerOrder: CardReadingSettings['playerOrder']
+  readerMode: ReaderMode
+  answersPerCard: CardReadingSettings['answersPerCard']
+}) {
+  emit('change', {
+    gameType: payload.gameType,
+    playerOrder: payload.playerOrder,
+    answersPerCard: payload.answersPerCard
+  })
   emit('reader-mode', payload.readerMode)
   section.value = null
 }
@@ -387,6 +400,7 @@ function confirmDelete() {
       class="gg-deck__block gg-deck__block--style"
       :class="{ 'gg-deck__block--locked': !isEditable('style') }"
       data-section="style"
+      :data-answers-per-card="viewed.answersPerCard"
       :type="isEditable('style') ? 'button' : null"
       :aria-label="isEditable('style') ? SECTION_ARIA.style : null"
       @click="openSection('style')"

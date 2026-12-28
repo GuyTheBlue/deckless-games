@@ -18,6 +18,15 @@ import {
   type TestUser
 } from './helpers'
 import { installNitroShims, request, type Handler } from './nitro-shim'
+import {
+  createCardReadingSession,
+  isDeckComplete,
+  pickQuestion,
+  scoreSummary,
+  setMark
+} from '../../layers/trivia/app/utils/card-reading'
+import { cardReadingResult } from '../../layers/trivia/app/utils/session-records'
+import type { Question } from '../../app/types/game'
 
 const CLEANUP_PREFIX = testPrefix('DECKS')
 const prefix = runPrefix('DECKS')
@@ -44,6 +53,7 @@ function deckBody(name: string, settings: Record<string, unknown> = {}) {
     settings: {
       gameType: 'one-for-one',
       playerOrder: 'default',
+      answersPerCard: 'single',
       questionsPerCard: 3,
       turns: 2,
       difficulty: 'all',
@@ -145,6 +155,7 @@ describe('POST /api/decks — create + list + ownership', () => {
         questionsPerCard: number
         turns: number
         gameType: string
+        answersPerCard: string
         slotTags: string[][]
         slotTitles: string[]
         playerNames: string[]
@@ -157,6 +168,7 @@ describe('POST /api/decks — create + list + ownership', () => {
     expect(deck.settings.questionsPerCard).toBe(3)
     expect(deck.settings.turns).toBe(2)
     expect(deck.settings.gameType).toBe('one-for-one')
+    expect(deck.settings.answersPerCard).toBe('single')
     expect(deck.settings.slotTags[0]).toEqual(['friends'])
     expect(deck.settings.slotTitles[0]).toBe('Season 1')
     expect(deck.settings.playerNames[0]).toBe('Alice')
@@ -169,6 +181,7 @@ describe('POST /api/decks — create + list + ownership', () => {
     expect(record.slug).toBe('')
     expect(record.questions_per_card).toBe(3)
     expect(record.game_type).toBe('one-for-one')
+    expect(record.answers_per_card).toBe('single')
 
     const slots = await admin.collection('deck_slots').getFullList({
       filter: `deck = "${createdDeckId}"`,
@@ -212,6 +225,7 @@ describe('POST /api/decks — create + list + ownership', () => {
     const res = await request(cookieA, updateHandler, {
       params: { id: createdDeckId },
       body: deckBody(`${prefix} deck v2`, {
+        answersPerCard: 'multiple',
         questionsPerCard: 2,
         turns: 3,
         colours: ['#F44336', '#2196F3'],
@@ -221,10 +235,20 @@ describe('POST /api/decks — create + list + ownership', () => {
     })
     expect(res.status).toBe(200)
 
-    const deck = res.body?.deck as { name: string, settings: { questionsPerCard: number, turns: number, slotTitles: string[], slotTags: string[][] } }
+    const deck = res.body?.deck as {
+      name: string
+      settings: {
+        questionsPerCard: number
+        turns: number
+        answersPerCard: string
+        slotTitles: string[]
+        slotTags: string[][]
+      }
+    }
     expect(deck.name).toBe(`${prefix} deck v2`)
     expect(deck.settings.questionsPerCard).toBe(2)
     expect(deck.settings.turns).toBe(3)
+    expect(deck.settings.answersPerCard).toBe('multiple')
     expect(deck.settings.slotTitles.slice(0, 2)).toEqual(['T1', 'T2'])
     expect(deck.settings.slotTags[0]).toEqual([])
     expect(deck.settings.slotTags[1]).toEqual(['friends'])
@@ -232,6 +256,7 @@ describe('POST /api/decks — create + list + ownership', () => {
     const record = await admin.collection('decks').getOne(createdDeckId)
     expect(record.name).toBe(`${prefix} deck v2`)
     expect(record.turns).toBe(3)
+    expect(record.answers_per_card).toBe('multiple')
 
     const slots = await admin.collection('deck_slots').getFullList({
       filter: `deck = "${createdDeckId}"`,
@@ -290,6 +315,119 @@ describe('POST /api/decks — create + list + ownership', () => {
 
     const again = await request(cookieA, deleteHandler, { params: { id: createdDeckId } })
     expect(again.status).toBe(404)
+  })
+})
+
+/* -------------------------------------------------------------------------- */
+/* answers per card — the saved deck drives the deal (single vs multiple)      */
+/* -------------------------------------------------------------------------- */
+
+/** A small open-question bank the deal can draw from (ids are unique per pack). */
+function flowBank(count: number): Question[] {
+  return Array.from({ length: count }, (_, index) => ({
+    id: `flow-q${index + 1}`,
+    question: `Flow question ${index + 1}?`,
+    answer: `Answer ${index + 1}`,
+    difficulty: index % 3 === 0 ? 'easy' as const : index % 3 === 1 ? 'medium' as const : 'hard' as const,
+    type: 'open' as const,
+    options: null,
+    tags: ['friends'],
+    color: '#4CAF50'
+  }))
+}
+
+/** Deterministic RNG so the deal is reproducible. */
+function seededRng(seed: number): () => number {
+  let state = seed >>> 0
+  return () => {
+    state = (state * 1664525 + 1013904223) >>> 0
+    return state / 0x100000000
+  }
+}
+
+describe('answers per card — deck → deal → marks (single vs multiple)', () => {
+  /** Create a deck through the API with the given answers-per-card setting. */
+  async function savedDeck(answersPerCard: 'single' | 'multiple') {
+    const res = await request(cookieA, createHandler, {
+      body: deckBody(`${prefix} ${answersPerCard} answers`, {
+        answersPerCard,
+        questionsPerCard: 3,
+        turns: 1
+      })
+    })
+    expect(res.status).toBe(200)
+    return res.body!.deck as {
+      id: string
+      settings: {
+        answersPerCard: 'single' | 'multiple'
+        questionsPerCard: number
+        turns: number
+        slotTags: string[][]
+        colours: string[]
+        slotTitles: string[]
+      }
+    }
+  }
+
+  /** Deal a session off a saved deck's settings, exactly like the play page does. */
+  function dealFrom(deck: Awaited<ReturnType<typeof savedDeck>>) {
+    return createCardReadingSession(flowBank(9), {
+      questionsPerCard: deck.settings.questionsPerCard,
+      turns: deck.settings.turns,
+      answersPerCard: deck.settings.answersPerCard,
+      slotTags: deck.settings.slotTags,
+      colours: deck.settings.colours,
+      slotTitles: deck.settings.slotTitles,
+      players: [{ name: 'Alice' }],
+      rng: seededRng(3)
+    })
+  }
+
+  it('multiple: the deal freezes the setting and every question on the card can be marked', async () => {
+    const deck = await savedDeck('multiple')
+    expect(deck.settings.answersPerCard).toBe('multiple')
+
+    let session = dealFrom(deck)
+    expect(session.answersPerCard).toBe('multiple')
+    expect(session.cards[0]?.questions).toHaveLength(3)
+
+    session = setMark(pickQuestion(session, 0), 'correct')
+    session = setMark(pickQuestion(session, 1), 'wrong')
+    session = setMark(pickQuestion(session, 2), 'correct')
+
+    expect(scoreSummary(session)).toEqual({ total: 3, correct: 2, wrong: 1, unanswered: 0 })
+    expect(isDeckComplete(session)).toBe(true)
+
+    const result = cardReadingResult(session, { deckId: deck.id, deckName: `${prefix} multiple answers` })
+    expect(result.questions_played).toBe(3)
+    expect(result.correct).toBe(2)
+    expect(result.wrong).toBe(1)
+    expect(result.turns_played).toBe(1)
+
+    const del = await request(cookieA, deleteHandler, { params: { id: deck.id } })
+    expect(del.status).toBe(200)
+  })
+
+  it('single: one mark per card — a second answer on the card replaces the first', async () => {
+    const deck = await savedDeck('single')
+    expect(deck.settings.answersPerCard).toBe('single')
+
+    let session = dealFrom(deck)
+    expect(session.answersPerCard).toBe('single')
+
+    session = setMark(pickQuestion(session, 0), 'correct')
+    session = setMark(pickQuestion(session, 1), 'wrong')
+
+    expect(scoreSummary(session)).toEqual({ total: 1, correct: 0, wrong: 1, unanswered: 0 })
+    expect(isDeckComplete(session)).toBe(true)
+
+    const result = cardReadingResult(session, { deckId: deck.id, deckName: `${prefix} single answers` })
+    expect(result.questions_played).toBe(1)
+    expect(result.correct).toBe(0)
+    expect(result.wrong).toBe(1)
+
+    const del = await request(cookieA, deleteHandler, { params: { id: deck.id } })
+    expect(del.status).toBe(200)
   })
 })
 

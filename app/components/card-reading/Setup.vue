@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { Question, QuestionDifficulty, ReaderMode } from '~/types/game'
+import type { AnswersPerCard, Question, QuestionDifficulty, ReaderMode } from '~/types/game'
 import { maxTurnsFor, normalisePlayerNames } from '~~/layers/trivia/app/utils/card-reading'
 import {
   applyDeckToSettings,
@@ -38,6 +38,8 @@ export interface CardReadingSetupPayload {
   players: { name: string }[]
   readerMode: ReaderMode
   difficulty: QuestionDifficulty | 'all'
+  /** How many answers a card takes: 'single' (one mark per card) or 'multiple' (every question). */
+  answersPerCard: AnswersPerCard
   /** X — questions per card. */
   questionsPerCard: number
   /** N — turns to deal; one turn is one card. */
@@ -325,6 +327,7 @@ function buildPayload(snapshot: CardReadingSettings): CardReadingSetupPayload {
     players,
     readerMode: readerMode.value,
     difficulty: snapshot.difficulty,
+    answersPerCard: snapshot.answersPerCard,
     questionsPerCard: snapshot.questionsPerCard,
     turns: snapshot.turns,
     colours: snapshot.colours.slice(0, snapshot.questionsPerCard),

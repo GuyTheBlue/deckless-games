@@ -202,7 +202,8 @@ describe('card-readingPayload — pointers, slot strip, seats', () => {
     expect(payload.slot_config).toEqual({
       colours: ['#F44336', '#2196F3', '#4CAF50'],
       slotTitles: ['Season 1', '', 'Season 2'],
-      slotTags: [['friends'], [], ['friends']]
+      slotTags: [['friends'], [], ['friends']],
+      answersPerCard: 'single'
     })
     expect(payload.players).toEqual([
       { name: 'Alice', colour: '#F44336' },
@@ -421,6 +422,37 @@ describe('resume — record + bank → a live session', () => {
     expect(moving.currentIndex).toBe(1)
   })
 
+  it('carries answers-per-card through the record and back (a multiple deck resumes as multiple)', () => {
+    let session = { ...cardReading(), answersPerCard: 'multiple' as const }
+    session = setMark(pickQuestion(session, 0), 'correct')
+    session = setMark(pickQuestion(session, 1), 'correct')
+
+    const payload = cardReadingPayload(session, META)
+    expect(payload.slot_config.answersPerCard).toBe('multiple')
+
+    const resumed = resumeCardReading(recordFromPayload(payload), BANK)!
+    expect(resumed.session.answersPerCard).toBe('multiple')
+    expect(resumed.config.answersPerCard).toBe('multiple')
+    expect(resumed.session.cards[0]!.questions[0]!.answerState).toBe('correct')
+    expect(resumed.session.cards[0]!.questions[1]!.answerState).toBe('correct')
+
+    // The resumed session keeps marking every question on the card.
+    const more = setMark(goToCard(resumed.session, 0), 'wrong')
+    expect(more.cards[0]!.questions[0]!.answerState).toBe('correct')
+    expect(more.cards[0]!.questions[1]!.answerState).toBe('incorrect')
+  })
+
+  it('treats an old record whose slot_config has no answersPerCard as one answer per card', () => {
+    const record = recordFromPayload(cardReadingPayload(cardReading(), META))
+    delete (record.slot_config as { answersPerCard?: unknown }).answersPerCard
+
+    expect(resumeCardReading(record, BANK)!.session.answersPerCard).toBe('single')
+  })
+
+  it('freezes multiple answers per card for Free Play', () => {
+    expect(freePlayPayload(freePlay(), META).slot_config.answersPerCard).toBe('multiple')
+  })
+
   it('refuses a snapshot whose questions no longer exist in the bank', () => {
     const session = cardReading()
     const record = recordFromPayload(cardReadingPayload(session, META))
@@ -586,8 +618,26 @@ describe('server body validation', () => {
     expect(fields.current_turn).toBe(2)
     expect(fields.questions_per_card).toBe(3)
     expect(fields.deck_name).toBe('Friends Trivia 6')
+    expect(fields.slot_config.answersPerCard).toBe('single')
     expect(fields.state).toEqual(JSON.parse(JSON.stringify(payload.state)))
     expect(fields.started_at).toBe(NOW.toISOString())
+  })
+
+  it('keeps answersPerCard on the frozen slot strip and cleans junk to single', () => {
+    const multiple = sessionRecordFromBody({
+      started_at: '2026-12-28T16:00:00.000Z',
+      slot_config: { colours: [], slotTitles: [], slotTags: [], answersPerCard: 'multiple' }
+    })!
+    expect(multiple.slot_config.answersPerCard).toBe('multiple')
+
+    const junk = sessionRecordFromBody({
+      started_at: '2026-12-28T16:00:00.000Z',
+      slot_config: { answersPerCard: 'all-of-them' }
+    })!
+    expect(junk.slot_config.answersPerCard).toBe('single')
+
+    const missing = sessionRecordFromBody({ started_at: '2026-12-28T16:00:00.000Z' })!
+    expect(missing.slot_config.answersPerCard).toBe('single')
   })
 
   it('validates a result body and derives the duration when it is missing', () => {

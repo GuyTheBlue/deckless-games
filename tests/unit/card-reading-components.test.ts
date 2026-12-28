@@ -87,6 +87,7 @@ describe('card-reading/Setup.vue', () => {
       players: [{ name: 'You' }],
       readerMode: 'rotate',
       difficulty: 'all',
+      answersPerCard: 'single',
       questionsPerCard: 6,
       turns: 6,
       colours: defaultCardReadingSettings().colours.slice(0, 6),

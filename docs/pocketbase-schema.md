@@ -209,6 +209,7 @@ Rules: list/view `public` · create/update/delete superuser only
 | `description` | text(200) | no | |
 | `mode` | select[card-reading \| multiple-choice] | yes | |
 | `game_type` | select[one-for-one \| free-play] | yes | |
+| `answers_per_card` | select[single \| multiple] | no | How many answers a card takes — a deck setting independent of the game type. Empty = the game type's default (one-for-one → single, free-play → multiple) |
 | `questions_per_card` | number int (1–50) | yes | X |
 | `turns` | number int (min 1) | yes | N |
 | `difficulty` | select[all \| easy \| medium \| hard] | yes | |
@@ -403,9 +404,16 @@ the tags collection.
 ## 8. Decks and deck slots
 
 `decks` holds everything that is one value per deck (`questions_per_card` = X, `turns` = N,
-`difficulty`, `mode`, `game_type`, `player_mode`, `player_count`, `player_order`, `players`
-snapshot, `is_system`, `owner`, `slug`). `deck_slots` holds one row per question slot — the
-per-slot `colour`, the optional `title` label and the slot's tag filter as relations.
+`difficulty`, `mode`, `game_type`, `answers_per_card`, `player_mode`, `player_count`,
+`player_order`, `players` snapshot, `is_system`, `owner`, `slug`). `deck_slots` holds one row
+per question slot — the per-slot `colour`, the optional `title` label and the slot's tag
+filter as relations.
+
+`answers_per_card` (single | multiple) is the deck-level "how many answers does a card take"
+setting: `single` = one question per card is answered (the pick-a-question turn),
+`multiple` = every question on the card can be marked. It is independent of `game_type`
+(Free Play always marks every question). The deal freezes it into `game_sessions.slot_config`
+as `answersPerCard` so a resumed game keeps the same marking rules.
 
 Why a child collection instead of `slotTags: string[][]`: a slot filter is a set of tag
 references and belongs in the same relational vocabulary as the questions; reordering a

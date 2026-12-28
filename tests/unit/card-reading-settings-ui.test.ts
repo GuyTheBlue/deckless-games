@@ -459,6 +459,18 @@ describe('card-reading deck card — the deck as a card of sections', () => {
     expect(wrapper.find('[data-section="questions"]').text()).toContain('CLASSIC MULTIPLE CHOICE QUIZ')
     expect(wrapper.find('[data-deck-summary]').exists()).toBe(false)
   })
+
+  it('the GAME STYLE row prints how many answers a card takes (single vs multiple)', async () => {
+    const one = customDeck('custom-one', 'One Answer', { answersPerCard: 'single' })
+    const single = await mountDeckView({ deck: one, settings: one.settings, decks: [...defaultCardReadingDecks(), one] })
+    expect(single.find('[data-section="style"]').text()).toContain('ONE ANSWER PER CARD')
+    expect(single.find('[data-section="style"]').attributes('data-answers-per-card')).toBe('single')
+
+    const many = customDeck('custom-many', 'Many Answers', { answersPerCard: 'multiple' })
+    const multiple = await mountDeckView({ deck: many, settings: many.settings, decks: [...defaultCardReadingDecks(), many] })
+    expect(multiple.find('[data-section="style"]').text()).toContain('MULTIPLE ANSWERS PER CARD')
+    expect(multiple.find('[data-section="style"]').attributes('data-answers-per-card')).toBe('multiple')
+  })
 })
 
 /* -------------------------------------------------------------------------- */
@@ -663,9 +675,50 @@ describe('card-reading deck card — the section dialogs', () => {
     await clickDialog('[data-reader-mode="stay"]')
     await clickDialog('.gg-sdlg__save')
 
-    expect(wrapper.emitted('change')).toEqual([[{ gameType: 'free-play', playerOrder: 'ascending' }]])
+    expect(wrapper.emitted('change')).toEqual([[{ gameType: 'free-play', playerOrder: 'ascending', answersPerCard: 'single' }]])
     expect(wrapper.emitted('reader-mode')).toEqual([['stay']])
     expect(wrapper.emitted('update:section')?.at(-1)).toEqual([null])
+  })
+
+  it('GAME STYLE: the ANSWERS PER CARD toggle emits the chosen value (single / multiple)', async () => {
+    const mine = customDeck('custom-mine', 'Mine')
+    const wrapper = await mountDeckView({
+      deck: mine,
+      settings: mine.settings,
+      decks: [...defaultCardReadingDecks(), mine],
+      section: 'style'
+    })
+    await nextTick()
+
+    // Defaults to ONE ANSWER PER CARD; MULTIPLE is the alternative.
+    expect(dialogEl('[data-answers-per-card="single"]').className).toContain('gg-sdlg__choice--on')
+    expect(dialogEl('[data-answers-per-card="multiple"]').className).not.toContain('gg-sdlg__choice--on')
+
+    await clickDialog('[data-answers-per-card="multiple"]')
+    expect(dialogEl('[data-answers-per-card="multiple"]').className).toContain('gg-sdlg__choice--on')
+    await clickDialog('.gg-sdlg__save')
+
+    const patch = wrapper.emitted('change')?.at(-1)?.[0] as Partial<CardReadingSettings>
+    expect(patch.answersPerCard).toBe('multiple')
+    // The rest of the style draft is unchanged.
+    expect(patch.gameType).toBe('one-for-one')
+    expect(patch.playerOrder).toBe('default')
+  })
+
+  it('GAME STYLE: CANCEL throws the answers-per-card draft away', async () => {
+    const mine = customDeck('custom-mine', 'Mine')
+    const wrapper = await mountDeckView({
+      deck: mine,
+      settings: mine.settings,
+      decks: [...defaultCardReadingDecks(), mine],
+      section: 'style'
+    })
+    await nextTick()
+
+    await clickDialog('[data-answers-per-card="multiple"]')
+    await clickDialog('.gg-sdlg__cancel')
+
+    expect(wrapper.emitted('change')).toBeUndefined()
   })
 })
 
@@ -1331,5 +1384,36 @@ describe('card-reading setup flow — templates, deck card, trail, play', () => 
     // The page drops the deck → the flow falls back to the template picker.
     await wrapper.setProps({ activeDeckId: null })
     expect(wrapper.find('.gg-pick').exists()).toBe(true)
+  })
+
+  it('the GAME STYLE toggle sets answers per card and DEAL THE CARDS carries it into the deal', async () => {
+    const wrapper = await mountSetup({ decks: [...defaultCardReadingDecks(), fridayDeck] })
+
+    await wrapper.find('[aria-label="Open Friday Night"]').trigger('click')
+    await echo(wrapper)
+
+    await wrapper.find('[data-section="style"]').trigger('click')
+    await nextTick()
+    await clickDialog('[data-answers-per-card="multiple"]')
+    await clickDialog('.gg-sdlg__save')
+    await nextTick()
+
+    const settings = wrapper.emitted('update:settings')?.at(-1)?.[0] as CardReadingSettings
+    expect(settings.answersPerCard).toBe('multiple')
+    expect(wrapper.emitted('update-deck')?.at(-1)?.[0]).toBe('custom-friday-night')
+
+    // The page mirrors the edit back: settings AND the deck that was just autosaved.
+    await echo(wrapper)
+    await wrapper.setProps({
+      decks: [...defaultCardReadingDecks(), { ...fridayDeck, settings: normaliseCardReadingSettings(settings) }]
+    })
+    await nextTick()
+
+    // The deck card behind the dialog prints the new value.
+    expect(wrapper.find('[data-section="style"]').text()).toContain('MULTIPLE ANSWERS PER CARD')
+
+    await wrapper.find('[aria-label="Deal the cards"]').trigger('click')
+    const payload = wrapper.emitted('start')?.at(-1)?.[0] as Record<string, unknown>
+    expect(payload.answersPerCard).toBe('multiple')
   })
 })

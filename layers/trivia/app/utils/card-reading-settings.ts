@@ -46,7 +46,7 @@
  * difficulty applied), and per-slot counts ride along so a filtered slot that
  * cannot fill every card shows as short.
  */
-import type { GameType, PlayerOrder, Question, QuestionDifficulty } from '../../../../app/types/game'
+import type { AnswersPerCard, GameType, PlayerOrder, Question, QuestionDifficulty } from '../../../../app/types/game'
 import { normalisePlayerOrder } from './free-play'
 import {
   DEFAULT_QUESTIONS_PER_CARD,
@@ -56,6 +56,7 @@ import {
   defaultPlayerColours,
   defaultSlotColours,
   maxTurnsFor,
+  normaliseAnswersPerCard,
   normalisePlayerColours,
   normalisePlayerNames,
   normaliseSlotColours,
@@ -99,6 +100,31 @@ export function gameTypeLabel(gameType: GameType): string {
   return gameType === 'free-play' ? 'FREE PLAY' : 'ONE FOR ONE'
 }
 
+/**
+ * The answers-per-card a game type ships with, for a deck that predates the
+ * setting: One for One answers ONE question per card, Free Play marks every
+ * question (its existing behaviour).
+ */
+export function defaultAnswersPerCardFor(gameType: unknown): AnswersPerCard {
+  return normaliseGameType(gameType) === 'free-play' ? 'multiple' : 'single'
+}
+
+/**
+ * Resolve a stored answers-per-card value: a valid 'single' / 'multiple'
+ * wins, anything missing or junk falls back to the game type's default.
+ */
+export function resolveAnswersPerCard(value: unknown, gameType: unknown = 'one-for-one'): AnswersPerCard {
+  if (value === 'single' || value === 'multiple') return value
+  return defaultAnswersPerCardFor(gameType)
+}
+
+/** "ONE ANSWER PER CARD" / "MULTIPLE ANSWERS PER CARD" — the setting as the UI labels it. */
+export function answersPerCardLabel(value: unknown): string {
+  return normaliseAnswersPerCard(value) === 'multiple'
+    ? 'MULTIPLE ANSWERS PER CARD'
+    : 'ONE ANSWER PER CARD'
+}
+
 /** Everything the card-reading game remembers between sessions. */
 export interface CardReadingSettings {
   /**
@@ -113,6 +139,13 @@ export interface CardReadingSettings {
    * ascending / descending = names A→Z / Z→A). Preselects the next answerer.
    */
   playerOrder: PlayerOrder
+  /**
+   * How many answers a card takes — a DECK setting, independent of the game
+   * type: 'single' (one question per card is answered) or 'multiple' (every
+   * question on the card can be marked). Missing in an old blob resolves to
+   * the game type's default (One for One = single, Free Play = multiple).
+   */
+  answersPerCard: AnswersPerCard
   /** X — how many questions sit on each card. */
   questionsPerCard: number
   /** N — how many turns (cards) to deal. One turn = one card. */
@@ -174,6 +207,7 @@ export function defaultCardReadingSettings(): CardReadingSettings {
   return {
     gameType: 'one-for-one',
     playerOrder: 'default',
+    answersPerCard: 'single',
     questionsPerCard: DEFAULT_QUESTIONS_PER_CARD,
     turns: DEFAULT_TURNS,
     difficulty: 'all',
@@ -205,10 +239,12 @@ export function normaliseCardReadingSettings(input: unknown): CardReadingSetting
   const playerCount = playerMode === 'solo'
     ? 1
     : clampInt(source.playerCount, 2, MAX_PLAYERS, 2)
+  const gameType = normaliseGameType(source.gameType)
 
   return {
-    gameType: normaliseGameType(source.gameType),
+    gameType,
     playerOrder: normalisePlayerOrder(source.playerOrder),
+    answersPerCard: resolveAnswersPerCard(source.answersPerCard, gameType),
     questionsPerCard: clampInt(source.questionsPerCard, MIN_QUESTIONS_PER_CARD, MAX_QUESTIONS_PER_CARD, defaults.questionsPerCard),
     turns: clampMinInt(source.turns, MIN_TURNS, defaults.turns),
     difficulty,

@@ -82,6 +82,7 @@ const {
   session,
   card,
   mark,
+  marks,
   total,
   summary,
   tallies,
@@ -494,6 +495,7 @@ useSeoMeta({
           :index="session.currentIndex"
           :total="total"
           :mark="mark"
+          :marks="marks"
           :reader-name="reader?.name ?? 'You'"
           :answerer-name="answererName"
           :colours="session.colours"

@@ -12,8 +12,10 @@ import {
   isDeckComplete,
   markOfCard,
   markOfQuestion,
+  marksOfCard,
   maxTurnsFor,
   nextCard,
+  normaliseAnswersPerCard,
   normalisePlayers,
   pickQuestion,
   pickedQuestionOf,
@@ -459,6 +461,141 @@ describe('marks — one mark per turn (card)', () => {
     const empty = createCardReadingSession([], { questionsPerCard: 3, turns: 1 })
     expect(setMark(empty, 'correct')).toBe(empty)
     expect(isDeckComplete(empty)).toBe(false)
+  })
+})
+
+describe('answersPerCard — single vs multiple answers per card', () => {
+  it('defaults to single, cleans the value, and freezes the deck choice into the session', () => {
+    const single = createCardReadingSession(BANK, { questionsPerCard: 3, turns: 2, rng: seeded(21) })
+    expect(single.answersPerCard).toBe('single')
+    expect(normaliseAnswersPerCard('multiple')).toBe('multiple')
+    expect(normaliseAnswersPerCard('single')).toBe('single')
+    expect(normaliseAnswersPerCard('nonsense')).toBe('single')
+    expect(normaliseAnswersPerCard(undefined)).toBe('single')
+
+    const multiple = createCardReadingSession(BANK, {
+      questionsPerCard: 3,
+      turns: 2,
+      answersPerCard: 'multiple',
+      rng: seeded(21)
+    })
+    expect(multiple.answersPerCard).toBe('multiple')
+  })
+
+  it('single: answering a second question on a card replaces the first mark', () => {
+    let s = createCardReadingSession(BANK, { questionsPerCard: 3, turns: 1, rng: seeded(22) })
+    s = setMark(pickQuestion(s, 0), 'correct')
+    s = setMark(pickQuestion(s, 1), 'correct')
+
+    expect(marksOfCard(s.cards[0])).toEqual([null, 'correct', null])
+    expect(scoreSummary(s)).toEqual({ total: 1, correct: 1, wrong: 0, unanswered: 0 })
+    expect(isDeckComplete(s)).toBe(true)
+  })
+
+  it('multiple: every question on the card can be marked and the marks stack', () => {
+    let s = createCardReadingSession(BANK, {
+      questionsPerCard: 3,
+      turns: 1,
+      answersPerCard: 'multiple',
+      rng: seeded(23)
+    })
+
+    s = setMark(pickQuestion(s, 0), 'correct')
+    // Moving to the next question keeps the verdict given to the previous one.
+    s = pickQuestion(s, 1)
+    expect(marksOfCard(s.cards[0])).toEqual(['correct', null, null])
+    expect(s.score).toBe(1)
+
+    s = setMark(s, 'wrong')
+    s = setMark(pickQuestion(s, 2), 'correct')
+
+    expect(marksOfCard(s.cards[0])).toEqual(['correct', 'wrong', 'correct'])
+    expect(s.score).toBe(2)
+  })
+
+  it('multiple: re-marking rewrites only the picked question', () => {
+    let s = createCardReadingSession(BANK, {
+      questionsPerCard: 3,
+      turns: 1,
+      answersPerCard: 'multiple',
+      rng: seeded(24)
+    })
+    s = setMark(pickQuestion(s, 0), 'correct')
+    s = setMark(pickQuestion(s, 1), 'correct')
+    s = setMark(pickQuestion(s, 0), 'wrong')
+
+    expect(marksOfCard(s.cards[0])).toEqual(['wrong', 'correct', null])
+    expect(s.score).toBe(1)
+
+    s = setMark(s, null)
+    expect(marksOfCard(s.cards[0])).toEqual([null, 'correct', null])
+  })
+
+  it('multiple: the deck is complete only when every question on every card is marked', () => {
+    let s = createCardReadingSession(BANK, {
+      questionsPerCard: 2,
+      turns: 2,
+      answersPerCard: 'multiple',
+      rng: seeded(25)
+    })
+
+    s = setMark(pickQuestion(s, 0), 'correct')
+    s = setMark(pickQuestion(s, 1), 'correct')
+    // Both questions on card 1 are done, card 2 is untouched.
+    expect(isDeckComplete(s)).toBe(false)
+
+    s = goToCard(s, 1)
+    s = setMark(pickQuestion(s, 0), 'correct')
+    expect(isDeckComplete(s)).toBe(false)
+
+    s = setMark(pickQuestion(s, 1), 'wrong')
+    expect(isDeckComplete(s)).toBe(true)
+    expect(scoreSummary(s)).toEqual({ total: 4, correct: 3, wrong: 1, unanswered: 0 })
+    expect(s.score).toBe(3)
+  })
+
+  it('multiple: per-player tallies count every marked question on the card', () => {
+    const players = [{ name: 'Alice' }, { name: 'Bob' }]
+    let s = createCardReadingSession(BANK, {
+      questionsPerCard: 2,
+      turns: 2,
+      players,
+      answersPerCard: 'multiple',
+      rng: seeded(26)
+    })
+
+    // Card 1: Alice reads, Bob answers — both questions go to Bob.
+    s = setMark(pickQuestion(s, 0), 'correct')
+    s = setMark(pickQuestion(s, 1), 'wrong')
+    expect(playerTallies(s)).toEqual([
+      { playerId: 'player-1', name: 'Alice', correct: 0, wrong: 0 },
+      { playerId: 'player-2', name: 'Bob', correct: 1, wrong: 1 }
+    ])
+
+    // Card 2: Bob reads, Alice answers.
+    s = goToCard(s, 1)
+    s = setMark(pickQuestion(s, 0), 'correct')
+    expect(playerTallies(s)).toEqual([
+      { playerId: 'player-1', name: 'Alice', correct: 1, wrong: 0 },
+      { playerId: 'player-2', name: 'Bob', correct: 1, wrong: 1 }
+    ])
+  })
+
+  it('multiple: the answer of one question is revealed and hidden on its own', () => {
+    let s = createCardReadingSession(BANK, {
+      questionsPerCard: 2,
+      turns: 1,
+      answersPerCard: 'multiple',
+      rng: seeded(27)
+    })
+
+    s = revealAnswer(pickQuestion(s, 0))
+    expect(s.cards[0]?.questions[0]?.revealed).toBe(true)
+    expect(s.cards[0]?.questions[1]?.revealed).toBe(false)
+
+    s = pickQuestion(s, 1)
+    expect(s.revealed).toBe(false)
+    expect(s.cards[0]?.questions[0]?.revealed).toBe(true)
   })
 })
 
