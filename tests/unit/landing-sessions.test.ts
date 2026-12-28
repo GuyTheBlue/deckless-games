@@ -58,10 +58,12 @@ const HISTORY = [{
 
 beforeEach(() => {
   fetchMock.mockReset()
-  fetchMock.mockImplementation((path: string) => {
-    if (path === '/api/sessions') return Promise.resolve({ sessions: PLAYING, status: 'playing' })
+  fetchMock.mockImplementation((path: string, options: { method?: string } = {}) => {
+    const method = String(options.method ?? 'GET').toUpperCase()
+    if (path === '/api/sessions' && method === 'GET') return Promise.resolve({ sessions: PLAYING, status: 'playing' })
+    if (path.startsWith('/api/sessions/') && method === 'DELETE') return Promise.resolve({ ok: true, id: path.split('/').pop() })
     if (path === '/api/results') return Promise.resolve({ results: HISTORY })
-    return Promise.reject(new Error(`unexpected request ${path}`))
+    return Promise.reject(new Error(`unexpected request ${method} ${path}`))
   })
   useState<GameSessionsState>('gg-game-sessions').value = {
     activeId: null,
@@ -134,5 +136,74 @@ describe('landing page — resume + history', () => {
     expect(fetchMock).toHaveBeenCalledWith('/api/sessions', expect.objectContaining({ query: { status: 'playing' } }))
     expect(wrapper.find('[data-resume-games]').exists()).toBe(false)
     expect(wrapper.find('[data-game-history]').exists()).toBe(false)
+  })
+
+  it('marks every list row OPEN (continue) or CLOSED (history)', async () => {
+    useState<AuthUser | null>('gg-auth-user').value = SIGNED_IN
+    const wrapper = await mountSuspended(LandingPage)
+    await vi.waitFor(() => {
+      expect(wrapper.find('[data-resume-games]').exists()).toBe(true)
+      expect(wrapper.find('[data-game-history]').exists()).toBe(true)
+    })
+
+    const openBadge = wrapper.find(`[data-session="${PLAYING[0]!.id}"] [data-session-status="playing"]`)
+    expect(openBadge.exists()).toBe(true)
+    expect(openBadge.text()).toContain('● OPEN')
+    expect(openBadge.attributes('aria-label')).toBe('Open game')
+
+    const closedBadge = wrapper.find(`[data-result="${HISTORY[0]!.id}"] [data-session-status="finished"]`)
+    expect(closedBadge.exists()).toBe(true)
+    expect(closedBadge.text()).toContain('■ CLOSED')
+    expect(closedBadge.attributes('aria-label')).toBe('Closed game')
+  })
+
+  it('lists several open games on the same deck, each with its own RESUME and DELETE', async () => {
+    useState<AuthUser | null>('gg-auth-user').value = SIGNED_IN
+    const twoOpen = [
+      PLAYING[0]!,
+      { ...PLAYING[0]!, id: 'ses000000000009', currentTurn: 1 }
+    ]
+    fetchMock.mockImplementation((path: string, options: { method?: string } = {}) => {
+      const method = String(options.method ?? 'GET').toUpperCase()
+      if (path === '/api/sessions' && method === 'GET') return Promise.resolve({ sessions: twoOpen, status: 'playing' })
+      if (path === '/api/results') return Promise.resolve({ results: HISTORY })
+      return Promise.reject(new Error(`unexpected request ${method} ${path}`))
+    })
+    const wrapper = await mountSuspended(LandingPage)
+    await vi.waitFor(() => {
+      expect(wrapper.findAll('[data-resume-games] [data-session]')).toHaveLength(2)
+    })
+
+    for (const row of twoOpen) {
+      expect(wrapper.find(`[data-session="${row.id}"] a[href="/game/card-reading?session=${row.id}"]`).exists()).toBe(true)
+      expect(wrapper.find(`[data-delete-session="${row.id}"]`).exists()).toBe(true)
+    }
+  })
+
+  it('lets the creator delete an open game after confirming', async () => {
+    useState<AuthUser | null>('gg-auth-user').value = SIGNED_IN
+    const wrapper = await mountSuspended(LandingPage)
+    await vi.waitFor(() => {
+      expect(wrapper.find(`[data-delete-session="${PLAYING[0]!.id}"]`).exists()).toBe(true)
+    })
+
+    await wrapper.find(`[data-delete-session="${PLAYING[0]!.id}"]`).trigger('click')
+    await flushPromises()
+    expect(document.body.textContent).toContain('DELETE GAME?')
+
+    const confirm = document.querySelector<HTMLButtonElement>('[data-confirm-delete]')
+    expect(confirm).toBeTruthy()
+    confirm!.click()
+    await flushPromises()
+
+    await vi.waitFor(() => {
+      expect(fetchMock).toHaveBeenCalledWith(
+        `/api/sessions/${PLAYING[0]!.id}`,
+        expect.objectContaining({ method: 'DELETE' })
+      )
+    })
+    await vi.waitFor(() => {
+      expect(wrapper.find(`[data-session="${PLAYING[0]!.id}"]`).exists()).toBe(false)
+    })
   })
 })

@@ -113,6 +113,7 @@ test.describe('browser e2e — answers per card', () => {
     }, 'both marks persisted on the same card')
 
     await page.click('[data-exit-game]')
+    await page.click('[data-exit-discard]')
     await page.waitForURL(url => new URL(url).pathname === '/')
   })
 })

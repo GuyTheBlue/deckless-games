@@ -260,7 +260,36 @@ describe('card-reading page — session persistence', () => {
     expect(finish.body.result.duration_seconds).toBeGreaterThanOrEqual(0)
   })
 
-  it('abandons the session in flight on EXIT', async () => {
+  it('abandons the session in flight on EXIT → DON\'T SAVE', async () => {
+    const wrapper = await mountPage()
+
+    await wrapper.find('[aria-label="Open Friends Trivia 6"]').trigger('click')
+    await nextTick()
+    await wrapper.find('[aria-label="Deal the cards"]').trigger('click')
+    await nextTick()
+    await vi.waitFor(() => {
+      expect(writes.some(write => write.method === 'POST' && write.path === '/api/sessions')).toBe(true)
+    })
+
+    // EXIT asks SAVE GAME? — DON'T SAVE marks the session abandoned.
+    await wrapper.find('[data-exit-game]').trigger('click')
+    await nextTick()
+    expect(document.querySelector('[data-exit-dialog]')?.textContent).toContain('SAVE GAME?')
+    const discard = document.querySelector<HTMLButtonElement>('[data-exit-discard]')
+    expect(discard).toBeTruthy()
+    discard!.click()
+    await nextTick()
+    await flushPromises()
+
+    await vi.waitFor(() => {
+      const abandonPatches = writes.filter(write => write.method === 'PATCH' && write.path === '/api/sessions/ses000000000001')
+      expect(abandonPatches.some(patch => patch.body.status === 'abandoned')).toBe(true)
+    })
+    // an abandoned game never writes a result
+    expect(writes.some(write => write.path.endsWith('/finish'))).toBe(false)
+  })
+
+  it('EXIT → SAVE keeps the session playing (resumable), with no abandoned write', async () => {
     const wrapper = await mountPage()
 
     await wrapper.find('[aria-label="Open Friends Trivia 6"]').trigger('click')
@@ -273,13 +302,53 @@ describe('card-reading page — session persistence', () => {
 
     await wrapper.find('[data-exit-game]').trigger('click')
     await nextTick()
+    const save = document.querySelector<HTMLButtonElement>('[data-exit-save]')
+    expect(save).toBeTruthy()
+    save!.click()
+    await nextTick()
+    await flushPromises()
 
     await vi.waitFor(() => {
-      const abandonPatches = writes.filter(write => write.method === 'PATCH' && write.path === '/api/sessions/ses000000000001')
-      expect(abandonPatches.some(patch => patch.body.status === 'abandoned')).toBe(true)
+      const patches = writes.filter(write => write.method === 'PATCH' && write.path === '/api/sessions/ses000000000001')
+      expect(patches.some(patch => patch.body.status === 'playing')).toBe(true)
     })
-    // an abandoned game never writes a result
-    expect(writes.some(write => write.path.endsWith('/finish'))).toBe(false)
+    const patches = writes.filter(write => write.method === 'PATCH' && write.path === '/api/sessions/ses000000000001')
+    expect(patches.some(patch => patch.body.status === 'abandoned')).toBe(false)
+
+    // back at the flow — the game page left the table
+    await vi.waitFor(() => {
+      expect(wrapper.find('[data-exit-game]').exists()).toBe(false)
+    })
+    expect(wrapper.find('.gg-pick').exists() || wrapper.find('.gg-deck').exists()).toBe(true)
+  })
+
+  it('allows several open games on the same deck (no one-active-game restriction)', async () => {
+    const wrapper = await mountPage()
+
+    // First game on Friends Trivia 6: deal, then EXIT → SAVE.
+    await wrapper.find('[aria-label="Open Friends Trivia 6"]').trigger('click')
+    await nextTick()
+    await wrapper.find('[aria-label="Deal the cards"]').trigger('click')
+    await nextTick()
+    await vi.waitFor(() => {
+      expect(writes.filter(write => write.method === 'POST' && write.path === '/api/sessions')).toHaveLength(1)
+    })
+    await wrapper.find('[data-exit-game]').trigger('click')
+    await nextTick()
+    document.querySelector<HTMLButtonElement>('[data-exit-save]')!.click()
+    await nextTick()
+    await flushPromises()
+
+    // Second game on the SAME deck: deal again — a second session row is created.
+    await wrapper.find('[aria-label="Open Friends Trivia 6"]').trigger('click')
+    await nextTick()
+    await wrapper.find('[aria-label="Deal the cards"]').trigger('click')
+    await nextTick()
+    await vi.waitFor(() => {
+      expect(writes.filter(write => write.method === 'POST' && write.path === '/api/sessions')).toHaveLength(2)
+    })
+    const posts = writes.filter(write => write.method === 'POST' && write.path === '/api/sessions')
+    expect(posts.every(post => post.body.deck === 'friends-6' && post.body.status === 'playing')).toBe(true)
   })
 
   it('persists a Free Play deal as game_type free-play', async () => {
@@ -452,5 +521,50 @@ describe('card-reading page — resume from ?session=<id>', () => {
       expect(wrapper.find('[data-resume-note]').exists()).toBe(true)
     }, { timeout: 15000 })
     expect(wrapper.find('[data-resume-note]').text()).toContain('GAME NOT FOUND')
+  })
+})
+
+describe('card-reading page — refresh mid-game', () => {
+  it('auto-resumes the last open game from the stored pointer when there is no ?session query', async () => {
+    const ids = await bankQuestionIds(3)
+    const record = savedRecord(ids)
+    fetchMock.mockImplementation((path: string, options: FetchOptions = {}) => {
+      if (path === '/api/sessions/ses000000000001' && String(options.method ?? 'GET').toUpperCase() === 'GET') {
+        return Promise.resolve({ session: record })
+      }
+      return fakeFetch(path, options)
+    })
+    window.localStorage.setItem('gg-open-session', 'ses000000000001')
+
+    const wrapper = await mountSuspended(CardReadingPage)
+    wrappers.push(wrapper)
+
+    await vi.waitFor(() => {
+      expect(wrapper.find('[data-exit-game]').exists()).toBe(true)
+    }, { timeout: 15000 })
+
+    // Back at card 2 of 2, Bob reading, the WRONG mark intact.
+    expect(wrapper.text()).toContain('CARD 2 OF 2')
+    expect(wrapper.text()).toContain('READER: Bob')
+    expect(wrapper.find('[data-mark="wrong"]').attributes('aria-pressed')).toBe('true')
+  })
+
+  it('drops a stored pointer that no longer points at an open game', async () => {
+    const ids = await bankQuestionIds(3)
+    const record = { ...savedRecord(ids), status: 'abandoned' }
+    fetchMock.mockImplementation((path: string, options: FetchOptions = {}) => {
+      if (path === '/api/sessions/ses000000000001') return Promise.resolve({ session: record })
+      return fakeFetch(path, options)
+    })
+    window.localStorage.setItem('gg-open-session', 'ses000000000001')
+
+    const wrapper = await mountSuspended(CardReadingPage)
+    wrappers.push(wrapper)
+
+    await vi.waitFor(() => {
+      expect(wrapper.find('.gg-pick').exists()).toBe(true)
+    }, { timeout: 15000 })
+    expect(wrapper.find('[data-exit-game]').exists()).toBe(false)
+    expect(window.localStorage.getItem('gg-open-session')).toBeNull()
   })
 })

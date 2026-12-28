@@ -7,7 +7,9 @@
  *                       pick, reveal, mark, reader/answerer switch)
  *   finish(payload, r)  POST /api/sessions/:id/finish — session → finished +
  *                       the game_results row
- *   abandon(payload)    PATCH status `abandoned` (EXIT / NEW GAME mid-game)
+ *   abandon(payload)    PATCH status `abandoned` (EXIT → DON'T SAVE)
+ *   remove(id)          DELETE /api/sessions/:id — the owner deletes an open game
+ *   flush()             wait for every queued write to land (SAVE & EXIT)
  *   loadPlaying()       GET /api/sessions?status=playing — the CONTINUE list
  *   loadResults()       GET /api/results — the GAME HISTORY list
  *   fetchSession(id)    GET /api/sessions/:id — the record a resume rebuilds from
@@ -23,7 +25,9 @@
  * Nothing here runs on the server (the page calls it from client-side
  * watchers/mount hooks).
  */
+import { resultSummaryFromRecord } from '~~/layers/trivia/app/utils/session-records'
 import type {
+  PbGameResultRecord,
   PbGameSessionRecord,
   ResultSummary,
   ResultWritePayload,
@@ -78,6 +82,14 @@ const pendingPatches = new Map<string, SessionWritePayload>()
 let createPromise: Promise<string | null> | null = null
 /** The newest payload that arrived while that POST was in flight. */
 let latestDraftAfterCreate: SessionWritePayload | null = null
+/**
+ * A `force` refresh that arrived while a list request was still in flight —
+ * re-run once it settles so a status change can never be masked by the older
+ * response. (finish() firing loadResults(true) while the landing page's own
+ * force load is mid-flight used to be dropped, leaving stale history on screen.)
+ */
+let reloadPlayingAfterFlight = false
+let reloadResultsAfterFlight = false
 
 export function useGameSessions() {
   const state = useState<GameSessionsState>(STATE_KEY, initialGameSessionsState)
@@ -181,6 +193,10 @@ export function useGameSessions() {
    * Finish the game: the session goes to status `finished` and the
    * `game_results` row is written. When the record never made it to the server
    * (offline at deal time) it is created here first so the result still lands.
+   *
+   * The result row is put into the history list the moment the finish call
+   * answers, so the finished game shows in GAME HISTORY even if the follow-up
+   * list refresh races the navigation to the landing page.
    */
   function finish(payload: SessionWritePayload, result: ResultWritePayload) {
     if (!import.meta.client || !signedIn.value) return
@@ -190,12 +206,25 @@ export function useGameSessions() {
       if (!id) id = await createRecord(payload)
       if (!id) return
       try {
-        await $fetch(`/api/sessions/${encodeURIComponent(id)}/finish`, {
-          method: 'POST',
-          body: { session: payload, result },
-          timeout: SESSIONS_TIMEOUT_MS
-        })
+        const res = await $fetch<{ session?: PbGameSessionRecord, result?: PbGameResultRecord }>(
+          `/api/sessions/${encodeURIComponent(id)}/finish`,
+          {
+            method: 'POST',
+            body: { session: payload, result },
+            timeout: SESSIONS_TIMEOUT_MS
+          }
+        )
         state.value.warning = null
+        // The game is no longer open — drop it from CONTINUE straight away.
+        state.value.playing = state.value.playing.filter(row => row.id !== id)
+        const saved = resultSummaryFromRecord(res?.result ?? null)
+        if (saved) {
+          state.value.results = [
+            saved,
+            ...state.value.results.filter(row => row.id !== saved.id && row.sessionId !== saved.sessionId)
+          ]
+          state.value.loadedResults = true
+        }
         void loadResults(true)
         void loadPlaying(true)
       }
@@ -214,11 +243,61 @@ export function useGameSessions() {
     const id = state.value.activeId
     if (id) {
       enqueuePatch(id, payload)
-      void loadPlaying(true)
+      state.value.playing = state.value.playing.filter(row => row.id !== id)
       return
     }
     // The create is still in flight — let it land, then send the abandoned state.
-    if (createPromise) latestDraftAfterCreate = payload
+    if (createPromise) {
+      const pending = createPromise
+      patchQueue = patchQueue.catch(() => {}).then(async () => {
+        const createdId = await pending.catch(() => null)
+        if (!createdId) return
+        enqueuePatch(createdId, payload)
+        state.value.playing = state.value.playing.filter(row => row.id !== createdId)
+      })
+    }
+  }
+
+  /**
+   * Delete one of the caller's own open games (server cascade removes any
+   * game_results row too) and drop it from the lists.
+   */
+  async function remove(id: string): Promise<boolean> {
+    if (!import.meta.client || !signedIn.value) return false
+    const target = String(id ?? '').trim()
+    if (!target) return false
+    try {
+      await $fetch(`/api/sessions/${encodeURIComponent(target)}`, {
+        method: 'DELETE',
+        timeout: SESSIONS_TIMEOUT_MS
+      })
+      state.value.playing = state.value.playing.filter(row => row.id !== target)
+      state.value.results = state.value.results.filter(row => row.sessionId !== target)
+      if (state.value.activeId === target) state.value.activeId = null
+      state.value.warning = null
+      return true
+    }
+    catch {
+      state.value.warning = SESSION_SYNC_WARNING
+      return false
+    }
+  }
+
+  /**
+   * Wait until every queued write has landed (the in-flight create included).
+   * Leaving a game with SAVE awaits this so the latest state is on the server
+   * before the player lands back on the CONTINUE list.
+   */
+  async function flush(): Promise<void> {
+    if (createPromise) await createPromise.catch(() => null)
+    // A queue task can enqueue one more patch (the abandon-after-create path),
+    // so drain until the queue stops changing.
+    let current = patchQueue
+    await current.catch(() => {})
+    while (current !== patchQueue) {
+      current = patchQueue
+      await current.catch(() => {})
+    }
   }
 
   /* ---------------------------------------------------------------------- */
@@ -232,7 +311,11 @@ export function useGameSessions() {
       state.value.playing = []
       return
     }
-    if (state.value.loadingPlaying || (state.value.loadedPlaying && !force)) return
+    if (state.value.loadingPlaying) {
+      if (force) reloadPlayingAfterFlight = true
+      return
+    }
+    if (state.value.loadedPlaying && !force) return
     state.value.loadingPlaying = true
     try {
       const res = await $fetch<{ sessions?: SessionSummary[] }>('/api/sessions', {
@@ -247,6 +330,10 @@ export function useGameSessions() {
     }
     finally {
       state.value.loadingPlaying = false
+      if (reloadPlayingAfterFlight) {
+        reloadPlayingAfterFlight = false
+        void loadPlaying(true)
+      }
     }
   }
 
@@ -257,7 +344,11 @@ export function useGameSessions() {
       state.value.results = []
       return
     }
-    if (state.value.loadingResults || (state.value.loadedResults && !force)) return
+    if (state.value.loadingResults) {
+      if (force) reloadResultsAfterFlight = true
+      return
+    }
+    if (state.value.loadedResults && !force) return
     state.value.loadingResults = true
     try {
       const res = await $fetch<{ results?: ResultSummary[] }>('/api/results', { timeout: SESSIONS_TIMEOUT_MS })
@@ -269,6 +360,10 @@ export function useGameSessions() {
     }
     finally {
       state.value.loadingResults = false
+      if (reloadResultsAfterFlight) {
+        reloadResultsAfterFlight = false
+        void loadResults(true)
+      }
     }
   }
 
@@ -302,6 +397,8 @@ export function useGameSessions() {
     save,
     finish,
     abandon,
+    remove,
+    flush,
     loadPlaying,
     loadResults,
     fetchSession

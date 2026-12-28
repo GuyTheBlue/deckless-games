@@ -524,7 +524,7 @@ table*. So `game_sessions.state` carries the deal:
 | `GET /api/sessions/:id` | one record, `state` included — the resume read |
 | `PATCH /api/sessions/:id` | write the pointers + snapshot after a turn |
 | `POST /api/sessions/:id/finish` | session → `finished` + upsert the `game_results` row |
-| `DELETE /api/sessions/:id` | drop a game (its result cascades) |
+| `DELETE /api/sessions/:id` | drop a game — the store deletes its `game_results` row first, then the session (the relation cascade is a backstop) |
 | `GET /api/results` | the finished-game history, newest first |
 
 `deck` arrives as a REFERENCE — a system deck's slug (`friends-6`) or a custom deck's
@@ -550,13 +550,20 @@ only rewritten when the reference resolves (a transient lookup miss cannot wipe 
   becomes one or two PATCHes, not one per click). A change landing while the create is in
   flight is pushed as a PATCH right after it.
 - `finish(payload, result)` — `POST /api/sessions/:id/finish`, then refreshes the history
-  and the CONTINUE list. If the create never landed (offline at deal time) it creates the
+  and the CONTINUE list. The returned result row is put into the history list immediately
+  (and the finished game dropped from CONTINUE) so a refresh racing the navigation cannot
+  mask the new game. If the create never landed (offline at deal time) it creates the
   row first so the result still exists.
-- `abandon(payload)` — PATCH `status = abandoned` (EXIT / NEW GAME mid-game) so the game
-  drops off the CONTINUE list.
+- `abandon(payload)` — PATCH `status = abandoned` (EXIT → DON'T SAVE) so the game
+  drops off the CONTINUE list; it leaves the list locally at once.
+- `remove(id)` — `DELETE /api/sessions/:id`: the owner deletes one of their open games
+  from the CONTINUE list (the server cascades the result row).
+- `flush()` — wait for the coalescing queue (and an in-flight create) to land; EXIT →
+  SAVE awaits it before the landing page paints.
 - `loadPlaying()` / `loadResults()` — the landing page's CONTINUE and GAME HISTORY lists
   (read on mount for a signed-in player; both hide when empty, and a failed load is
-  silent — offline-first, like the deck list).
+  silent — offline-first, like the deck list). A `force` refresh requested while a load
+  is in flight is queued and re-run when it settles, never dropped.
 - `fetchSession(id)` — the record a resume rebuilds from.
 - A failed write never breaks the game: it sets `warning` and the next write retries.
 
@@ -566,16 +573,29 @@ only rewritten when the reference resolves (a transient lookup miss cannot wipe 
   a watcher on both engine sessions persists the game on every change (card change, pick,
   reveal, mark, reader/answerer switch) — a deal creates the row, a finished session goes
   through `finish` once (one result row);
+- **multiple open games per deck are allowed**: every deal is its own `game_sessions`
+  row, even on the same deck (no one-active-game restriction);
+- as soon as a deal's record id lands it is mirrored into the URL (`?session=<id>`,
+  `router.replace`) and `localStorage['gg-open-session']` — a mid-game refresh drops
+  straight back into the same game. The pointer is cleared on finish / leave;
+- **EXIT / NEW GAME mid-game asks `SAVE GAME?`**: SAVE writes `status = playing` (the game
+  stays on the CONTINUE list, resumable) and waits for the write to land; DON'T SAVE
+  writes `status = abandoned` (off the list). CANCEL stays at the table;
 - PLAY AGAIN / RESHUFFLE deal a new session id → a new record;
-- EXIT / NEW GAME abandon the game in flight;
 - `/game/card-reading?session=<id>` (the landing page's RESUME link) fetches the record,
   rebuilds the session against the loaded bank and installs it into the engine for its
   game type; if the record is gone or the snapshot no longer resolves, a note says so and
-  the setup flow stays put.
+  the setup flow stays put. Without a query the stored pointer is resumed the same way
+  when it still points at an open game;
+- the app is SSR and the PWA workbox config leaves `navigateFallback` unset — a `'/'`
+  fallback would serve the cached landing page for `/game/card-reading?session=…` in the
+  installed PWA (RESUME / refresh landed back on the landing screen).
 
 **Landing page** — `app/components/landing/ResumeGames.vue` (CONTINUE GAME: deck, game
-type, turn x of y, seats, RESUME link) and `app/components/landing/GameHistory.vue`
-(GAME HISTORY: deck, game type, date, `correct / total CORRECT`, per-seat tally).
+type, turn x of y, seats, a `● OPEN` status badge, RESUME link, DELETE with a confirm
+dialog — the creator's own open games only) and `app/components/landing/GameHistory.vue`
+(GAME HISTORY: deck, game type, date, a `■ CLOSED` status badge, `correct / total
+CORRECT`, per-seat tally).
 
 ---
 

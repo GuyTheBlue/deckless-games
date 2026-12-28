@@ -95,6 +95,13 @@ function fakeApi(path: string, options: { method?: string, body?: unknown, query
     records.set(id, session)
     return Promise.resolve({ session })
   }
+  if (path.startsWith('/api/sessions/') && method === 'DELETE') {
+    const id = path.slice('/api/sessions/'.length)
+    if (!records.has(id)) return Promise.reject(Object.assign(new Error('not found'), { status: 404 }))
+    records.delete(id)
+    results = results.filter(row => row.session !== id)
+    return Promise.resolve({ ok: true, id })
+  }
   if (path.startsWith('/api/sessions/') && method === 'GET') {
     const id = path.slice('/api/sessions/'.length)
     const session = records.get(id)
@@ -466,5 +473,81 @@ describe('useGameSessions() — lists, resume record', () => {
     records.set('ses000000000001', { id: 'ses000000000001', status: 'playing', deck_name: 'Friends Trivia 6' })
     await api.loadPlaying()
     expect(api.playing.value.map(row => row.id)).toEqual(['ses000000000001'])
+  })
+})
+
+describe('useGameSessions() — delete open games, flush, list upkeep', () => {
+  it('deletes an open game (DELETE /api/sessions/:id) and drops it from the list', async () => {
+    signedIn(SIGNED_IN)
+    records.set('ses000000000001', { id: 'ses000000000001', status: 'playing', deck_name: 'Friends Trivia 6', game_type: 'one-for-one' })
+    records.set('ses000000000002', { id: 'ses000000000002', status: 'playing', deck_name: 'Friends Trivia 6', game_type: 'one-for-one' })
+    const api = await mountSessions()
+    await api.loadPlaying(true)
+    expect(api.playing.value).toHaveLength(2)
+
+    const ok = await api.remove('ses000000000001')
+    await settle()
+
+    expect(ok).toBe(true)
+    expect(requests.some(req => req.method === 'DELETE' && req.path === '/api/sessions/ses000000000001')).toBe(true)
+    expect(records.has('ses000000000001')).toBe(false)
+    expect(api.playing.value.map(row => row.id)).toEqual(['ses000000000002'])
+  })
+
+  it('warns and keeps the list when the delete fails', async () => {
+    signedIn(SIGNED_IN)
+    records.set('ses000000000001', { id: 'ses000000000001', status: 'playing', deck_name: 'Friends Trivia 6' })
+    const api = await mountSessions()
+    await api.loadPlaying(true)
+    fetchMock.mockRejectedValueOnce(new Error('offline'))
+
+    const ok = await api.remove('ses000000000001')
+
+    expect(ok).toBe(false)
+    expect(api.warning.value).toBeTruthy()
+    expect(api.playing.value.map(row => row.id)).toEqual(['ses000000000001'])
+  })
+
+  it('flush() waits for the queued write to land', async () => {
+    signedIn(SIGNED_IN)
+    const api = await mountSessions()
+    api.begin()
+    api.save(payload({ current_turn: 1 }))
+    await api.flush()
+
+    expect(api.activeId.value).toBe('ses000000000001')
+    expect(records.get('ses000000000001')!.current_turn).toBe(1)
+  })
+
+  it('finish() drops the finished game from CONTINUE and puts the result in history immediately', async () => {
+    signedIn(SIGNED_IN)
+    const api = await mountSessions()
+    api.begin()
+    api.save(payload())
+    await settle()
+    await api.loadPlaying(true)
+    expect(api.playing.value).toHaveLength(1)
+
+    api.finish(payload({ status: 'finished', finished_at: '2026-12-28T16:05:00.000Z' }), result())
+    await settle()
+
+    expect(api.playing.value).toEqual([])
+    expect(api.results.value).toHaveLength(1)
+    expect(api.results.value[0]).toMatchObject({ sessionId: api.activeId.value, correct: 2 })
+  })
+
+  it('abandon() drops the game from CONTINUE immediately', async () => {
+    signedIn(SIGNED_IN)
+    const api = await mountSessions()
+    api.begin()
+    api.save(payload())
+    await settle()
+    await api.loadPlaying(true)
+    expect(api.playing.value).toHaveLength(1)
+
+    api.abandon(payload({ status: 'abandoned' }))
+    await settle()
+
+    expect(api.playing.value).toEqual([])
   })
 })
