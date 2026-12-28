@@ -2,9 +2,9 @@ import { describe, expect, it } from 'vitest'
 import { GAMES, MULTIPLE_CHOICE_ROUTE, OFF_MENU_GAMES, availableGames, findGame, gameQuestionType, playableGames } from '../../app/utils/games'
 
 describe('games registry', () => {
-  it('lists ONE game on the landing menu — Card Reading Trivia', () => {
+  it('lists ONE game on the landing menu — Clever Decks', () => {
     expect(GAMES.map(game => game.id)).toEqual(['card-reading'])
-    expect(GAMES[0]?.title).toBe('Card Reading Trivia')
+    expect(GAMES[0]?.title).toBe('Clever Decks')
     expect(GAMES[0]?.route).toBe('/game/card-reading')
     expect(GAMES[0]?.feature).toBe('trivia')
   })
@@ -26,7 +26,7 @@ describe('games registry', () => {
   })
 
   it('finds any playable game only when its feature is on', () => {
-    expect(findGame('card-reading', { trivia: true })?.title).toBe('Card Reading Trivia')
+    expect(findGame('card-reading', { trivia: true })?.title).toBe('Clever Decks')
     expect(findGame('friends-trivia', { trivia: true })?.title).toBe('Friends Trivia — Multiple Choice')
     expect(findGame('friends-trivia', { trivia: false })).toBeUndefined()
     expect(findGame('card-reading', { trivia: false })).toBeUndefined()

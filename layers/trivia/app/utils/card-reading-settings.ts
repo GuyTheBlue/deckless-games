@@ -19,7 +19,7 @@
  * way every other setting does.
  *
  * DECKS: a deck is a named, described configuration of these settings — the
- * one game (Card Reading Trivia) reads its decks to know what to deal.
+ * one game (Clever Decks) reads its decks to know what to deal.
  * "Friends Trivia 6", "Friends Trivia 10", "Mixed Trivia 6" and "Friends
  * Trivia — Multiple Choice" ship as hard defaults; the player can save their
  * own into localStorage under CARD_READING_DECKS_KEY and delete them again.
@@ -86,7 +86,7 @@ export const MAX_DECK_DESCRIPTION = 120
 
 export type PlayerMode = 'solo' | 'group'
 
-/** The two game types of Card Reading Trivia. */
+/** The two game types of Clever Decks. */
 export const GAME_TYPES: readonly GameType[] = ['one-for-one', 'free-play']
 
 /** Clean a game type: anything unknown is the classic One for One flow. */

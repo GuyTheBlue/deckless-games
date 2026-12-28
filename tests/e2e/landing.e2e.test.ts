@@ -24,7 +24,7 @@ beforeAll(async () => {
 })
 
 describe('landing page', () => {
-  it('serves the retro landing page with ONE game: Card Reading Trivia', async (ctx) => {
+  it('serves the retro landing page with ONE game: Clever Decks', async (ctx) => {
     if (!serverUp) return ctx.skip()
 
     const res = await fetch(`${BASE_URL}/`)
@@ -34,7 +34,7 @@ describe('landing page', () => {
     expect(html).toContain('CARD BORED GAMES')
     expect(html).toContain('Making light of card bored')
     expect(html).toContain('Gsquared')
-    expect(html).toContain('Card Reading Trivia')
+    expect(html).toContain('Clever Decks')
     expect(html).toContain('/game/card-reading')
     // One game on the menu — the multiple-choice page is reached as a deck, not a menu card.
     expect(html).not.toContain('/game/friends-trivia')

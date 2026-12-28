@@ -409,7 +409,7 @@ function onGoTo(index: number) {
 }
 
 useSeoMeta({
-  title: "Card Reading Trivia — Card Bored Games",
+  title: "Clever Decks — Card Bored Games",
   description: 'Friends trivia, read out loud: reveal the answer, mark it right or wrong, jump between cards freely.'
 })
 </script>
@@ -418,7 +418,7 @@ useSeoMeta({
   <div class="gg-cr">
     <header class="gg-cr__head">
       <h1 class="gg-cr__title font-pixel">
-        CARD READING TRIVIA
+        CLEVER DECKS
       </h1>
       <p class="gg-cr__sub font-pixel">
         {{ subtitle }}

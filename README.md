@@ -125,7 +125,7 @@ docs/e2e-browser-tests.md     browser E2E suite: stack launcher, specs, cleanup
   an empty filter deals any question. Filters reorder with their colour
   (drag handle or the ^/v buttons).
 - **Decks** — a deck is a named, described CONFIGURATION of the one game
-  (Card Reading Trivia): `{ id, name, description, mode, settings, isDefault,
+  (Clever Decks): `{ id, name, description, mode, settings, isDefault,
   createdAt, updatedAt }`. `Friends Trivia 6`, `Friends Trivia 10`,
   `Mixed Trivia 6` and `Friends Trivia — Multiple Choice` ship as hard defaults
   (`isDefault`) — they can be played or copied, never altered. The player saves
@@ -176,7 +176,7 @@ GUY_GAMES_LAYER_TRIVIA=false pnpm build   # builds without the trivia engine
 ```
 
 The flag is also copied into `runtimeConfig.public.features`, so the landing menu
-hides the Card Reading Trivia card and `/game/card-reading` + `/game/friends-trivia`
+hides the Clever Decks card and `/game/card-reading` + `/game/friends-trivia`
 404 when the layer is off. A layer's `~` alias points at the LAYER's srcDir — cross-layer imports go
 by relative path.
 
