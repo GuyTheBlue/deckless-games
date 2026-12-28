@@ -16,7 +16,6 @@ import NavBar from '../../layers/core/app/components/NavBar.vue'
 import BuyMeACoffee from '../../layers/core/app/components/BuyMeACoffee.vue'
 import PixelCoin from '../../layers/core/app/components/PixelCoin.vue'
 import PixelCoffeeCup from '../../layers/core/app/components/PixelCoffeeCup.vue'
-import PixelGsquaredLogo from '../../layers/core/app/components/PixelGsquaredLogo.vue'
 import LandingPage from '../../app/pages/index.vue'
 import DefaultLayout from '../../app/layouts/default.vue'
 import HeroTitle from '../../app/components/landing/HeroTitle.vue'
@@ -115,8 +114,8 @@ describe('HeroTitle — kicker + wordmark', () => {
   })
 })
 
-describe('DefaultLayout — footer with Guy Meaker + Gsquared logo', () => {
-  it('renders Guy Meaker, Gsquared (not Productions) and the pixel logo', async () => {
+describe('DefaultLayout — footer with Guy Meaker + the real Gsquared logo', () => {
+  it('renders Guy Meaker, Gsquared (not Productions) and the portfolio-site logo PNG', async () => {
     const wrapper = await mountSuspended(DefaultLayout)
     mounted.push(wrapper)
 
@@ -125,8 +124,21 @@ describe('DefaultLayout — footer with Guy Meaker + Gsquared logo', () => {
     expect(footer.text()).toContain('Guy Meaker')
     expect(footer.text()).toContain('Gsquared')
     expect(footer.text()).not.toContain('Gsquared Productions')
-    expect(footer.find('[data-pixel-gsquared-logo]').exists()).toBe(true)
-    expect(footer.find('[data-pixel-gsquared-logo]').attributes('shape-rendering')).toBe('crispEdges')
+
+    // The actual Gsquared logo from the portfolio site — not a pixel-art
+    // approximation. The PNG is served from public/brand/.
+    expect(footer.find('[data-pixel-gsquared-logo]').exists()).toBe(false)
+    const logo = footer.find('[data-gsquared-logo]')
+    expect(logo.exists()).toBe(true)
+    expect(logo.element.tagName).toBe('IMG')
+    expect(logo.attributes('src')).toBe('/brand/gsquared-logo.png')
+    expect(logo.attributes('alt')).toBe('Gsquared')
+
+    // The brand block links out to the portfolio site.
+    const brandLink = footer.find('a.gg-shell__brand')
+    expect(brandLink.exists()).toBe(true)
+    expect(brandLink.attributes('href')).toBe('https://g-squared.co.za')
+    expect(brandLink.attributes('rel')).toContain('noopener')
   })
 })
 
@@ -164,17 +176,6 @@ describe('PixelCoffeeCup — steaming bitmap sprite', () => {
       expect(rect.attributes('width')).toBe('1')
       expect(rect.attributes('height')).toBe('1')
     }
-  })
-})
-
-describe('PixelGsquaredLogo — bitmap badge', () => {
-  it('draws the 16x16 grid as crisp single-unit rects', async () => {
-    const wrapper = await mountSuspended(PixelGsquaredLogo)
-    const svg = wrapper.find('[data-pixel-gsquared-logo]')
-
-    expect(svg.attributes('viewBox')).toBe('0 0 16 16')
-    expect(svg.attributes('shape-rendering')).toBe('crispEdges')
-    expect(wrapper.findAll('rect').length).toBe(256)
   })
 })
 

@@ -45,6 +45,23 @@ describe('landing page', () => {
     expect(html.match(/class="gg-menu__card/g) ?? []).toHaveLength(1)
   })
 
+  it('renders the footer with the real Gsquared logo PNG served from public/', async (ctx) => {
+    if (!serverUp) return ctx.skip()
+
+    const html = await (await fetch(`${BASE_URL}/`)).text()
+    expect(html).toContain('Guy Meaker')
+    expect(html).toContain('Gsquared')
+    expect(html).toContain('/brand/gsquared-logo.png')
+    expect(html).toMatch(/<img[^>]+data-gsquared-logo/)
+
+    const logo = await fetch(`${BASE_URL}/brand/gsquared-logo.png`)
+    expect(logo.status).toBe(200)
+    expect(logo.headers.get('content-type')).toContain('image/png')
+    // 166x51 PNG header — the portfolio-site asset, byte-for-byte.
+    const bytes = new Uint8Array(await logo.arrayBuffer())
+    expect(bytes.length).toBe(8349)
+  })
+
   it('links a web app manifest and theme colour', async (ctx) => {
     if (!serverUp) return ctx.skip()
 
