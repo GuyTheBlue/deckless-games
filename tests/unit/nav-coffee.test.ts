@@ -3,16 +3,19 @@
  * Nav bar + Buy Me a Coffee banner.
  *
  * Runs in the Nuxt test environment so the real UButton / UModal and NuxtLink
- * resolve. Covers the two asks on the card:
- *   1. the redundant MENU link is gone — the brand is the only way home;
- *   2. a pixel-art coin in the nav opens a banner overlay with the copy and a
- *      link out to buymeacoffee.com/guymeaker.
+ * resolve. Covers the asks on the card:
+ *   1. the MENU link is BACK in the nav bar (it was wrongly removed);
+ *   2. the pixel coin is a SEPARATE element on the landing page — not in the
+ *      nav bar — and opens a banner overlay with the copy and a link out to
+ *      buymeacoffee.com/guymeaker.
  */
 import { afterEach, describe, expect, it } from 'vitest'
 import { nextTick } from 'vue'
 import { mountSuspended } from '@nuxt/test-utils/runtime'
 import NavBar from '../../layers/core/app/components/NavBar.vue'
+import BuyMeACoffee from '../../layers/core/app/components/BuyMeACoffee.vue'
 import PixelCoin from '../../layers/core/app/components/PixelCoin.vue'
+import LandingPage from '../../app/pages/index.vue'
 
 /**
  * UModal teleports its content into document.body and Reka keeps the node
@@ -41,29 +44,45 @@ async function mountNav() {
   return wrapper
 }
 
+async function mountCoffee() {
+  const wrapper = await mountSuspended(BuyMeACoffee)
+  mounted.push(wrapper)
+  return wrapper
+}
+
 afterEach(() => {
   while (mounted.length) mounted.pop()!.unmount()
 })
 
-describe('NavBar — no redundant MENU link', () => {
-  it('shows the brand linking home and nothing else that points at "/"', async () => {
+describe('NavBar — MENU link restored', () => {
+  it('has the brand linking home AND a MENU nav link pointing at "/"', async () => {
     const wrapper = await mountNav()
 
     const homeLinks = wrapper.findAll('a[href="/"]')
-    expect(homeLinks).toHaveLength(1)
-    expect(homeLinks[0]!.attributes('aria-label')).toBe("Guy's Games home")
-    expect(homeLinks[0]!.text()).toContain("Guy's Games")
+    expect(homeLinks).toHaveLength(2)
+
+    const brand = homeLinks.find(link => link.attributes('aria-label') === "Guy's Games home")
+    expect(brand).toBeDefined()
+    expect(brand!.text()).toContain("Guy's Games")
+
+    const nav = wrapper.find('nav')
+    expect(nav.exists()).toBe(true)
+    const menuLink = nav.find('a[href="/"]')
+    expect(menuLink.exists()).toBe(true)
+    expect(menuLink.text()).toMatch(/\bmenu\b/i)
   })
 
-  it('drops the MENU nav block entirely', async () => {
+  it('does NOT host the coffee coin in the nav bar', async () => {
     const wrapper = await mountNav()
 
-    expect(wrapper.find('nav').exists()).toBe(false)
-    expect(wrapper.text()).not.toMatch(/\bmenu\b/i)
+    expect(wrapper.find('[data-coffee-coin]').exists()).toBe(false)
   })
+})
 
-  it('puts the coffee coin on the right of the bar', async () => {
-    const wrapper = await mountNav()
+describe('Landing page — Buy Me a Coffee is its own element', () => {
+  it('renders the coin outside the nav bar', async () => {
+    const wrapper = await mountSuspended(LandingPage)
+    mounted.push(wrapper)
 
     const coin = wrapper.find('[data-coffee-coin]')
     expect(coin.exists()).toBe(true)
@@ -95,7 +114,7 @@ describe('Buy Me a Coffee banner overlay', () => {
   it('stays shut until the coin is clicked, then shows the copy + the link out', async () => {
     expect(bannerEl()).toBeNull()
 
-    const wrapper = await mountNav()
+    const wrapper = await mountCoffee()
     await wrapper.find('[data-coffee-coin]').trigger('click')
     await settle()
 
@@ -121,7 +140,7 @@ describe('Buy Me a Coffee banner overlay', () => {
   })
 
   it('CLOSE dismisses the banner', async () => {
-    const wrapper = await mountNav()
+    const wrapper = await mountCoffee()
     await wrapper.find('[data-coffee-coin]').trigger('click')
     await settle()
 

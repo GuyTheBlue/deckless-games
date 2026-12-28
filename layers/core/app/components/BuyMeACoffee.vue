@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
- * Buy Me a Coffee — the pixel coin button that lives in the nav bar plus the
- * retro banner overlay it opens.
+ * Buy Me a Coffee — the pixel coin button (placed on the landing page, NOT in
+ * the nav bar) plus the retro banner overlay it opens.
  *
  * The coin is its own bitmap sprite (PixelCoin) so it stays sharp at any size;
  * clicking it drops a UModal "banner" with the ask and a link out to
