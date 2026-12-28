@@ -34,6 +34,17 @@ export interface RegisterInput {
   passwordConfirm?: string
 }
 
+export interface ResetPasswordInput {
+  token: string
+  password: string
+  passwordConfirm?: string
+}
+
+export interface AuthMessage {
+  success?: boolean
+  message?: string
+}
+
 export interface AuthState {
   /** Reactive current user (null when signed out). */
   user: AuthUser | null
@@ -45,6 +56,8 @@ export interface AuthState {
   logout: () => Promise<void>
   refresh: () => Promise<AuthUser | null>
   uploadAvatar: (file: File) => Promise<AuthUser>
+  forgotPassword: (email: string) => Promise<AuthMessage>
+  resetPassword: (input: ResetPasswordInput) => Promise<AuthMessage>
 }
 
 interface AuthResponse {
@@ -163,6 +176,31 @@ export function useAuth(): AuthState {
     return res.user
   }
 
+  /** Ask PocketBase to email a password reset link (POST /api/auth/forgot-password). */
+  async function forgotPassword(email: string): Promise<AuthMessage> {
+    return await $fetch<AuthMessage>('/api/auth/forgot-password', {
+      method: 'POST',
+      body: { email }
+    })
+  }
+
+  /** Confirm a password reset with the emailed token (POST /api/auth/reset-password). */
+  async function resetPassword(input: ResetPasswordInput): Promise<AuthMessage> {
+    const res = await $fetch<AuthMessage>('/api/auth/reset-password', {
+      method: 'POST',
+      body: {
+        token: input.token,
+        password: input.password,
+        passwordConfirm: input.passwordConfirm ?? input.password
+      }
+    })
+    // The server drops the pb_auth cookie (a password change rotates the PB
+    // token); clear the client store too so no stale session lingers.
+    user.value = null
+    clearClientStore()
+    return res
+  }
+
   const currentUser = computed(() => user.value)
   const isSignedIn = computed(() => user.value !== null)
 
@@ -174,6 +212,8 @@ export function useAuth(): AuthState {
     register,
     logout,
     refresh,
-    uploadAvatar
+    uploadAvatar,
+    forgotPassword,
+    resetPassword
   }
 }

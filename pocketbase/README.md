@@ -44,6 +44,12 @@ pocketbase/
                                                       their question ids + marks (docs §9.1);
                                                       also re-words slot_config's help to say
                                                       the slot strip stores tag NAMES
+  pb_migrations/1798560100_users_password_reset.js     users.passwordResetTemplate -> the app's
+                                                      /reset-password?token={TOKEN} page (PB's
+                                                      stock link points at the PB dashboard), and
+                                                      seeds meta.appURL from NUXT_PUBLIC_SITE_URL
+                                                      (dev fallback http://localhost:3000) when
+                                                      it is still PB's http://localhost:8090
   pb_hooks/questions.pb.js                             onRecordValidate guard on `questions`: type =
                                                       multiple-choice needs an options array with 4+
                                                       entries (returns e.next() so the built-in
@@ -56,6 +62,21 @@ migrations above.
 
 `pb_data/` (the binary's data dir) and the `pocketbase` binary itself are
 git-ignored — only the migrations ship.
+
+## Auth emails (password reset)
+
+`POST /api/auth/forgot-password` calls PocketBase's
+`requestPasswordReset(email)`; the reset link in that email is
+`{APP_URL}/reset-password?token={TOKEN}` (see
+`1798560100_users_password_reset.js`). Two things must be true for the link to
+work end to end:
+
+- **PocketBase `meta.appURL`** (Settings → Application URL) must be the app's
+  public origin — the migration seeds it from `NUXT_PUBLIC_SITE_URL` / `APP_URL`
+  (dev fallback `http://localhost:3000`) when it is still PB's stock
+  `http://localhost:8090`. Override it in the PB dashboard for any other host.
+- **SMTP** (Settings → Mail settings) must be configured. Without it PocketBase
+  answers `request-password-reset` with `204` and sends nothing.
 
 ## Run it locally
 

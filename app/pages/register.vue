@@ -2,19 +2,20 @@
 import { safeAuthRedirect } from '~/utils/auth-guards'
 import { authErrorMessage } from '~/utils/pb-auth'
 import { BTN_GHOST, BTN_PRIMARY, CARD_UI, INPUT_UI } from '~/utils/nes-ui'
+import { usePasswordStrength } from '~/composables/usePasswordStrength'
 
 // Name + email + password registration against PocketBase (via
 // POST /api/auth/register — admin creates the user, then signs it in and
-// writes the session cookie). Same password rule as the server: min 8 chars.
+// writes the session cookie). The password rules match the strength meter
+// (ported from tappdraw): 8+ chars, upper, lower, number, symbol, no spaces.
 useSeoMeta({
   title: "Create Account — Guy's Games",
   description: 'Create a Guy\'s Games account.'
 })
 
-const MIN_PASSWORD_LENGTH = 8
-
 const route = useRoute()
 const { register } = useAuth()
+const { passwordIssue } = usePasswordStrength()
 
 const name = ref('')
 const email = ref('')
@@ -31,6 +32,11 @@ const loginLink = computed(() => ({
     : {}
 }))
 
+// A suggestion applied from the helper (or any typing) clears the stale error.
+watch([name, email, password, passwordConfirm], () => {
+  error.value = ''
+})
+
 async function submit() {
   if (pending.value) return
   error.value = ''
@@ -45,8 +51,9 @@ async function submit() {
     error.value = 'Enter your email address.'
     return
   }
-  if (password.value.length < MIN_PASSWORD_LENGTH) {
-    error.value = `Password must be at least ${MIN_PASSWORD_LENGTH} characters.`
+  const issue = passwordIssue(password.value)
+  if (issue) {
+    error.value = issue
     return
   }
   if (password.value !== passwordConfirm.value) {
@@ -114,33 +121,28 @@ async function submit() {
           :disabled="pending"
         />
 
-        <label class="gg-auth__label font-pixel" for="register-password">PASSWORD (MIN 8)</label>
-        <UInput
+        <label class="gg-auth__label font-pixel" for="register-password">PASSWORD</label>
+        <PasswordInput
           id="register-password"
           v-model="password"
-          class="gg-auth__field"
           data-register-password
-          type="password"
           name="new-password"
           autocomplete="new-password"
           placeholder="PASSWORD"
           aria-label="Password"
-          :ui="INPUT_UI"
           :disabled="pending"
         />
+        <SharedPasswordHelper v-model="password" />
 
         <label class="gg-auth__label font-pixel" for="register-confirm">CONFIRM PASSWORD</label>
-        <UInput
+        <PasswordInput
           id="register-confirm"
           v-model="passwordConfirm"
-          class="gg-auth__field"
           data-register-confirm
-          type="password"
           name="confirm-password"
           autocomplete="new-password"
           placeholder="PASSWORD AGAIN"
           aria-label="Confirm password"
-          :ui="INPUT_UI"
           :disabled="pending"
         />
 
@@ -207,6 +209,7 @@ async function submit() {
 }
 
 .gg-auth__error {
+  margin: 0;
   font-size: 8px;
   line-height: 1.8;
   letter-spacing: 0.06em;
@@ -224,7 +227,7 @@ async function submit() {
   flex-wrap: wrap;
   align-items: center;
   gap: 0.25rem;
-  margin-top: 0.5rem;
+  margin: 0.35rem 0 0;
   font-size: 8px;
   letter-spacing: 0.08em;
   color: color-mix(in srgb, var(--color-nes-white) 70%, transparent);

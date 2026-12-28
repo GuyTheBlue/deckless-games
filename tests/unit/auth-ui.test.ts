@@ -83,6 +83,23 @@ describe('/login page', () => {
     })
     expect(wrapper.find('[data-auth-error]').text()).toContain('Invalid email or password.')
   })
+
+  it('links to /forgot-password and flips the password field type with the eye toggle', async () => {
+    const wrapper = await mountSuspended(LoginPage)
+    mounted.push(wrapper)
+
+    expect(wrapper.find('[data-forgot-link]').exists()).toBe(true)
+
+    const field = () => wrapper.find('[data-login-password]')
+    const toggle = wrapper.find('[data-password-toggle]')
+    expect(field().attributes('type')).toBe('password')
+
+    await toggle.trigger('click')
+    expect(field().attributes('type')).toBe('text')
+
+    await toggle.trigger('click')
+    expect(field().attributes('type')).toBe('password')
+  })
 })
 
 describe('/register page', () => {
@@ -110,13 +127,38 @@ describe('/register page', () => {
     await nextTick()
     expect(wrapper.find('[data-auth-error]').text()).toContain('at least 8 characters')
 
+    // Eight chars but missing the symbol requirement (strength helper policy)
+    await fillInput(wrapper, '[data-register-password]', 'Longenough1')
+    await fillInput(wrapper, '[data-register-confirm]', 'Longenough1')
+    await wrapper.find('[data-register-form]').trigger('submit')
+    await nextTick()
+    expect(wrapper.find('[data-auth-error]').text()).toContain('symbol')
+
     // Mismatched confirm
-    await fillInput(wrapper, '[data-register-password]', 'longenough1')
-    await fillInput(wrapper, '[data-register-confirm]', 'longenough2')
+    await fillInput(wrapper, '[data-register-password]', 'Longenough1!')
+    await fillInput(wrapper, '[data-register-confirm]', 'Longenough2!')
     await wrapper.find('[data-register-form]').trigger('submit')
     await nextTick()
     expect(wrapper.find('[data-auth-error]').text()).toContain('Passwords do not match.')
     expect(fetchMock).not.toHaveBeenCalled()
+  })
+
+  it('renders the strength helper and a show/hide toggle for the password fields', async () => {
+    const wrapper = await mountSuspended(RegisterPage)
+    mounted.push(wrapper)
+
+    expect(wrapper.find('[data-pw-helper]').exists()).toBe(true)
+    expect(wrapper.findAll('[data-pw-req]')).toHaveLength(6)
+
+    const toggles = wrapper.findAll('[data-password-toggle]')
+    expect(toggles).toHaveLength(2)
+
+    await toggles[0]!.trigger('click')
+    expect(wrapper.find('[data-register-password]').attributes('type')).toBe('text')
+    expect(wrapper.find('[data-register-confirm]').attributes('type')).toBe('password')
+
+    await toggles[1]!.trigger('click')
+    expect(wrapper.find('[data-register-confirm]').attributes('type')).toBe('text')
   })
 
   it('shows the server message when registration fails (duplicate email)', async () => {
@@ -127,8 +169,8 @@ describe('/register page', () => {
 
     await fillInput(wrapper, '[data-register-name]', 'Player One')
     await fillInput(wrapper, '[data-register-email]', 'taken@example.com')
-    await fillInput(wrapper, '[data-register-password]', 'longenough1')
-    await fillInput(wrapper, '[data-register-confirm]', 'longenough1')
+    await fillInput(wrapper, '[data-register-password]', 'Longenough1!')
+    await fillInput(wrapper, '[data-register-confirm]', 'Longenough1!')
     await wrapper.find('[data-register-form]').trigger('submit')
     await vi.waitFor(() => {
       expect(wrapper.find('[data-auth-error]').exists()).toBe(true)
@@ -138,8 +180,8 @@ describe('/register page', () => {
       method: 'POST',
       body: {
         email: 'taken@example.com',
-        password: 'longenough1',
-        passwordConfirm: 'longenough1',
+        password: 'Longenough1!',
+        passwordConfirm: 'Longenough1!',
         name: 'Player One'
       }
     })
@@ -245,5 +287,33 @@ describe('useAuth()', () => {
     expect(auth.currentUser.value).toBeNull()
     expect(auth.isSignedIn.value).toBe(false)
     expect(fetchMock).toHaveBeenLastCalledWith('/api/auth/logout', { method: 'POST' })
+  })
+
+  it('forgotPassword POSTs the email and resolves the server message', async () => {
+    const message = 'If the email matches an active account, a password reset link has been sent.'
+    fetchMock.mockResolvedValueOnce({ success: true, message })
+
+    const auth = await mountAuthHarness()
+    await expect(auth.forgotPassword('player@example.com')).resolves.toEqual({ success: true, message })
+    expect(fetchMock).toHaveBeenCalledWith('/api/auth/forgot-password', {
+      method: 'POST',
+      body: { email: 'player@example.com' }
+    })
+  })
+
+  it('resetPassword POSTs token + password (passwordConfirm defaults to password) and clears the user', async () => {
+    fetchMock.mockResolvedValueOnce({ user })
+    const auth = await mountAuthHarness()
+    await auth.login('player@example.com', 'secret123')
+    expect(auth.currentUser.value).toEqual(user)
+
+    fetchMock.mockResolvedValueOnce({ success: true, message: 'Password updated.' })
+    await expect(auth.resetPassword({ token: 'tok123', password: 'NewPass1!' })).resolves.toEqual({ success: true, message: 'Password updated.' })
+    expect(fetchMock).toHaveBeenLastCalledWith('/api/auth/reset-password', {
+      method: 'POST',
+      body: { token: 'tok123', password: 'NewPass1!', passwordConfirm: 'NewPass1!' }
+    })
+    expect(auth.currentUser.value).toBeNull()
+    expect(auth.isSignedIn.value).toBe(false)
   })
 })

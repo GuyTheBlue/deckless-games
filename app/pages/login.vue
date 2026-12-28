@@ -5,7 +5,7 @@ import { BTN_GHOST, BTN_PRIMARY, CARD_UI, INPUT_UI } from '~/utils/nes-ui'
 
 // Email + password sign-in against PocketBase (via POST /api/auth/login).
 // A `?redirect=` query sends the player back to the page the guard bounced
-// them from — same-origin paths only.
+// them from — same-origin paths only. `?reset=1` shows a post-reset notice.
 useSeoMeta({
   title: "Sign In — Guy's Games",
   description: 'Sign in to your Guy\'s Games account.'
@@ -26,6 +26,7 @@ const registerLink = computed(() => ({
     ? { redirect: route.query.redirect }
     : {}
 }))
+const notice = computed(() => (route.query.reset ? 'PASSWORD UPDATED — SIGN IN WITH YOUR NEW PASSWORD.' : ''))
 
 async function submit() {
   if (pending.value) return
@@ -59,6 +60,10 @@ async function submit() {
       </template>
 
       <form class="gg-auth__form" data-login-form method="post" @submit.prevent="submit">
+        <p v-if="notice" class="gg-auth__notice font-pixel" role="status" data-login-notice>
+          {{ notice }}
+        </p>
+
         <label class="gg-auth__label font-pixel" for="login-email">EMAIL</label>
         <UInput
           id="login-email"
@@ -75,17 +80,14 @@ async function submit() {
         />
 
         <label class="gg-auth__label font-pixel" for="login-password">PASSWORD</label>
-        <UInput
+        <PasswordInput
           id="login-password"
           v-model="password"
-          class="gg-auth__field"
           data-login-password
-          type="password"
           name="password"
           autocomplete="current-password"
           placeholder="PASSWORD"
           aria-label="Password"
-          :ui="INPUT_UI"
           :disabled="pending"
         />
 
@@ -113,6 +115,15 @@ async function submit() {
             :to="registerLink"
             :ui="{ base: BTN_GHOST }"
             label="CREATE ONE"
+          />
+        </p>
+        <p class="gg-auth__switch font-pixel">
+          <UButton
+            class="font-pixel"
+            data-forgot-link
+            to="/forgot-password"
+            :ui="{ base: BTN_GHOST }"
+            label="FORGOT PASSWORD?"
           />
         </p>
       </form>
@@ -151,7 +162,16 @@ async function submit() {
   color: var(--color-nes-cyan);
 }
 
+.gg-auth__notice {
+  margin: 0;
+  font-size: 8px;
+  line-height: 1.8;
+  letter-spacing: 0.06em;
+  color: var(--color-nes-cyan);
+}
+
 .gg-auth__error {
+  margin: 0;
   font-size: 8px;
   line-height: 1.8;
   letter-spacing: 0.06em;
@@ -169,7 +189,7 @@ async function submit() {
   flex-wrap: wrap;
   align-items: center;
   gap: 0.25rem;
-  margin-top: 0.5rem;
+  margin: 0.35rem 0 0;
   font-size: 8px;
   letter-spacing: 0.08em;
   color: color-mix(in srgb, var(--color-nes-white) 70%, transparent);
