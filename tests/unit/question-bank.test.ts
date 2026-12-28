@@ -78,25 +78,32 @@ describe('Friends question bank', () => {
     }
   })
 
-  it('tags every question with pack, season and format only', () => {
+  it('tags every question with pack, season, episode, episode-name slug and format', () => {
+    const slugify = (value: string) => value.toLowerCase().replace(/['’]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '')
+
     for (const q of questions) {
-      const [pack, season, format] = q.tags
-      expect(q.tags.length, `${q.id} tag count`).toBe(3)
+      const [pack, season, episode, nameSlug, format] = q.tags
+      expect(q.tags.length, `${q.id} tag count`).toBe(5)
       expect(pack, `${q.id} pack tag`).toBe('friends')
       expect(format, `${q.id} format tag`).toBe(q.type)
 
       const seasonMatch = SEASON_TAG.exec(season ?? '')
+      const episodeMatch = EPISODE_TAG.exec(episode ?? '')
       expect(seasonMatch, `${q.id} season tag ${season}`).not.toBeNull()
+      expect(episodeMatch, `${q.id} episode tag ${episode}`).not.toBeNull()
       expect(Number(seasonMatch?.[1]), `${q.id} season tag matches season_number`).toBe(q.season_number)
+      expect(episodeMatch?.[1], `${q.id} episode tag season matches season tag`).toBe(seasonMatch?.[1])
+      expect(Number(episodeMatch?.[2]), `${q.id} episode tag matches episode_number`).toBe(q.episode_number)
+      expect(nameSlug, `${q.id} episode-name tag`).toBe(slugify(q.episode_name ?? ''))
     }
   })
 
-  it('creates no episode-level or episode-name tags', () => {
-    const slugify = (value: string) => value.toLowerCase().replace(/['’]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '')
-    for (const q of questions) {
-      expect(q.tags.some(tag => EPISODE_TAG.test(tag)), `${q.id} episode tag`).toBe(false)
-      expect(q.tags, `${q.id} episode name tag`).not.toContain(slugify(q.episode_name ?? ''))
-    }
+  it('keeps the episode + name tags pack-scoped and one-per-episode', () => {
+    const episodeTags = new Set(questions.map(q => q.tags[2]))
+    const nameTags = new Set(questions.map(q => q.tags[3]))
+    expect(episodeTags.size).toBe(236)
+    expect(nameTags.size).toBe(236)
+    for (const tag of episodeTags) expect(EPISODE_TAG.test(tag ?? ''), tag).toBe(true)
   })
 
   it('carries display-only season_number, episode_number and episode_name', () => {

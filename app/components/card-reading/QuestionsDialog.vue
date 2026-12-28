@@ -22,7 +22,14 @@ import type {
   PackForecast,
   SlotPackForecast
 } from '~~/layers/trivia/app/utils/card-reading-settings'
-import { TAG_CATEGORY_LABELS, normaliseTags, tagCatalog, tagCategory } from '~~/layers/trivia/app/utils/question-tags'
+import {
+  FILTER_TAG_CATEGORIES,
+  TAG_CATEGORIES,
+  TAG_CATEGORY_LABELS,
+  normaliseTags,
+  tagCatalog,
+  tagCategory
+} from '~~/layers/trivia/app/utils/question-tags'
 import type { TagCategory } from '~~/layers/trivia/app/utils/question-tags'
 import type { Question } from '~/types/game'
 import {
@@ -109,7 +116,7 @@ const slotColours = computed(() => draft.value.colours.slice(0, draft.value.ques
 const slotTagFilters = computed(() => draft.value.slotTags.slice(0, draft.value.questionsPerCard))
 const slotTitles = computed(() => draft.value.slotTitles.slice(0, draft.value.questionsPerCard))
 
-/** The tags offered in the picker, grouped by category. */
+/** The tags offered in the picker, grouped by category — 7 filter axes only. */
 const tagGroups = computed<{ category: TagCategory, label: string, tags: string[] }[]>(() => {
   let byCategory: Record<TagCategory, string[]>
 
@@ -120,12 +127,16 @@ const tagGroups = computed<{ category: TagCategory, label: string, tags: string[
     const source = props.tags.length > 0
       ? normaliseTags(props.tags)
       : normaliseTags(draft.value.slotTags.flat())
-    byCategory = { series: [], season: [], episode: [], difficulty: [], format: [], topic: [] }
+    byCategory = Object.fromEntries(
+      TAG_CATEGORIES.map(category => [category, [] as string[]])
+    ) as Record<TagCategory, string[]>
     for (const tag of source) byCategory[tagCategory(tag)].push(tag)
   }
 
-  return (Object.keys(byCategory) as TagCategory[])
-    .filter(category => byCategory[category].length > 0)
+  // Episode and name tags are identification tags (friends-s1e5, the-pilot):
+  // they live on the questions and in the tags collection, never as filters.
+  return TAG_CATEGORIES
+    .filter(category => FILTER_TAG_CATEGORIES.includes(category) && byCategory[category].length > 0)
     .map(category => ({ category, label: TAG_CATEGORY_LABELS[category], tags: byCategory[category] }))
 })
 

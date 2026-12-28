@@ -836,7 +836,7 @@ describe('questions dialog — slots, colours, titles, tags, reorder, forecast',
     const wrapper = await mountQuestionsDialog({ questionsPerCard: 2 })
 
     await clickIn(questionsBody(), '[aria-label="Slot 1 tag filter"]')
-    expect(questionsBody().textContent).toContain('SERIES')
+    expect(questionsBody().textContent).toContain('PACK')
     expect(questionsBody().querySelector('[aria-label="Slot 1 tag friends"]')).toBeTruthy()
     expect(questionsBody().querySelector('[aria-label="Slot 1 tag hard"]')).toBeTruthy()
     expect(questionsBody().querySelector('[aria-label="Slot 1 tag bbt"]')).toBeTruthy()
@@ -850,6 +850,32 @@ describe('questions dialog — slots, colours, titles, tags, reorder, forecast',
     const patch = wrapper.emitted('save')?.at(-1)?.[0] as CardReadingSettings
     expect(patch.slotTags[0]).toEqual(['friends'])
     expect(patch.slotTags[1]).toEqual(['bbt'])
+  })
+
+  it('hides the episode and name identification tags from the filter picker', async () => {
+    const withEpisodeTags: Question[] = [{
+      ...bank[0]!,
+      tags: ['friends', 'season 1', 'friends-s1e1', 'the-pilot', 'weddings'],
+      season_number: 1,
+      episode_number: 1,
+      episode_name: 'The Pilot'
+    }]
+    await mountQuestionsDialog({ questionsPerCard: 1 }, { questions: withEpisodeTags, available: 1 })
+
+    await clickIn(questionsBody(), '[aria-label="Slot 1 tag filter"]')
+    const body = questionsBody()
+
+    // The 7 filter axes only — episode + name stay identification tags.
+    expect(body.textContent).toContain('PACK')
+    expect(body.textContent).toContain('SEASON')
+    expect(body.textContent).toContain('TOPIC')
+    expect(body.textContent).not.toContain('EPISODE')
+    expect(body.textContent).not.toContain('NAME')
+    expect(body.querySelector('[aria-label="Slot 1 tag friends-s1e1"]')).toBeNull()
+    expect(body.querySelector('[aria-label="Slot 1 tag the-pilot"]')).toBeNull()
+    // The real filter tags are still offered.
+    expect(body.querySelector('[aria-label="Slot 1 tag friends"]')).toBeTruthy()
+    expect(body.querySelector('[aria-label="Slot 1 tag weddings"]')).toBeTruthy()
   })
 
   it('shows the slot tag filter on the toggle, removes a tag and clears the lot', async () => {

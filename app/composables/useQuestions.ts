@@ -100,7 +100,9 @@ export function useQuestions() {
   const warning = computed(() => state.value.warning)
   const source = computed(() => state.value.source)
 
-  const availableTags = computed(() => tagCatalog(state.value.questions).all)
+  // Only the 7 filter axes — episode / name identification tags stay on the
+  // questions but are never offered as filter tags.
+  const availableTags = computed(() => tagCatalog(state.value.questions).filterable)
 
   const tagCatalogue = computed(() => tagCatalog(state.value.questions))
 

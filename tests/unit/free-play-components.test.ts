@@ -199,13 +199,32 @@ describe('free-play/Card.vue', () => {
     expect(wrapper.text()).not.toContain('Season 1')
   })
 
-  it('hides the title line when the slot has no title', () => {
+  it('hides the title line when the slot has no title', async () => {
     const card = makeCard('c1', [makeQuestion('q1')])
     const wrapper = mount(FreePlayCard, {
       props: { ...baseProps, card, questionIndex: 0, titles: [''] },
       global
     })
     expect(wrapper.find('[data-slot-title]').exists()).toBe(false)
+  })
+
+  it('shows the question-in-play\'s season/episode/name from the display fields', async () => {
+    const baseQ = makeQuestion('q2').question
+    const card = makeCard('c1', [
+      makeQuestion('q1'),
+      makeQuestion('q2', {
+        question: { ...baseQ, season_number: 4, episode_number: 12, episode_name: 'The One with the Embryos' }
+      })
+    ])
+    const wrapper = mount(FreePlayCard, { props: { ...baseProps, card, questionIndex: 1 }, global })
+
+    expect(wrapper.find('[data-episode-meta]').text()).toBe('S4 E12 · The One with the Embryos')
+
+    const plain = mount(FreePlayCard, {
+      props: { ...baseProps, card: makeCard('c2', [makeQuestion('q1')]), questionIndex: 0 },
+      global
+    })
+    expect(plain.find('[data-episode-meta]').exists()).toBe(false)
   })
 })
 

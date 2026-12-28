@@ -48,16 +48,18 @@ play state (`game_sessions`, `game_results`).
    Nothing else is JSON — no tag array, no filter list, no seat count.
 2. **One filter vocabulary: `tags`.** Pack, season, topic, genre, theme, difficulty and
    format are all rows in `tags`, distinguished by `category`. Tag `name` is a globally
-   unique slug — the same key the app already stores in its slot filters. Episode-level
-   and episode-name tags are **not** part of the vocabulary: the episode coordinates are
-   display-only columns on `questions` (`season_number`, `episode_number`,
-   `episode_name`).
+   unique slug — the same key the app already stores in its slot filters. Episode tags
+   (`friends-s1e5`, `category = episode`) and episode-name tags (`the-pilot`,
+   `category = name`) are **identification tags**: every question carries them so the UI
+   can identify/display an episode, but they are never offered as filters (the question
+   also keeps the display-only columns `season_number`, `episode_number`, `episode_name`).
 3. **No seasons / episodes tables.** A season is only ever used as a filter value
    (`friends-s3`), which is exactly what a tag is. Giving each one its own collection
    bought joins and migrations for zero query power: a pack-scoped slot filter already
    says `[friends-s3, hard]` in tag names, and `tags.parent` keeps the hierarchy
-   (`season → pack`) for a picker that wants to walk it. Episode numbers and titles are
-   display-only fields on the question, never filter tags.
+   (`season → pack`, `episode → season`) for a picker that wants to walk it. Episode
+   numbers and titles also live as display-only fields on the question; their tags are
+   identification only, never filter inputs.
 4. **Ordinals are 1-based.** PocketBase `required` number fields reject `0` (zero is the Go
    zero value), so ordinal fields use `min: 1` (`deck_slots.position`, the seat indices,
    `current_turn`, `current_question_index`). The app's arrays are 0-based; map
@@ -177,7 +179,7 @@ Rules: list/view `public` · create/update/delete superuser only
 | `type` | select[open \| multiple-choice] | yes | |
 | `options` | json(4000) | no | Ordered MC options. **Required with 4+ entries when `type = multiple-choice`** (§6); null/empty for open |
 | `pack` | relation → packs (cascade delete) | yes | The pack this question belongs to |
-| `tags` | relation → tags (multi, max 999, min 1, no cascade) | yes | Pack tag, season tag, topics, difficulty tag, format tag |
+| `tags` | relation → tags (multi, max 999, min 1, no cascade) | yes | Pack tag, season tag, episode tag, episode-name tag, topics, difficulty tag, format tag |
 | `season_number` | number (int, min 0) | no | Display-only season number (0 = unset) |
 | `episode_number` | number (int, min 0) | no | Display-only episode number (0 = unset) |
 | `episode_name` | text(200) | no | Display-only episode title |
@@ -185,8 +187,9 @@ Rules: list/view `public` · create/update/delete superuser only
 **Deliberately no `difficulty`, `season`, `episode` or `colour` filter columns:** difficulty and
 format are tags (`easy|medium|hard`, `open|multiple-choice`), seasons are tags
 (`friends-s1` … `friends-s10`). `season_number`, `episode_number` and `episode_name` are
-display-only fields (migration `1798590000_questions_display_fields.js`) — episode-level and
-episode-name tags are not created.
+display-only fields (migration `1798590000_questions_display_fields.js`) and the
+matching `episode` / `name` tags are identification tags attached to the question — the
+filter picker never offers either category.
 
 Indexes:
 ```sql
@@ -300,26 +303,45 @@ Rules: all five `@request.auth.id != "" && owner = @request.auth.id`
 |---|---|---|---|---|
 | `pack` | pack slug | pack name | — | `friends` |
 | `season` | `<pack>-s<n>` | `Season <n>` | pack tag | `friends-s3` |
-| `episode` | `<pack>-s<season>e<episode>` (2-digit padded) | Episode label | season tag | **removed** — episode data is display-only on `questions` |
-| `name` | plain slug | Title Case | — | **removed** — episode titles are display-only (`episode_name`) |
+| `episode` | `<pack>-s<season>e<episode>` (no padding) | `Season <n> Episode <m>` | season tag | `friends-s1e5` — identification tag, never a filter |
+| `name` | episode-title slug (apostrophes stripped) | episode title | — | `the-pilot` — identification tag, never a filter |
 | `topic` | plain slug | Title Case | — | `weddings`, `food` |
 | `genre` | plain slug | Title Case | — | `sitcom` |
 | `theme` | plain slug | Title Case | — | `muggles` (shared across titles) |
 | `difficulty` | `easy` \| `medium` \| `hard` | `Easy` … | — | `hard` |
 | `format` | `open` \| `multiple-choice` | `Open` … | — | `multiple-choice` |
 
-**Seeded rows (35):** 4 pack, 10 season (friends-s1…s10, parent = friends), 15 topic,
-3 difficulty, 2 format, 1 genre (sitcom). The 236 episode-title row was never a filter:
-`--clean` prunes every episode (`category = episode`) and episode-name tag left
-unreferenced, because episode data now lives on the question as display fields.
+**The 7 filter categories** the picker offers are `pack`, `season`, `topic`, `genre`,
+`theme`, `difficulty`, `format`. `episode` and `name` exist in the collection and on
+every question but are hidden from the filter UI (client side:
+`FILTER_TAG_CATEGORIES` / `HIDDEN_TAG_CATEGORIES` in
+`layers/trivia/app/utils/question-tags.ts`); the reading cards show the episode line
+from the question's display fields instead.
 
-**Naming convention.** Pack/season tags are scoped by the pack slug so `name`
-stays globally unique in a multi-pack bank (`friends-s3`, not `season 3`). Topic, genre
-and theme tags are deliberately shared across packs (one `weddings` tag serves every show
-that has wedding questions). The importer derives these names from the raw bank tags:
-`"season 3"` inside `friends-questions.json` → `friends-s3` with `parent = friends`. An
-episode-shaped tag (`friends-s1e5`) only contributes its season tag; it never creates an
-episode tag.
+**Seeded rows (35):** 4 pack, 10 season (friends-s1…s10, parent = friends), 15 topic,
+3 difficulty, 2 format, 1 genre (sitcom). After importing the 1,180-question Friends
+bank the collection holds **507** tags: the 35 seeded + 236 episode tags
+(`friends-s1e1` … parented to their season) + 236 episode-name tags (`the-pilot`, one
+per episode title). `--clean` prunes any episode / episode-name tag of the pack left
+unreferenced (an episode dropped from the bank does not leave its tags behind).
+
+**Naming convention.** Pack/season/episode tags are scoped by the pack slug so `name`
+stays globally unique in a multi-pack bank (`friends-s3`, `friends-s1e5`, not
+`season 3`). Topic, genre and theme tags are deliberately shared across packs (one
+`weddings` tag serves every show that has wedding questions). The importer derives
+these names from the bank: `"season 3"` → `friends-s3` with `parent = friends`;
+the question's display coordinates produce `friends-s1e5` (`parent` = the season tag)
+and the episode-title slug (`the-pilot`, category `name`).
+
+**Restored identification tags (card `t_6e0a81e4@guy-games`) — measured:**
+`node scripts/pocketbase-import.mjs --pack friends --clean` →
+`{"tagsCreated":472,"tagsDeleted":0,"questionsCreated":1180,"questionsDeleted":1180}`
+→ `questions 1180 · tags 507 · packs 4` (236 `episode` + 236 `name` added to the 35
+seeded). A second plain run: `{"tagsCreated":0,"questionsCreated":0,"questionsUnchanged":1180}`
+— idempotent. Spot-check `friends-001`: tags
+`friends (pack) · friends-s1 (season) · friends-s1e1 (episode, parent = friends-s1) ·
+the-pilot (name) · medium (difficulty) · multiple-choice (format)`; display fields
+`1 / 1 / The Pilot`.
 
 ---
 
@@ -597,10 +619,13 @@ What a run does:
    `1798453010_packs_tags_seed.js` seed or the admin UI. A bank with no pack row gets a
    minimal one: name from the slug (Title Case), `content_type = tv`, empty description.
 4. Ensures every tag the bank needs exists in `tags`: the pack tag, season tags
-   (`season 3` → `friends-s3`, parent = pack), difficulty, format and topic tags —
-   creating only missing rows. Episode-level and episode-name tags are not created; the
-   importer writes `season_number`, `episode_number` and `episode_name` onto the question
-   record instead, and `--clean` prunes obsolete episode / episode-name tags.
+   (`season 3` → `friends-s3`, parent = pack), episode tags (`friends-s1e5`, parent =
+   the season tag), episode-name tags (`the-pilot`, category `name`), difficulty, format
+   and topic tags — creating only missing rows. Episode and name tags are derived from
+   the question's display coordinates (`season_number`, `episode_number`,
+   `episode_name`) and attached to the `tags` relation for identification; the app's
+   filter picker never offers those two categories. `--clean` prunes unreferenced
+   episode / episode-name tags.
 5. Upserts every question keyed on `external_id` with `pack` and `tags` as real
    relations. Existing rows are PATCHed only when something differs.
 6. Seeds nothing else — `decks`/`deck_slots` are seeded by their own migration and

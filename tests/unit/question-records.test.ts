@@ -11,6 +11,8 @@ const TAGS: PbTagRecord[] = [
   { id: 't-friends', name: 'friends', category: 'pack', label: 'Friends' },
   { id: 't-bbt', name: 'bbt', category: 'pack', label: 'The Big Bang Theory' },
   { id: 't-s1', name: 'friends-s1', category: 'season', label: 'Season 1' },
+  { id: 't-e1', name: 'friends-s1e1', category: 'episode', label: 'Season 1 Episode 1' },
+  { id: 't-pilot', name: 'the-pilot', category: 'name', label: 'The Pilot' },
   { id: 't-easy', name: 'easy', category: 'difficulty', label: 'Easy' },
   { id: 't-hard', name: 'hard', category: 'difficulty', label: 'Hard' },
   { id: 't-open', name: 'open', category: 'format', label: 'Open' },
@@ -29,7 +31,7 @@ function record(overrides: Partial<PbQuestionRecord> = {}): PbQuestionRecord {
     type: 'multiple-choice',
     options: ['Richard', 'Paul', 'Steve', 'Alan'],
     pack: 'p-friends',
-    tags: ['t-friends', 't-s1', 't-hard', 't-mc', 't-wed'],
+    tags: ['t-friends', 't-s1', 't-e1', 't-pilot', 't-hard', 't-mc', 't-wed'],
     season_number: 1,
     episode_number: 1,
     episode_name: 'The Pilot',
@@ -56,12 +58,23 @@ describe('questionFromRecord', () => {
       difficulty: 'hard',
       type: 'multiple-choice',
       options: ['Richard', 'Paul', 'Steve', 'Alan'],
-      tags: ['friends', 'friends-s1', 'hard', 'multiple-choice', 'weddings'],
+      tags: ['friends', 'friends-s1', 'friends-s1e1', 'the-pilot', 'hard', 'multiple-choice', 'weddings'],
       color: '',
       season_number: 1,
       episode_number: 1,
       episode_name: 'The Pilot'
     })
+  })
+
+  it('keeps the episode and episode-name identification tags on the question', () => {
+    // friends-s1e1 (category episode) and the-pilot (category name) are
+    // IDENTIFICATION tags — they ride along in `tags` for display/grouping.
+    const question = questionFromRecord(record(), TAGS_BY_ID)
+    expect(question?.tags).toContain('friends-s1e1')
+    expect(question?.tags).toContain('the-pilot')
+    // …and they never decide the difficulty.
+    expect(question?.difficulty).toBe('hard')
+    expect(questionFromRecord(record({ tags: ['t-friends', 't-e1', 't-pilot'] }), TAGS_BY_ID)?.difficulty).toBe('medium')
   })
 
   it('maps the display-only season_number, episode_number and episode_name fields', () => {

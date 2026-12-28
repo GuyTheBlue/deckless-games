@@ -9,8 +9,13 @@
  *      it is — its metadata is owned by the packs seed migration / admin UI;
  *      a missing one is created with a slug-derived name and content_type tv)
  *   3. makes sure every tag the bank needs exists in `tags` — the pack tag,
- *      season tags (season 3 -> friends-s3, parent friends), topic tags,
- *      difficulty tags and format tags — creating the missing ones
+ *      season tags (season 3 -> friends-s3, parent friends), episode tags
+ *      (friends-s3e7, category episode, parent = season), episode-name tags
+ *      (the-one-with-the-thumb, category name), topic tags, difficulty tags
+ *      and format tags — creating the missing ones. Episode and name tags are
+ *      IDENTIFICATION tags: they exist for display/grouping, they are not
+ *      filter categories (the filter vocabulary is pack, season, topic, genre,
+ *      theme, difficulty, format)
  *   4. validates the whole bank up front (a multiple-choice question MUST have
  *      an options array with 4+ entries) and then upserts every question keyed
  *      on `external_id` with `pack` + `tags` as REAL relations
@@ -78,7 +83,13 @@ if (CLEAN && !PACK_FILTER) {
 /* ----------------------------------------------------------------- helpers */
 
 const normalise = value => String(value ?? '').trim().toLowerCase().replace(/\s+/g, ' ')
-const slugify = value => normalise(value).replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '')
+// Same rule as the parser's slugify() and the app's tagSlug(): apostrophes are
+// stripped, everything else non-alphanumeric becomes a hyphen ("Ross's" ->
+// "rosss"). Episode-name tags are matched against this exact slug.
+const slugify = value => normalise(value)
+  .replace(/['’]/g, '')
+  .replace(/[^a-z0-9]+/g, '-')
+  .replace(/^-+|-+$/g, '')
 const titleCase = value => String(value).split(' ').map(w => (w ? w[0].toUpperCase() + w.slice(1) : w)).join(' ')
 const sameSet = (a, b) => a.length === b.length && a.every(v => b.includes(v))
 
@@ -268,7 +279,20 @@ function prepareBank(slug, questions) {
 
 /* ------------------------------------------------------------ tag resolving */
 
-/** Turns one question's raw tags + difficulty + format into tag ids. */
+/** Pack-scoped episode tag name: friends-s3e7. */
+const episodeTagName = (packSlug, season, episode) => `${packSlug}-s${season}e${episode}`
+
+/**
+ * Turns one question's rendered tags + difficulty + format into tag ids.
+ *
+ * Episode (`friends-s1e1`) and episode-name (`the-pilot`) tags are written as
+ * real tags in their own categories — identification tags the UI can display
+ * and group by — even though the filter picker never offers those categories.
+ * They are derived from the question's display coordinates (season_number,
+ * episode_number, episode_name) so they exist whether or not the bank's raw
+ * tag list names them; raw tags matching the same names resolve to the same
+ * rows (ensureTag is keyed on the normalised name).
+ */
 async function resolveTagIds(row, packTag, packSlug) {
   const tagIds = new Set([packTag.id])
 
@@ -284,12 +308,39 @@ async function resolveTagIds(row, packTag, packSlug) {
   })
   tagIds.add(formatTag.id)
 
+  // 1. episode + name tags straight off the display coordinates
+  let seasonTag = null
+  if (row.season_number > 0) {
+    seasonTag = await ensureTag(`${packSlug}-s${row.season_number}`, {
+      label: `Season ${row.season_number}`,
+      category: 'season',
+      parent: packTag.id
+    })
+    tagIds.add(seasonTag.id)
+  }
+  if (seasonTag && row.episode_number > 0) {
+    const episodeTag = await ensureTag(episodeTagName(packSlug, row.season_number, row.episode_number), {
+      label: `Season ${row.season_number} Episode ${row.episode_number}`,
+      category: 'episode',
+      parent: seasonTag.id
+    })
+    tagIds.add(episodeTag.id)
+  }
+  const episodeNameSlug = row.episode_name ? slugify(row.episode_name) : ''
+  const episodeNameTag = episodeNameSlug
+    ? await ensureTag(episodeNameSlug, { label: row.episode_name, category: 'name' })
+    : null
+  if (episodeNameTag) tagIds.add(episodeNameTag.id)
+
+  // 2. everything else the bank's tag list names
   for (const raw of row.rawTags) {
     const name = normalise(raw)
     if (!name) continue
     if (name === packSlug) continue // the pack tag is already first
     if (DIFFICULTY.has(name) || FORMAT.has(name)) continue // covered above
+    if (episodeNameTag && name === episodeNameSlug) continue // covered above
 
+    // "season 3" inside a bank file -> friends-s3
     const seasonMatch = SEASON_RE.exec(name)
     if (seasonMatch) {
       const n = seasonMatch[1]
@@ -302,17 +353,24 @@ async function resolveTagIds(row, packTag, packSlug) {
       continue
     }
 
-    // already in pack-scoped form: friends-s3 (episode-level friends-s1e5 is
-    // display-only now — it never becomes a tag; its season tag still applies)
+    // already in pack-scoped form: friends-s3 / friends-s1e5
     const scoped = new RegExp(`^${packSlug.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}-s(\\d+)(?:e(\\d+))?$`).exec(name)
     if (scoped) {
-      const [, s] = scoped
+      const [, s, e] = scoped
       const seasonTag = await ensureTag(`${packSlug}-s${s}`, {
         label: `Season ${s}`,
         category: 'season',
         parent: packTag.id
       })
       tagIds.add(seasonTag.id)
+      if (e) {
+        const tag = await ensureTag(episodeTagName(packSlug, s, e), {
+          label: `Season ${s} Episode ${e}`,
+          category: 'episode',
+          parent: seasonTag.id
+        })
+        tagIds.add(tag.id)
+      }
       continue
     }
 
@@ -326,16 +384,15 @@ async function resolveTagIds(row, packTag, packSlug) {
 }
 
 /**
- * Clean re-import housekeeping: delete the episode-level and episode-name tags
- * the old tag vocabulary created. Both are display-only fields now
- * (season_number / episode_number / episode_name on the question), so a tag
- * that no question references any more is pruned from `tags`.
+ * Clean re-import housekeeping: prune episode (`friends-s1e5`) and episode-name
+ * (`the-pilot`) tags of this pack that no question references any more — an
+ * episode dropped from the bank should not leave its tags behind. Tags that
+ * are still attached to a question are kept.
  */
 async function cleanupObsoleteTags(packSlug, rows) {
   const episodeTagRe = new RegExp(`^${packSlug.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}-s\\d+e\\d+$`)
-  // Match both slug spellings: the old parser stripped apostrophes
-  // (rosss-new-girlfriend) while slugify() hyphenates them
-  // (ross-s-new-girlfriend).
+  // Every episode-name slug of this bank (both the raw title and an
+  // apostrophe-stripped variant go through the same slugify()).
   const episodeNameSlugs = new Set()
   for (const row of rows) {
     for (const variant of [row.episode_name, String(row.episode_name ?? '').replace(/['’]/g, '')]) {

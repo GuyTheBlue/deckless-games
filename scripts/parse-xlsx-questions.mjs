@@ -24,10 +24,13 @@
  *   - answer: MC -> the option text (the "B) " letter prefix is stripped);
  *     open -> the cell text (booleans as True/False, numbers formatted by the
  *     cell's own number format, e.g. currency)
- *   - tags: [pack, <pack>-s{season}, "multiple-choice" | "open"] — only the
- *     filterable vocabulary. Episode-level and episode-title tags are NOT
- *     created; the episode coordinates are display-only fields instead
- *     (season_number, episode_number, episode_name)
+ *   - tags: [pack, <pack>-s{season}, <pack>-s{season}e{episode}, <episode-title
+ *     slug>, "multiple-choice" | "open"] — the two episode-level tags are
+ *     IDENTIFICATION tags (kept for display/grouping), NOT filter categories;
+ *     the standing filter vocabulary is pack / season / topic / genre / theme /
+ *     difficulty / format (see docs/pocketbase-schema.md §5)
+ *   - season_number / episode_number / episode_name: display-only coordinates
+ *     carried alongside the tags
  *   - difficulty: the sheet has no difficulty column — every question is
  *     written with "medium" (the shared Question type requires the field and
  *     the importer treats a missing one the same way)
@@ -265,6 +268,15 @@ for (const rowMatch of sheetXml.matchAll(/<row\b([^>]*)>([\s\S]*?)<\/row>/g)) {
 
 /* ------------------------------------------------------------ row -> question */
 
+/** Episode-title slug used as the `name` tag: "The Pilot" → "the-pilot". */
+const slugify = value => String(value)
+  .normalize('NFKD')
+  .replace(/[\u0300-\u036f]/g, '')
+  .toLowerCase()
+  .replace(/['’]/g, '')
+  .replace(/[^a-z0-9]+/g, '-')
+  .replace(/^-+|-+$/g, '')
+
 const text = (cells, col) => {
   const cell = cells[col]
   if (!cell) return ''
@@ -362,6 +374,8 @@ rows.forEach(({ rowNumber, cells }) => {
   const tags = [
     PACK,
     seasonNumber === null ? null : `${PACK}-s${seasonNumber}`,
+    seasonNumber !== null && episodeNumber !== null ? `${PACK}-s${seasonNumber}e${episodeNumber}` : null,
+    episodeTitle ? slugify(episodeTitle) : null,
     type
   ].filter(Boolean)
 
