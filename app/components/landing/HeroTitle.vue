@@ -11,7 +11,7 @@ withDefaults(defineProps<{
 <template>
   <section class="gg-hero">
     <p class="gg-hero__kicker font-pixel text-[9px] text-nes-cyan sm:text-[10px]">
-      &gt; INSERT COIN
+      &gt; PRESS START
     </p>
 
     <h1 class="gg-hero__title font-pixel">
