@@ -1,8 +1,10 @@
 <script setup lang="ts">
 import type { Card, CardMark } from '~/types/game'
+import { answerWithLetter } from '~~/layers/trivia/app/utils/answer-format'
 
 // One card in play: the question prompt plus whatever the answer surface is —
-// multiple-choice options, or a reveal button for open questions.
+// multiple-choice options (lettered A) B) C) D), with the revealed answer
+// printed as letter + text — or a reveal button for open questions.
 const props = defineProps<{
   card: Card
   selected: string | null
@@ -28,6 +30,11 @@ const verdict = computed<CardMark>(() => {
   return null
 })
 
+/** The revealed answer as letter + text ("B) Paul") — never the bare answer. */
+const mcAnswer = computed(() => (
+  question.value ? answerWithLetter(question.value.answer, question.value.options) : ''
+))
+
 function onSelect(option: string) {
   emit('answer', option)
 }
@@ -37,14 +44,22 @@ function onSelect(option: string) {
   <UiPixelPanel v-if="question" as="article" accent="yellow" class="gg-card">
     <GameQuestionPrompt :question="question" />
 
-    <GameAnswerList
-      v-if="!isOpen && question.options?.length"
-      :options="question.options"
-      :answer="question.answer"
-      :revealed="revealed"
-      :selected="selected"
-      @select="onSelect"
-    />
+    <template v-if="!isOpen && question.options?.length">
+      <GameAnswerList
+        :options="question.options"
+        :answer="question.answer"
+        :revealed="revealed"
+        :selected="selected"
+        @select="onSelect"
+      />
+
+      <div v-if="revealed" class="gg-card__mc-answer">
+        <span class="gg-card__answer-label font-pixel">ANSWER</span>
+        <p class="gg-card__answer font-pixel" data-mc-answer>
+          {{ mcAnswer }}
+        </p>
+      </div>
+    </template>
 
     <template v-else>
       <div v-if="!revealed" class="gg-card__reveal">
@@ -145,6 +160,21 @@ function onSelect(option: string) {
 .gg-card__answer {
   font-size: clamp(0.8rem, 3.6vw, 1rem);
   line-height: 1.8;
+  color: var(--color-nes-yellow);
+}
+
+.gg-card__mc-answer {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  padding: 0.75rem 0.9rem;
+  border: 3px solid var(--color-nes-yellow);
+  background: color-mix(in srgb, var(--color-nes-yellow) 12%, var(--color-nes-black));
+}
+
+.gg-card__answer-label {
+  font-size: 8px;
+  letter-spacing: 0.12em;
   color: var(--color-nes-yellow);
 }
 

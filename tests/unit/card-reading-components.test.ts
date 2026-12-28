@@ -9,7 +9,7 @@ import CardReadingNavigator from '../../app/components/card-reading/Navigator.vu
 import CardReadingScoreboard from '../../app/components/card-reading/Scoreboard.vue'
 import UiPixelPanel from '../../app/components/ui/PixelPanel.vue'
 import { defaultCardReadingDecks, defaultCardReadingSettings } from '../../layers/trivia/app/utils/card-reading-settings'
-import type { Card, CardMark, CardQuestion } from '../../app/types/game'
+import type { Card, CardMark, CardQuestion, Question } from '../../app/types/game'
 
 // The settings panel itself is Nuxt UI components (auto-imported), so its suite
 // runs in the Nuxt test environment: tests/unit/card-reading-settings-ui.test.ts
@@ -201,6 +201,46 @@ describe('card-reading/Card.vue', () => {
     await wrapper.find('[data-mark="correct"]').trigger('click')
     await wrapper.find('[data-mark="wrong"]').trigger('click')
     expect(wrapper.emitted('mark')).toEqual([['correct'], ['wrong']])
+  })
+
+  it('shows a multiple-choice question with its A) B) C) D) options and the answer as letter + text', () => {
+    const mcQuestion: Question = {
+      id: 'c1-mc',
+      question: 'What is the name of the guy Monica dates who lies about his ex-wife?',
+      answer: 'Paul',
+      difficulty: 'medium',
+      type: 'multiple-choice',
+      options: ['Richard', 'Paul', 'Steve', 'Alan'],
+      tags: ['friends'],
+      color: '#4CAF50'
+    }
+    const hidden = mount(CardReadingCard, {
+      props: {
+        ...baseProps,
+        card: makeCard('c1', [{ question: mcQuestion, revealed: false, answerState: 'unanswered' }], 0)
+      },
+      global
+    })
+
+    const options = hidden.findAll('.gg-rcard__option')
+    expect(options.map(option => option.text())).toEqual(['A) Richard', 'B) Paul', 'C) Steve', 'D) Alan'])
+    expect(options.map(option => option.attributes('data-option-letter'))).toEqual(['A', 'B', 'C', 'D'])
+    // The right option is not given away before REVEAL ANSWER.
+    expect(hidden.findAll('.gg-rcard__option--correct')).toHaveLength(0)
+    expect(hidden.find('.gg-rcard__answer-text').exists()).toBe(false)
+
+    const shown = mount(CardReadingCard, {
+      props: {
+        ...baseProps,
+        card: makeCard('c1', [{ question: mcQuestion, revealed: true, answerState: 'unanswered' }], 0)
+      },
+      global
+    })
+
+    const correct = shown.findAll('.gg-rcard__option--correct')
+    expect(correct).toHaveLength(1)
+    expect(correct[0]?.text()).toBe('B) Paul')
+    expect(shown.find('.gg-rcard__answer-text').text()).toBe('B) Paul')
   })
 
   it('reflects the turn mark on the card and clears it when tapped again', async () => {

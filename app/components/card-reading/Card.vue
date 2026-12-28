@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { Card, CardMark, CardQuestion } from '~/types/game'
 import { questionEpisodeLabel } from '~~/layers/trivia/app/utils/question-tags'
+import { answerOptionIndex, answerWithLetter, optionLabel, optionLetter } from '~~/layers/trivia/app/utils/answer-format'
 
 // One card in play — one card = one turn. A card holds X colour-coded
 // questions; the reader picks ONE of them off the card (tap a dot), reads it
@@ -66,6 +67,25 @@ const pickedTitle = computed(() => {
  */
 const episodeMeta = computed(() => (question.value ? questionEpisodeLabel(question.value) : ''))
 
+/**
+ * Multiple-choice questions carry their four options with them: the card lists
+ * them lettered A) B) C) D) so the reader can read them out, and once the
+ * answer is revealed the right option lights up.
+ */
+const options = computed<string[]>(() => {
+  const q = question.value
+  return q?.type === 'multiple-choice' && Array.isArray(q.options) ? q.options : []
+})
+const answerIndex = computed(() => (
+  question.value ? answerOptionIndex(question.value.answer, question.value.options) : -1
+))
+/** The answer as displayed: "B) Paul" for multiple-choice, the bare text for open. */
+const answerText = computed(() => {
+  const q = question.value
+  if (!q) return ''
+  return q.type === 'multiple-choice' ? answerWithLetter(q.answer, q.options) : q.answer
+})
+
 function toggle(value: Exclude<CardMark, null>) {
   emit('mark', props.mark === value ? null : value)
 }
@@ -129,6 +149,18 @@ function questionColor(entry: CardQuestion, index: number): string {
           {{ question.question }}
         </p>
 
+        <ul v-if="options.length" class="gg-rcard__options" aria-label="Answer options">
+          <li
+            v-for="(option, optionIndex) in options"
+            :key="option"
+            class="gg-rcard__option font-pixel"
+            :class="{ 'gg-rcard__option--correct': revealed && optionIndex === answerIndex }"
+            :data-option-letter="optionLetter(optionIndex)"
+          >
+            {{ optionLabel(option, optionIndex) }}
+          </li>
+        </ul>
+
         <p class="gg-rcard__turn font-pixel">
           READER: {{ readerName }}<template v-if="answererName"> · ANSWERING: {{ answererName }}</template>
         </p>
@@ -149,7 +181,7 @@ function questionColor(entry: CardQuestion, index: number): string {
               ANSWER
             </p>
             <p class="gg-rcard__answer-text font-pixel">
-              {{ question.answer }}
+              {{ answerText }}
             </p>
           </div>
 
@@ -292,6 +324,32 @@ function questionColor(entry: CardQuestion, index: number): string {
   line-height: 1.75;
   color: var(--color-nes-white);
   text-shadow: 2px 2px 0 var(--color-nes-black);
+}
+
+/* Multiple-choice options, lettered A) B) C) D). The right one lights up once
+   the answer is revealed. */
+.gg-rcard__options {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.gg-rcard__option {
+  font-size: clamp(0.65rem, 3vw, 0.8rem);
+  line-height: 1.6;
+  padding: 0.6rem 0.75rem;
+  color: var(--color-nes-white);
+  background: color-mix(in srgb, var(--color-nes-blue) 70%, var(--color-nes-black));
+  border: 3px solid var(--color-nes-cyan);
+}
+
+.gg-rcard__option--correct {
+  color: var(--color-nes-black);
+  background: var(--color-nes-yellow);
+  border-color: var(--color-nes-yellow);
 }
 
 /* Optional slot label above the question — small and muted. */

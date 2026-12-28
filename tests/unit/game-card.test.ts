@@ -30,6 +30,17 @@ const CHOICE_QUESTION: Question = {
   color: '#4CAF50'
 }
 
+const PAUL_QUESTION: Question = {
+  id: 'q3',
+  question: 'What is the name of the guy Monica dates who lies about his ex-wife?',
+  answer: 'Paul',
+  difficulty: 'medium',
+  type: 'multiple-choice',
+  options: ['Richard', 'Paul', 'Steve', 'Alan'],
+  tags: ['friends'],
+  color: '#4CAF50'
+}
+
 /** A one-question card (trivia mode deals one question per card). */
 function makeCard(question: Question, overrides: Partial<CardQuestion> = {}): Card {
   return {
@@ -114,13 +125,44 @@ describe('game/GameCard.vue — open questions', () => {
 })
 
 describe('game/GameCard.vue — multiple choice', () => {
-  it('still shows the options and no reveal button before an answer is given', () => {
+  it('shows the four options as A) B) C) D) buttons and no reveal button', () => {
     const wrapper = mount(GameCard, { props: { card: makeCard(CHOICE_QUESTION), selected: null }, global })
 
-    expect(wrapper.findAll('.gg-answers__btn')).toHaveLength(4)
+    const buttons = wrapper.findAll('.gg-answers__btn')
+    expect(buttons).toHaveLength(4)
+    expect(buttons.map(b => b.text())).toEqual(['A) Drums', 'B) Guitar', 'C) Violin', 'D) Piano'])
+    expect(buttons.map(b => b.attributes('data-option-letter'))).toEqual(['A', 'B', 'C', 'D'])
     expect(wrapper.text()).not.toContain('REVEAL ANSWER')
+    // The answer is not given away before the card is revealed.
+    expect(wrapper.find('[data-mc-answer]').exists()).toBe(false)
 
     wrapper.findAll('.gg-answers__btn')[1]?.trigger('click')
     return expect(wrapper.emitted('answer')).toEqual([['Guitar']])
+  })
+
+  it('displays the revealed answer as letter + text ("B) Paul"), not the bare answer', () => {
+    const wrapper = mount(GameCard, {
+      props: { card: makeCard(PAUL_QUESTION, { revealed: true }), selected: 'Paul' },
+      global
+    })
+
+    const answer = wrapper.find('[data-mc-answer]')
+    expect(answer.exists()).toBe(true)
+    expect(answer.text()).toBe('B) Paul')
+
+    // The highlighted correct button carries the same lettered label.
+    const correct = wrapper.findAll('.gg-answers__btn--correct')
+    expect(correct).toHaveLength(1)
+    expect(correct[0]?.text()).toBe('B) Paul')
+  })
+
+  it('still prints the lettered answer after a wrong pick', () => {
+    const wrapper = mount(GameCard, {
+      props: { card: makeCard(PAUL_QUESTION, { revealed: true, answerState: 'incorrect' }), selected: 'Richard' },
+      global
+    })
+
+    expect(wrapper.find('[data-mc-answer]').text()).toBe('B) Paul')
+    expect(wrapper.findAll('.gg-answers__btn--wrong').map(b => b.text())).toEqual(['A) Richard'])
   })
 })

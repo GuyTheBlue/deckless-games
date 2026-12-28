@@ -181,6 +181,48 @@ describe('free-play/Card.vue', () => {
     expect(correct.emitted('mark')).toEqual([[null]])
   })
 
+  it('shows a multiple-choice question with its A) B) C) D) options and the answer as letter + text', () => {
+    const card = makeCard('c1', [makeQuestion('q1', {
+      question: {
+        ...makeQuestion('q1').question,
+        question: 'What is the name of the guy Monica dates who lies about his ex-wife?',
+        answer: 'Paul',
+        type: 'multiple-choice',
+        options: ['Richard', 'Paul', 'Steve', 'Alan']
+      }
+    })])
+    const hidden = mount(FreePlayCard, { props: { ...baseProps, card, questionIndex: 0 }, global })
+
+    const options = hidden.findAll('.gg-fpcard__option')
+    expect(options.map(option => option.text())).toEqual(['A) Richard', 'B) Paul', 'C) Steve', 'D) Alan'])
+    expect(options.map(option => option.attributes('data-option-letter'))).toEqual(['A', 'B', 'C', 'D'])
+    expect(hidden.findAll('.gg-fpcard__option--correct')).toHaveLength(0)
+    expect(hidden.find('.gg-fpcard__answer-text').exists()).toBe(false)
+
+    const shown = mount(FreePlayCard, {
+      props: {
+        ...baseProps,
+        card: makeCard('c1', [makeQuestion('q1', {
+          revealed: true,
+          question: {
+            ...makeQuestion('q1').question,
+            question: 'What is the name of the guy Monica dates who lies about his ex-wife?',
+            answer: 'Paul',
+            type: 'multiple-choice',
+            options: ['Richard', 'Paul', 'Steve', 'Alan']
+          }
+        })]),
+        questionIndex: 0
+      },
+      global
+    })
+
+    const correct = shown.findAll('.gg-fpcard__option--correct')
+    expect(correct).toHaveLength(1)
+    expect(correct[0]?.text()).toBe('B) Paul')
+    expect(shown.find('.gg-fpcard__answer-text').text()).toBe('B) Paul')
+  })
+
   it('paints slots from the slot colours and shows the slot title above the question', () => {
     const card = makeCard('c1', [makeQuestion('q1'), makeQuestion('q2')])
     const wrapper = mount(FreePlayCard, {
