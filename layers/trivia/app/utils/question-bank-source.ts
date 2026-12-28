@@ -12,7 +12,7 @@
  *
  * Reads (docs/pocketbase-schema.md §4):
  *   GET /api/collections/tags/records      id,name,category,label
- *   GET /api/collections/questions/records id,external_id,question,answer,type,options,pack,tags
+ *   GET /api/collections/questions/records id,external_id,question,answer,type,options,pack,tags,season_number,episode_number,episode_name
  * both paged 500 at a time until the server says there is no next page. The
  * question rows only carry tag IDS, so the tags are fetched first and the rows
  * mapped through `questionsFromRecords` (question-records.ts).
@@ -28,7 +28,7 @@ export const PB_PAGE_SIZE = 500
 export const PB_MAX_PAGES = 100
 
 export const PB_TAG_FIELDS = 'id,name,category,label'
-export const PB_QUESTION_FIELDS = 'id,external_id,question,answer,type,options,pack,tags'
+export const PB_QUESTION_FIELDS = 'id,external_id,question,answer,type,options,pack,tags,season_number,episode_number,episode_name'
 
 /** Where the bank came from: PocketBase, the bundled JSON fallback, or nowhere. */
 export type QuestionBankOrigin = 'pocketbase' | 'fallback' | null

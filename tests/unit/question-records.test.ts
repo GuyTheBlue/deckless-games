@@ -30,6 +30,9 @@ function record(overrides: Partial<PbQuestionRecord> = {}): PbQuestionRecord {
     options: ['Richard', 'Paul', 'Steve', 'Alan'],
     pack: 'p-friends',
     tags: ['t-friends', 't-s1', 't-hard', 't-mc', 't-wed'],
+    season_number: 1,
+    episode_number: 1,
+    episode_name: 'The Pilot',
     ...overrides
   }
 }
@@ -54,8 +57,30 @@ describe('questionFromRecord', () => {
       type: 'multiple-choice',
       options: ['Richard', 'Paul', 'Steve', 'Alan'],
       tags: ['friends', 'friends-s1', 'hard', 'multiple-choice', 'weddings'],
-      color: ''
+      color: '',
+      season_number: 1,
+      episode_number: 1,
+      episode_name: 'The Pilot'
     })
+  })
+
+  it('maps the display-only season_number, episode_number and episode_name fields', () => {
+    const question = questionFromRecord(record({ season_number: 3, episode_number: 7, episode_name: '  The One with the Football ' }), TAGS_BY_ID)
+    expect(question?.season_number).toBe(3)
+    expect(question?.episode_number).toBe(7)
+    expect(question?.episode_name).toBe('The One with the Football')
+  })
+
+  it('turns unset display fields (0 / blank / missing) into null', () => {
+    const question = questionFromRecord(record({ season_number: 0, episode_number: null, episode_name: '   ' }), TAGS_BY_ID)
+    expect(question?.season_number).toBeNull()
+    expect(question?.episode_number).toBeNull()
+    expect(question?.episode_name).toBeNull()
+
+    const bare = questionFromRecord({ id: 'row2', question: 'Q?', answer: 'A', tags: ['t-friends'] }, TAGS_BY_ID)
+    expect(bare?.season_number).toBeNull()
+    expect(bare?.episode_number).toBeNull()
+    expect(bare?.episode_name).toBeNull()
   })
 
   it('uses the row id when external_id is empty', () => {

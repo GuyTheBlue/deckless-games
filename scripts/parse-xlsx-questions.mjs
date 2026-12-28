@@ -24,8 +24,10 @@
  *   - answer: MC -> the option text (the "B) " letter prefix is stripped);
  *     open -> the cell text (booleans as True/False, numbers formatted by the
  *     cell's own number format, e.g. currency)
- *   - tags: [pack, <pack>-s{season}, <pack>-s{season}e{episode},
- *     episode-title-slug, "multiple-choice" | "open"]
+ *   - tags: [pack, <pack>-s{season}, "multiple-choice" | "open"] — only the
+ *     filterable vocabulary. Episode-level and episode-title tags are NOT
+ *     created; the episode coordinates are display-only fields instead
+ *     (season_number, episode_number, episode_name)
  *   - difficulty: the sheet has no difficulty column — every question is
  *     written with "medium" (the shared Question type requires the field and
  *     the importer treats a missing one the same way)
@@ -263,14 +265,6 @@ for (const rowMatch of sheetXml.matchAll(/<row\b([^>]*)>([\s\S]*?)<\/row>/g)) {
 
 /* ------------------------------------------------------------ row -> question */
 
-const slugify = value => String(value)
-  .normalize('NFKD')
-  .replace(/[\u0300-\u036f]/g, '')
-  .toLowerCase()
-  .replace(/['’]/g, '')
-  .replace(/[^a-z0-9]+/g, '-')
-  .replace(/^-+|-+$/g, '')
-
 const text = (cells, col) => {
   const cell = cells[col]
   if (!cell) return ''
@@ -301,8 +295,8 @@ rows.forEach(({ rowNumber, cells }) => {
   const season = Number.parseInt(seasonRaw, 10)
   const episode = Number.parseInt(episodeRaw, 10)
   const codeMatch = /^S(\d+)E(\d+)$/.exec(episodeCode)
-  const seasonNumber = Number.isFinite(season) ? season : Number(codeMatch?.[1] ?? 0)
-  const episodeNumber = Number.isFinite(episode) ? episode : Number(codeMatch?.[2] ?? 0)
+  const seasonNumber = Number.isFinite(season) ? season : (codeMatch ? Number(codeMatch[1]) : null)
+  const episodeNumber = Number.isFinite(episode) ? episode : (codeMatch ? Number(codeMatch[2]) : null)
 
   const isMultipleChoice = /^multiple/i.test(rawType)
   const type = isMultipleChoice ? 'multiple-choice' : 'open'
@@ -367,9 +361,7 @@ rows.forEach(({ rowNumber, cells }) => {
 
   const tags = [
     PACK,
-    `${PACK}-s${seasonNumber}`,
-    `${PACK}-s${seasonNumber}e${episodeNumber}`,
-    slugify(episodeTitle),
+    seasonNumber === null ? null : `${PACK}-s${seasonNumber}`,
     type
   ].filter(Boolean)
 
@@ -381,7 +373,10 @@ rows.forEach(({ rowNumber, cells }) => {
     type,
     options,
     tags,
-    color: ''
+    color: '',
+    season_number: seasonNumber,
+    episode_number: episodeNumber,
+    episode_name: episodeTitle || null
   })
 
   // keep the parsed counts available for the summary below
@@ -401,7 +396,7 @@ const byType = questions.reduce((acc, q) => {
 
 console.log(`Parsed ${rows.length} data rows from "${sheet.name}" -> ${questions.length} questions`)
 console.log(`  types: ${Object.entries(byType).map(([t, n]) => `${t}=${n}`).join(' ')}`)
-console.log(`  episodes: ${new Set(questions.map(q => q.tags[2])).size} · seasons: ${new Set(questions.map(q => q.tags[1])).size}`)
+console.log(`  episodes: ${new Set(questions.map(q => `${q.season_number}e${q.episode_number}`)).size} · seasons: ${new Set(questions.map(q => q.season_number)).size}`)
 console.log(`  wrote ${OUT_PATH}`)
 for (const warning of warnings) console.warn(`  ! ${warning}`)
 

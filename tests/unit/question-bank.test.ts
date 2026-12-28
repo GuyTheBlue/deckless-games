@@ -6,7 +6,6 @@ const questions = bank as unknown as Question[]
 
 const SEASON_TAG = /^friends-s(\d+)$/
 const EPISODE_TAG = /^friends-s(\d+)e(\d+)$/
-const TITLE_SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/
 
 describe('Friends question bank', () => {
   it('holds the parsed XLSX dataset', () => {
@@ -79,25 +78,42 @@ describe('Friends question bank', () => {
     }
   })
 
-  it('tags every question with pack, season, episode, title slug and format', () => {
+  it('tags every question with pack, season and format only', () => {
     for (const q of questions) {
-      const [pack, season, episode, slug, format] = q.tags
-      expect(q.tags.length, `${q.id} tag count`).toBe(5)
+      const [pack, season, format] = q.tags
+      expect(q.tags.length, `${q.id} tag count`).toBe(3)
       expect(pack, `${q.id} pack tag`).toBe('friends')
       expect(format, `${q.id} format tag`).toBe(q.type)
 
       const seasonMatch = SEASON_TAG.exec(season ?? '')
-      const episodeMatch = EPISODE_TAG.exec(episode ?? '')
       expect(seasonMatch, `${q.id} season tag ${season}`).not.toBeNull()
-      expect(episodeMatch, `${q.id} episode tag ${episode}`).not.toBeNull()
-      expect(episodeMatch?.[1], `${q.id} episode season matches season tag`).toBe(seasonMatch?.[1])
-      expect(TITLE_SLUG.test(slug ?? ''), `${q.id} title slug ${slug}`).toBe(true)
+      expect(Number(seasonMatch?.[1]), `${q.id} season tag matches season_number`).toBe(q.season_number)
+    }
+  })
+
+  it('creates no episode-level or episode-name tags', () => {
+    const slugify = (value: string) => value.toLowerCase().replace(/['’]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '')
+    for (const q of questions) {
+      expect(q.tags.some(tag => EPISODE_TAG.test(tag)), `${q.id} episode tag`).toBe(false)
+      expect(q.tags, `${q.id} episode name tag`).not.toContain(slugify(q.episode_name ?? ''))
+    }
+  })
+
+  it('carries display-only season_number, episode_number and episode_name', () => {
+    for (const q of questions) {
+      expect(Number.isInteger(q.season_number), `${q.id} season_number`).toBe(true)
+      expect(q.season_number, `${q.id} season_number`).toBeGreaterThanOrEqual(1)
+      expect(q.season_number, `${q.id} season_number`).toBeLessThanOrEqual(10)
+      expect(Number.isInteger(q.episode_number), `${q.id} episode_number`).toBe(true)
+      expect(q.episode_number, `${q.id} episode_number`).toBeGreaterThanOrEqual(1)
+      expect(typeof q.episode_name, `${q.id} episode_name`).toBe('string')
+      expect(q.episode_name?.trim().length, `${q.id} episode_name`).toBeGreaterThan(0)
     }
   })
 
   it('covers seasons 1-10 and 236 distinct episodes', () => {
-    const seasons = new Set(questions.map(q => q.tags[1]))
-    const episodes = new Set(questions.map(q => q.tags[2]))
+    const seasons = new Set(questions.map(q => q.season_number))
+    const episodes = new Set(questions.map(q => `${q.season_number}e${q.episode_number}`))
     expect(seasons.size).toBe(10)
     expect(episodes.size).toBe(236)
   })

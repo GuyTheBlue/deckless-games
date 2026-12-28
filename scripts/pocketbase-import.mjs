@@ -33,8 +33,9 @@
  *
  *   --pack <slug>   only import that one bank (default: every *-questions.json)
  *   --clean         delete all questions of the pack being imported, then
- *                   re-insert from JSON (requires --pack so it can never nuke
- *                   every pack by accident)
+ *                   re-insert from JSON and prune any episode / episode-name
+ *                   tags left unreferenced (requires --pack so it can never
+ *                   nuke every pack by accident)
  *   --dry-run       validate + log the plan, write nothing
  */
 import { readdirSync, readFileSync } from 'node:fs'
@@ -80,6 +81,12 @@ const normalise = value => String(value ?? '').trim().toLowerCase().replace(/\s+
 const slugify = value => normalise(value).replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '')
 const titleCase = value => String(value).split(' ').map(w => (w ? w[0].toUpperCase() + w.slice(1) : w)).join(' ')
 const sameSet = (a, b) => a.length === b.length && a.every(v => b.includes(v))
+
+/** Positive whole number, or 0 (PocketBase's "unset" for an optional number). */
+const positiveInt = (value) => {
+  const n = Number(value)
+  return Number.isFinite(n) && n > 0 ? Math.trunc(n) : 0
+}
 
 const DIFFICULTY = new Set(['easy', 'medium', 'hard'])
 const FORMAT = new Set(['open', 'multiple-choice'])
@@ -169,6 +176,7 @@ const existingQuestions = new Map((await listAll('questions', { fields: 'id,exte
 
 const stats = {
   tagsCreated: 0,
+  tagsDeleted: 0,
   packsCreated: 0,
   questionsCreated: 0,
   questionsUpdated: 0,
@@ -241,6 +249,9 @@ function prepareBank(slug, questions) {
       type,
       difficulty,
       options,
+      season_number: positiveInt(q?.season_number),
+      episode_number: positiveInt(q?.episode_number),
+      episode_name: String(q?.episode_name ?? '').trim(),
       rawTags: Array.isArray(q?.tags) ? q.tags : []
     })
   }
@@ -291,25 +302,17 @@ async function resolveTagIds(row, packTag, packSlug) {
       continue
     }
 
-    // already in pack-scoped form: friends-s3 / friends-s1e5
+    // already in pack-scoped form: friends-s3 (episode-level friends-s1e5 is
+    // display-only now — it never becomes a tag; its season tag still applies)
     const scoped = new RegExp(`^${packSlug.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}-s(\\d+)(?:e(\\d+))?$`).exec(name)
     if (scoped) {
-      const [, s, e] = scoped
+      const [, s] = scoped
       const seasonTag = await ensureTag(`${packSlug}-s${s}`, {
         label: `Season ${s}`,
         category: 'season',
         parent: packTag.id
       })
-      if (e) {
-        const tag = await ensureTag(name, {
-          label: `Season ${s} Episode ${e}`,
-          category: 'episode',
-          parent: seasonTag.id
-        })
-        tagIds.add(tag.id)
-      } else {
-        tagIds.add(seasonTag.id)
-      }
+      tagIds.add(seasonTag.id)
       continue
     }
 
@@ -320,6 +323,47 @@ async function resolveTagIds(row, packTag, packSlug) {
 
   // the pack tag always leads, so the relation reads pack-first
   return [packTag.id, ...[...tagIds].filter(id => id && id !== packTag.id)]
+}
+
+/**
+ * Clean re-import housekeeping: delete the episode-level and episode-name tags
+ * the old tag vocabulary created. Both are display-only fields now
+ * (season_number / episode_number / episode_name on the question), so a tag
+ * that no question references any more is pruned from `tags`.
+ */
+async function cleanupObsoleteTags(packSlug, rows) {
+  const episodeTagRe = new RegExp(`^${packSlug.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}-s\\d+e\\d+$`)
+  // Match both slug spellings: the old parser stripped apostrophes
+  // (rosss-new-girlfriend) while slugify() hyphenates them
+  // (ross-s-new-girlfriend).
+  const episodeNameSlugs = new Set()
+  for (const row of rows) {
+    for (const variant of [row.episode_name, String(row.episode_name ?? '').replace(/['’]/g, '')]) {
+      const slug = slugify(variant)
+      if (slug) episodeNameSlugs.add(slug)
+    }
+  }
+
+  const obsolete = [...existingTags.values()].filter((tag) => {
+    const name = normalise(tag.name)
+    if (!name) return false
+    if (tag.category === 'episode' && name.startsWith(`${packSlug}-s`)) return true
+    if (episodeTagRe.test(name)) return true
+    return episodeNameSlugs.has(name) && !['pack', 'season', 'difficulty', 'format'].includes(tag.category)
+  })
+
+  for (const tag of obsolete) {
+    const query = `perPage=1&filter=${encodeURIComponent(`tags ~ "${escapeFilter(tag.id)}"`)}`
+    const used = await api(`/api/collections/questions/records?${query}`)
+    if (used.totalItems > 0) continue
+    await api(`/api/collections/tags/records/${tag.id}`, { method: 'DELETE' })
+    existingTags.delete(tag.name)
+    existingTags.delete(normalise(tag.name))
+    stats.tagsDeleted += 1
+  }
+  if (stats.tagsDeleted > 0) {
+    console.log(`  clean: removed ${stats.tagsDeleted} obsolete episode/name tag${stats.tagsDeleted === 1 ? '' : 's'}`)
+  }
 }
 
 /* ------------------------------------------------------------------ per bank */
@@ -382,6 +426,9 @@ async function importBank(file) {
       type: row.type,
       options: row.options,
       pack: pack.id,
+      season_number: row.season_number,
+      episode_number: row.episode_number,
+      episode_name: row.episode_name,
       tags: DRY ? [packTag.id] : await resolveTagIds(row, packTag, slug)
     }
 
@@ -403,6 +450,9 @@ async function importBank(file) {
       && current.pack === body.pack
       && JSON.stringify(current.options ?? null) === JSON.stringify(body.options)
       && sameSet(current.tags || [], body.tags)
+      && (current.season_number ?? 0) === body.season_number
+      && (current.episode_number ?? 0) === body.episode_number
+      && (current.episode_name ?? '') === body.episode_name
 
     if (unchanged) {
       stats.questionsUnchanged += 1
@@ -412,6 +462,9 @@ async function importBank(file) {
     await api(`/api/collections/questions/records/${existing.id}`, { method: 'PATCH', body })
     stats.questionsUpdated += 1
   }
+
+  // 5. prune the obsolete episode / episode-name tags a clean import replaced
+  if (CLEAN && !DRY) await cleanupObsoleteTags(slug, rows)
 
   return { slug, count: rows.length }
 }

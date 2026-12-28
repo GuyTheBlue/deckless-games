@@ -17,6 +17,12 @@ export interface Question {
   options: string[] | null
   tags: string[]
   color: string
+  /** Display-only season number from the source bank (never a filter tag). */
+  season_number?: number | null
+  /** Display-only episode number from the source bank (never a filter tag). */
+  episode_number?: number | null
+  /** Display-only episode title from the source bank (never a filter tag). */
+  episode_name?: string | null
 }
 
 /**

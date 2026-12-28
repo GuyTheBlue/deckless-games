@@ -23,7 +23,7 @@ field, migration or importer line refers to them any more.
 |---|---|---|
 | `titles` (and `works`) | renamed concept | `packs` — a TV show, movie or book is a pack |
 | `seasons` | season is a filterable value, not an entity | `tags` with `category = season` (`friends-s1` … `friends-s10`, `parent` = the pack tag) |
-| `episodes` | same | `tags` with `category = episode` (`friends-s1e5`, `parent` = the season tag) — reserved, zero rows today |
+| `episodes` | same | display-only fields on `questions` — `season_number`, `episode_number`, `episode_name` |
 | `game_turns` | per-card rows carry no queryable value the session doesn't | `game_sessions` pointers + `slot_config` snapshot |
 | `game_turn_questions` | same | `game_sessions` pointers; `game_results` holds the finished-game tallies |
 
@@ -46,15 +46,18 @@ play state (`game_sessions`, `game_results`).
      and marks (`{ v, cards: [{ id, pickedQuestionIndex, questions: [{ id, revealed,
      answerState, answeredBy? }] }] }`) — never queried, it is what a resume rebuilds from.
    Nothing else is JSON — no tag array, no filter list, no seat count.
-2. **One filter vocabulary: `tags`.** Pack, season, episode, name, topic, genre, theme,
-   difficulty and format are all rows in `tags`, distinguished by `category`. Tag `name`
-   is a globally unique slug — the same key the app already stores in its slot filters.
-3. **No seasons / episodes tables.** A season or episode is only ever used as a filter
-   value (`friends-s3`, `friends-s1e5`), which is exactly what a tag is. Giving each one
-   its own collection bought joins and migrations for zero query power: a pack-scoped slot
-   filter already says `[friends-s3, hard]` in tag names, and `tags.parent` keeps the
-   hierarchy (`episode → season → pack`) for a picker that wants to walk it. When a bank
-   carries episode-level data it becomes `category = episode` tag rows, not a new table.
+2. **One filter vocabulary: `tags`.** Pack, season, topic, genre, theme, difficulty and
+   format are all rows in `tags`, distinguished by `category`. Tag `name` is a globally
+   unique slug — the same key the app already stores in its slot filters. Episode-level
+   and episode-name tags are **not** part of the vocabulary: the episode coordinates are
+   display-only columns on `questions` (`season_number`, `episode_number`,
+   `episode_name`).
+3. **No seasons / episodes tables.** A season is only ever used as a filter value
+   (`friends-s3`), which is exactly what a tag is. Giving each one its own collection
+   bought joins and migrations for zero query power: a pack-scoped slot filter already
+   says `[friends-s3, hard]` in tag names, and `tags.parent` keeps the hierarchy
+   (`season → pack`) for a picker that wants to walk it. Episode numbers and titles are
+   display-only fields on the question, never filter tags.
 4. **Ordinals are 1-based.** PocketBase `required` number fields reject `0` (zero is the Go
    zero value), so ordinal fields use `min: 1` (`deck_slots.position`, the seat indices,
    `current_turn`, `current_question_index`). The app's arrays are 0-based; map
@@ -175,10 +178,15 @@ Rules: list/view `public` · create/update/delete superuser only
 | `options` | json(4000) | no | Ordered MC options. **Required with 4+ entries when `type = multiple-choice`** (§6); null/empty for open |
 | `pack` | relation → packs (cascade delete) | yes | The pack this question belongs to |
 | `tags` | relation → tags (multi, max 999, min 1, no cascade) | yes | Pack tag, season tag, topics, difficulty tag, format tag |
+| `season_number` | number (int, min 0) | no | Display-only season number (0 = unset) |
+| `episode_number` | number (int, min 0) | no | Display-only episode number (0 = unset) |
+| `episode_name` | text(200) | no | Display-only episode title |
 
-**Deliberately no `difficulty`, `season`, `episode` or `colour` columns:** difficulty and
-format are tags (`easy|medium|hard`, `open|multiple-choice`), seasons and episodes are
-tags (`friends-s1`, `friends-s1e5`).
+**Deliberately no `difficulty`, `season`, `episode` or `colour` filter columns:** difficulty and
+format are tags (`easy|medium|hard`, `open|multiple-choice`), seasons are tags
+(`friends-s1` … `friends-s10`). `season_number`, `episode_number` and `episode_name` are
+display-only fields (migration `1798590000_questions_display_fields.js`) — episode-level and
+episode-name tags are not created.
 
 Indexes:
 ```sql
@@ -292,8 +300,8 @@ Rules: all five `@request.auth.id != "" && owner = @request.auth.id`
 |---|---|---|---|---|
 | `pack` | pack slug | pack name | — | `friends` |
 | `season` | `<pack>-s<n>` | `Season <n>` | pack tag | `friends-s3` |
-| `episode` | `<pack>-s<season>e<episode>` (2-digit padded) | Episode label | season tag | `friends-s1e5` |
-| `name` | plain slug | Title Case | — | reserved for named items, e.g. episode titles |
+| `episode` | `<pack>-s<season>e<episode>` (2-digit padded) | Episode label | season tag | **removed** — episode data is display-only on `questions` |
+| `name` | plain slug | Title Case | — | **removed** — episode titles are display-only (`episode_name`) |
 | `topic` | plain slug | Title Case | — | `weddings`, `food` |
 | `genre` | plain slug | Title Case | — | `sitcom` |
 | `theme` | plain slug | Title Case | — | `muggles` (shared across titles) |
@@ -301,15 +309,17 @@ Rules: all five `@request.auth.id != "" && owner = @request.auth.id`
 | `format` | `open` \| `multiple-choice` | `Open` … | — | `multiple-choice` |
 
 **Seeded rows (35):** 4 pack, 10 season (friends-s1…s10, parent = friends), 15 topic,
-3 difficulty, 2 format, 1 genre (sitcom). Zero episode/name/theme rows today — the
-categories exist so the vocabulary is complete, not because they are in use.
+3 difficulty, 2 format, 1 genre (sitcom). The 236 episode-title row was never a filter:
+`--clean` prunes every episode (`category = episode`) and episode-name tag left
+unreferenced, because episode data now lives on the question as display fields.
 
-**Naming convention.** Pack/season/episode tags are scoped by the pack slug so `name`
+**Naming convention.** Pack/season tags are scoped by the pack slug so `name`
 stays globally unique in a multi-pack bank (`friends-s3`, not `season 3`). Topic, genre
 and theme tags are deliberately shared across packs (one `weddings` tag serves every show
 that has wedding questions). The importer derives these names from the raw bank tags:
-`"season 3"` inside `friends-questions.json` → `friends-s3` with `parent = friends`; a raw
-tag already in scoped form (`friends-s1e5`) maps to episode → season → pack.
+`"season 3"` inside `friends-questions.json` → `friends-s3` with `parent = friends`. An
+episode-shaped tag (`friends-s1e5`) only contributes its season tag; it never creates an
+episode tag.
 
 ---
 
@@ -570,7 +580,7 @@ node scripts/pocketbase-import.mjs [--pack friends] [--clean] [--data-dir data] 
 |---|---|
 | *(none)* | import every `data/*-questions.json` bank |
 | `--pack <slug>` | import only that pack's bank (`data/<slug>-questions.json`) |
-| `--clean` | delete every question of the target pack, then re-insert from JSON. **Requires `--pack`** — refuses to run bare so it can never wipe every pack at once |
+| `--clean` | delete every question of the target pack, then re-insert from JSON and prune unreferenced episode / episode-name tags. **Requires `--pack`** — refuses to run bare so it can never wipe every pack at once |
 | `--data-dir <dir>` | read banks from another directory |
 | `--dry-run` | validate + log the plan, write nothing |
 
@@ -578,7 +588,7 @@ What a run does:
 
 1. Reads `data/<pack>-questions.json` — one file is one pack (filename slug becomes the
    pack `slug`). The bank is an array of `{id, question, answer, difficulty, type,
-   options, tags}`.
+   options, tags, season_number, episode_number, episode_name}`.
 2. Validates the whole bank up front (missing id/question/answer, bad `type`, MC with
    fewer than 4 options). Any problem aborts the run with every error listed — **before**
    any write or `--clean` delete. `--clean` deletes only after validation passes.
@@ -587,8 +597,10 @@ What a run does:
    `1798453010_packs_tags_seed.js` seed or the admin UI. A bank with no pack row gets a
    minimal one: name from the slug (Title Case), `content_type = tv`, empty description.
 4. Ensures every tag the bank needs exists in `tags`: the pack tag, season tags
-   (`season 3` → `friends-s3`, parent = pack), episode tags (`friends-s1e5`, parent =
-   season), difficulty, format and topic tags — creating only missing rows.
+   (`season 3` → `friends-s3`, parent = pack), difficulty, format and topic tags —
+   creating only missing rows. Episode-level and episode-name tags are not created; the
+   importer writes `season_number`, `episode_number` and `episode_name` onto the question
+   record instead, and `--clean` prunes obsolete episode / episode-name tags.
 5. Upserts every question keyed on `external_id` with `pack` and `tags` as real
    relations. Existing rows are PATCHed only when something differs.
 6. Seeds nothing else — `decks`/`deck_slots` are seeded by their own migration and
@@ -675,14 +687,15 @@ public-read, so no auth is involved:
 
 ```
 GET /api/collections/tags/records      ?fields=id,name,category,label            (paged, 500)
-GET /api/collections/questions/records ?fields=id,external_id,question,answer,type,options,pack,tags (paged, 500)
+GET /api/collections/questions/records ?fields=id,external_id,question,answer,type,options,pack,tags,season_number,episode_number,episode_name (paged, 500)
 ```
 
 `layers/trivia/app/utils/question-records.ts` maps a `questions` row to the
 app's `Question`: `id` = `external_id` (fallback row id), `tags` = the tag ids
 resolved to `tags.name` (dangling ids dropped), `difficulty` = the
 `easy|medium|hard` tag (default `medium`), `options` only kept for
-`multiple-choice`. `layers/trivia/app/utils/question-bank-source.ts` does the
+`multiple-choice`, and the display-only `season_number`, `episode_number`,
+`episode_name` fields mapped through (0/blank → null). `layers/trivia/app/utils/question-bank-source.ts` does the
 paging (`perPage=500` until the last page) and the load orchestration.
 
 - **Caching** — `useAsyncData` ('gg-question-bank-load') makes SSR wait for the

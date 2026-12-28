@@ -14,13 +14,16 @@
  *   options (json array or null)                options
  *   tags: [tagIds]  ── tags collection names →  tags: ['friends', 'friends-s1', ...]
  *   difficulty tag (easy|medium|hard)           difficulty
+ *   season_number / episode_number / episode_name → same (display-only)
  *
- * There are no difficulty / season / episode columns in the DB: difficulty is
- * a tag ('easy' | 'medium' | 'hard'), seasons are tags (`friends-s3`), and the
- * pack is itself a tag (`friends`). This module walks the tag relation back
- * into the exact tag strings the bank has always carried, so the slot filters,
- * the tag picker and the card-reading engines behave identically whether the
- * bank came from PocketBase or from the offline JSON fallback.
+ * There are no difficulty / season / episode columns used for filtering:
+ * difficulty is a tag ('easy' | 'medium' | 'hard'), seasons are tags
+ * (`friends-s3`), and the pack is itself a tag (`friends`). season_number,
+ * episode_number and episode_name are display-only coordinates carried onto
+ * the Question for the UI. This module walks the tag relation back into the
+ * exact tag strings the bank has always carried, so the slot filters, the tag
+ * picker and the card-reading engines behave identically whether the bank
+ * came from PocketBase or from the offline JSON fallback.
  *
  * Nothing here touches Vue, Nuxt or the network, so it is unit tested directly
  * (tests/unit/question-records.test.ts). The shared Question type lives in
@@ -48,6 +51,9 @@ export interface PbQuestionRecord {
   options?: unknown
   pack?: string
   tags?: unknown
+  season_number?: number | null
+  episode_number?: number | null
+  episode_name?: string | null
 }
 
 /** Difficulty given to a row that carries no difficulty tag at all. */
@@ -73,6 +79,12 @@ function cleanOptions(value: unknown): string[] | null {
     .map(option => String(option ?? '').trim())
     .filter(option => option.length > 0)
   return options.length > 0 ? options : null
+}
+
+/** Positive whole number or null — PocketBase stores "unset" as 0. */
+function positiveInt(value: unknown): number | null {
+  const n = typeof value === 'number' ? value : Number(value)
+  return Number.isFinite(n) && n > 0 ? Math.trunc(n) : null
 }
 
 /**
@@ -111,7 +123,10 @@ export function questionFromRecord(
     type,
     options: type === 'multiple-choice' ? cleanOptions(record.options) : null,
     tags,
-    color: DEFAULT_QUESTION_COLOR
+    color: DEFAULT_QUESTION_COLOR,
+    season_number: positiveInt(record.season_number),
+    episode_number: positiveInt(record.episode_number),
+    episode_name: String(record.episode_name ?? '').trim() || null
   }
 }
 
