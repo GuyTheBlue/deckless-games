@@ -24,7 +24,19 @@ if (config.public.features.trivia === false) {
   throw createError({ statusCode: 404, statusMessage: 'Game not found', fatal: true })
 }
 
-const { questions, filterQuestions, availableTags } = useQuestions()
+// The bank comes from PocketBase; the page paints a loading panel while it is
+// on its way and an error panel (with RETRY) if no bank could be loaded at all.
+// A `warning` means PocketBase was unreachable and the offline JSON bank is
+// playing instead — the game still works, the header says so.
+const {
+  questions,
+  filterQuestions,
+  availableTags,
+  loading: bankLoading,
+  error: bankError,
+  warning: bankWarning,
+  reload: reloadBank
+} = useQuestions()
 const {
   settings,
   decks,
@@ -224,8 +236,32 @@ useSeoMeta({
       </p>
     </header>
 
+    <p v-if="bankWarning" class="gg-cr__sub font-pixel" :title="bankWarning">
+      OFFLINE QUESTION BANK — POCKETBASE UNAVAILABLE
+    </p>
+
+    <UiPixelPanel v-if="bankLoading" accent="cyan" class="gg-cr__over">
+      <p class="gg-cr__over-sub font-pixel gg-blink">
+        LOADING QUESTIONS...
+      </p>
+    </UiPixelPanel>
+
+    <UiPixelPanel v-else-if="bankError" accent="yellow" class="gg-cr__over">
+      <h2 class="gg-cr__over-title font-pixel">
+        QUESTIONS UNAVAILABLE
+      </h2>
+      <p class="gg-cr__over-sub font-pixel">
+        {{ bankError }}
+      </p>
+      <div class="gg-cr__actions">
+        <button type="button" class="gg-cr__btn gg-cr__btn--primary font-pixel" @click="reloadBank()">
+          TRY AGAIN
+        </button>
+      </div>
+    </UiPixelPanel>
+
     <CardReadingSetup
-      v-if="phase === 'setup'"
+      v-else-if="phase === 'setup'"
       :counts="counts"
       :settings="settings"
       :questions="questions"

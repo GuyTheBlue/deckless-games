@@ -126,6 +126,8 @@ export interface QuestionFilter {
   difficulty?: QuestionDifficulty | 'all'
   type?: QuestionType | 'all'
   tags?: string[]
+  /** Pack slug (e.g. 'friends') — matches the pack tag every question of that pack carries. */
+  pack?: string
 }
 
 /** Registry entry for a game shown on the landing menu. */

@@ -86,8 +86,12 @@ The importer reads `data/<pack>-questions.json` (Friends = `data/friends-questio
 bank fails) and upserts by `external_id`. Tags arrive as real `tags` relations.
 
 The Nuxt app reads `runtimeConfig.public.pocketBaseUrl` (default
-`http://127.0.0.1:8090`); no integration code is wired to it yet — see the
-migration phases in the doc.
+`http://127.0.0.1:8090`). `useQuestions()` is wired to this schema: it loads
+the whole `questions` collection (with the `tags` collection resolving the tag
+relation to names) over PocketBase's public REST API, pages 500 at a time, and
+keeps the bundled `data/*-questions.json` bank as the offline fallback (the
+page shows a warning when it takes over). Decks, sessions and auth are the
+remaining wiring cards.
 
 ## Changing the schema
 

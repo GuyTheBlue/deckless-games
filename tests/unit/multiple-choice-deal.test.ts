@@ -10,14 +10,18 @@ import { describe, expect, it } from 'vitest'
 import { defineComponent, h } from 'vue'
 import { mountSuspended } from '@nuxt/test-utils/runtime'
 import { useGame } from '../../app/composables/useGame'
+import { useQuestions } from '../../app/composables/useQuestions'
 import type { GameSession } from '../../app/types/game'
 
 /** Run `start()` for a game inside a real Nuxt context and hand back its session. */
 async function deal(gameId: string, count: number): Promise<GameSession> {
   let dealt: GameSession | null = null
   const Probe = defineComponent({
-    setup() {
+    async setup() {
+      // The bank loads from PocketBase asynchronously — reload() awaits it.
+      const bank = useQuestions()
       const game = useGame(gameId)
+      await bank.reload()
       game.start({ count })
       dealt = game.session.value
       return () => h('div', 'probe')

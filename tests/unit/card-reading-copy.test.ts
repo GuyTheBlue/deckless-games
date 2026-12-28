@@ -9,10 +9,19 @@
  * own custom deck) instead of the template's — so "copy & edit" looked like it
  * had converted the player's custom deck rather than making a new copy.
  */
-import { beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { nextTick } from 'vue'
 import { mountSuspended } from '@nuxt/test-utils/runtime'
 import CardReadingPage from '../../app/pages/game/card-reading.vue'
+
+/** Mount the page and wait for the question bank (PocketBase) to arrive. */
+async function mountPage() {
+  const wrapper = await mountSuspended(CardReadingPage)
+  await vi.waitFor(() => {
+    expect(wrapper.find('.gg-pick').exists()).toBe(true)
+  }, { timeout: 15000 })
+  return wrapper
+}
 
 interface StoredDeck {
   id: string
@@ -76,7 +85,7 @@ describe('card-reading page — copy & edit makes an independent copy', () => {
   })
 
   it('copying the multiple-choice template copies ITS settings + mode, not the table\'s', async () => {
-    const wrapper = await mountSuspended(CardReadingPage)
+    const wrapper = await mountPage()
     await nextTick()
 
     // The player already owns a deck (6 per card, 3 turns, hard).
@@ -111,7 +120,7 @@ describe('card-reading page — copy & edit makes an independent copy', () => {
   }, 30000)
 
   it('copying a card-reading template carries the template\'s settings, not the table\'s', async () => {
-    const wrapper = await mountSuspended(CardReadingPage)
+    const wrapper = await mountPage()
     await nextTick()
 
     await makeOwnDeck(wrapper, 'My Friends')
@@ -139,7 +148,7 @@ describe('card-reading page — copy & edit makes an independent copy', () => {
   }, 30000)
 
   it('editing the copy afterwards leaves the original deck alone', async () => {
-    const wrapper = await mountSuspended(CardReadingPage)
+    const wrapper = await mountPage()
     await nextTick()
 
     await makeOwnDeck(wrapper, 'My Friends')

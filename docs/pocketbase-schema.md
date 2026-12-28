@@ -511,3 +511,48 @@ existed in this repo. The only importer input is `data/*-questions.json`.
    The JSON bank's `color` field is ignored by the importer.
 5. **Auth is not wired into the Nuxt app yet** — rules are in place, the client work comes
    with the auth/app wiring cards.
+
+---
+
+## 14. App wiring — `useQuestions()` (card `t_f610ec77@guy-games`)
+
+The Nuxt app's `app/composables/useQuestions.ts` reads the bank from PocketBase
+instead of globbing the JSON files. Reads only — both collections are
+public-read, so no auth is involved:
+
+```
+GET /api/collections/tags/records      ?fields=id,name,category,label            (paged, 500)
+GET /api/collections/questions/records ?fields=id,external_id,question,answer,type,options,pack,tags (paged, 500)
+```
+
+`layers/trivia/app/utils/question-records.ts` maps a `questions` row to the
+app's `Question`: `id` = `external_id` (fallback row id), `tags` = the tag ids
+resolved to `tags.name` (dangling ids dropped), `difficulty` = the
+`easy|medium|hard` tag (default `medium`), `options` only kept for
+`multiple-choice`. `layers/trivia/app/utils/question-bank-source.ts` does the
+paging (`perPage=500` until the last page) and the load orchestration.
+
+- **Caching** — `useAsyncData` ('gg-question-bank-load') makes SSR wait for the
+  bank and serialises it in the payload; the shared `useState`
+  ('gg-question-bank') is what every `useQuestions()` caller reads, so the bank
+  is fetched once per app load and not refetched on navigation.
+- **Filtering** — in memory, because the engines filter per slot on every
+  settings change (forecast counts, pool sizes). `filterQuestions({ pack, tags,
+  difficulty, type })`: `pack` matches the pack tag (`friends`) every question
+  of that pack carries; `tags` keeps the existing AND-across-categories /
+  OR-within-category rule from `question-tags.ts` (so `['friends','friends-s3','hard']`
+  and `['friends','bbt']` both behave as before).
+- **Offline fallback** — if PocketBase is unreachable or the questions
+  collection is empty, the bundled `data/*-questions.json` bank is imported
+  lazily and the game stays playable: `source: 'fallback'` and a `warning`
+  say why. If both fail, `error` is set and `reload()` retries.
+- **UI states** — `card-reading.vue` paints `LOADING QUESTIONS...` while
+  `loading`, `QUESTIONS UNAVAILABLE` + `TRY AGAIN` on a fatal `error`, and an
+  `OFFLINE QUESTION BANK — POCKETBASE UNAVAILABLE` note on the `warning`
+  (detail in the `title`). `/game/[id]` (multiple-choice) does the same around
+  its deal.
+
+Measured against the local PocketBase 0.40.6 instance with the 1,180-question
+Friends bank imported: SSR HTML of `/game/card-reading` renders the deck picker
+from PocketBase; with PocketBase stopped the same URL renders the offline
+warning and still deals; the dealt card shows a real Friends question.

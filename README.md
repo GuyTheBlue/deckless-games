@@ -27,17 +27,19 @@ app/
   composables/useGame.ts      reactive session wrapper
   composables/useCardReading.ts  read-aloud session wrapper (free nav, marks)
   composables/useCardReadingSettings.ts  game-type settings (localStorage)
-  composables/useQuestions.ts question bank access
+  composables/useQuestions.ts question bank access — PocketBase-backed, JSON fallback
   layouts/default.vue         nav + CRT scanline shell
   plugins/pocketbase.client.ts  $pb PocketBase client
   utils/games.ts              games registry (feature-gated)
   types/game.ts               Card, Question, GameSession, GameSummary
   assets/css/main.css         Tailwind + Nuxt UI + retro palette tokens
-data/friends-questions.json   Friends trivia question bank (1,180 questions parsed from the XLSX dataset, series tag "friends")
+data/friends-questions.json   Friends bank (1,180 questions from the XLSX dataset) — the offline fallback; PocketBase's `questions` collection is the live bank
 layers/core/                  shell layer: NavBar, auth stub
 layers/trivia/                trivia layer: rules engine (auto-imported utils)
   app/utils/question-tags.ts       tag model: categories, AND-across/OR-within-slot matching, tag catalog
-  app/utils/question-banks.ts      loads every data/*-questions.json and mixes the datasets into one bank
+  app/utils/question-banks.ts      mixes every data/*-questions.json into one bank (offline fallback)
+  app/utils/question-records.ts    maps PocketBase questions + tags records to Question[]
+  app/utils/question-bank-source.ts  PocketBase reads (paged) + fallback orchestration
   app/utils/card-reading-settings.ts  game-type settings, slot colour + tag filters, decks (localStorage)
 server/api/pocketbase/        PocketBase proxy stubs
 themes/default/theme.json     skin: PWA colours + icon base
@@ -51,9 +53,14 @@ tests/unit, tests/e2e         vitest suites
   `questionTags()` folds `difficulty` and `type` in too, so `hard` and
   `multiple-choice` work as tags. Categories: series (`friends`, `bbt`, `lotr`),
   `season N`, `episode N`, `easy|medium|hard`, `open|multiple-choice`, topic.
-- **Cross-dataset mixing** — drop another `data/<series>-questions.json` (e.g.
-  `bbt-questions.json`) and `useQuestions()` picks it up at build time; each
-  question gets its series tag from the filename.
+- **The bank** — `useQuestions()` loads the whole bank from PocketBase's
+  `questions` collection (tags relation resolved through the `tags`
+  collection), cached in Nuxt state, and filters in memory:
+  `filterQuestions({ pack, tags, difficulty, type })` — `pack` matches the pack
+  tag (`friends`); tags are AND across categories, OR within one. If PocketBase
+  is unreachable the bundled `data/*-questions.json` bank is loaded lazily as
+  an offline fallback (`source: 'fallback'` + `warning`); `loading`, `error`
+  and `reload()` cover the UI states. See `pocketbase/README.md`.
 - **Slot tag filters** — every question slot (Q1..QX) has a colour AND a tag
   filter. Matching is AND across categories and OR within one, so
   `friends + bbt + hard + multiple-choice` means hard MC from either series;
