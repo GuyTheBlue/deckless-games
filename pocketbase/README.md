@@ -15,6 +15,13 @@ pocketbase/
                                                       lotr) + 35 tags from the Friends bank
                                                       (pack / season / topic / difficulty /
                                                       format / genre), seasons parented to friends
+  pb_migrations/1798453020_questions_collection.js   questions: the bank — external_id (upsert key,
+                                                      unique when set), question, answer, type
+                                                      (open|multiple-choice), options (json), pack
+                                                      relation -> packs (required, cascade delete),
+                                                      tags multi-relation -> tags (required, min 1);
+                                                      no difficulty/season/episode columns (tags carry
+                                                      them); list/view public, writes superuser only
   pb_migrations/1798458700_created_game_sessions.js   game_sessions: one row per game run (resumable
                                                       pointers, slot_config + players snapshots),
                                                       owner-only CRUD
@@ -32,12 +39,16 @@ pocketbase/
                                                       decks migration sorts after them (no-op
                                                       otherwise — the 8700/8701 files attach it
                                                       themselves when `decks` already exists)
-  pb_hooks/                                           (empty — no custom server hooks needed)
+  pb_hooks/questions.pb.js                             onRecordValidate guard on `questions`: type =
+                                                      multiple-choice needs an options array with 4+
+                                                      entries (returns e.next() so the built-in
+                                                      field validation still runs)
 ```
 
-The remaining `questions` collection arrives on its own migration (card
-`t_2ce56824`), and `docs/pocketbase-schema.md` + `scripts/pocketbase-import.mjs`
-are being rewritten to match (card `t_25d7976c`).
+The importer (`scripts/pocketbase-import.mjs`) now speaks the 7-collection
+schema: packs, tags and questions only — the system decks are seeded by the
+migrations above. `docs/pocketbase-schema.md` still describes the old
+11-collection design and is being rewritten under card `t_25d7976c`.
 
 `pb_data/` (the binary's data dir) and the `pocketbase` binary itself are
 git-ignored — only the migrations ship.
@@ -46,17 +57,29 @@ git-ignored — only the migrations ship.
 
 ```bash
 # 1. get the PocketBase binary (0.40.6) and start it on the repo's schema dir
+#    --hooksDir is only needed when the binary is not sitting next to pb_hooks/
 ./pocketbase serve --http=127.0.0.1:8090 --dir=pocketbase/pb_data \
-  --migrationsDir=pocketbase/pb_migrations
+  --migrationsDir=pocketbase/pb_migrations --hooksDir=pocketbase/pb_hooks
 
 # 2. first time only: create the superuser (content writes are superuser-only)
 ./pocketbase superuser upsert admin@example.com '<password>' --dir=pocketbase/pb_data
 
-# 3. load the question banks + seed the system decks (idempotent, re-run freely)
+# 3. load the question banks into `questions` (idempotent — a re-run PATCHes changed rows)
 PB_URL=http://127.0.0.1:8090 \
 PB_SUPERUSER_EMAIL=admin@example.com PB_SUPERUSER_PASSWORD='<password>' \
 node scripts/pocketbase-import.mjs
+
+#    bake in a fresh dataset: delete every question of the pack, then re-insert
+node scripts/pocketbase-import.mjs --pack friends --clean
+
+#    other flags: --pack <slug> (one bank only), --data-dir <dir>, --dry-run
 ```
+
+The importer reads `data/<pack>-questions.json` (Friends = `data/friends-questions.json`,
+822 questions), creates the pack row + any missing tags (season `season 3` ->
+`friends-s3`, topics, difficulty, format), validates multiple-choice questions
+(4+ options; the importer aborts before writing or deleting anything when a
+bank fails) and upserts by `external_id`. Tags arrive as real `tags` relations.
 
 The Nuxt app reads `runtimeConfig.public.pocketBaseUrl` (default
 `http://127.0.0.1:8090`); no integration code is wired to it yet — see the
