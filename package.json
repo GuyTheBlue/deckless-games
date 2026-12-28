@@ -13,7 +13,9 @@
     "typecheck": "nuxt typecheck",
     "test": "vitest run",
     "test:unit": "vitest run --config vitest.unit.config.ts",
+    "test:integration": "vitest run --config vitest.integration.config.ts",
     "test:e2e": "vitest run --config vitest.e2e.config.ts",
+    "db:clean-test-data": "node scripts/clean-test-data.mjs",
     "test:watch": "vitest",
     "pwa:icons": "node scripts/generate-icons.mjs"
   },
@@ -31,6 +33,7 @@
     "@vite-pwa/nuxt": "^1.1.1",
     "@vue/test-utils": "^2.6.0",
     "eslint": "^10.3.0",
+    "eventsource": "3.0.7",
     "happy-dom": "^20.14.6",
     "typescript": "^6.0.3",
     "vitest": "^4.1.12",

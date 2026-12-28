@@ -59,7 +59,7 @@ layers/trivia/                trivia layer: rules engine (auto-imported utils)
 server/api/                   auth, decks, sessions, results + pocketbase health routes (session PocketBase client)
 themes/default/theme.json     skin: PWA colours + icon base
 public/icons/                 generated retro PWA icons (scripts/generate-icons.mjs)
-tests/unit, tests/e2e         vitest suites
+tests/unit, tests/integration, tests/e2e   vitest suites
 ```
 
 ## Question tags, slots and decks
@@ -158,6 +158,7 @@ See `themes/default/README.md`.
 pnpm lint          # eslint (nuxt eslint config)
 pnpm typecheck     # nuxt typecheck (vue-tsc)
 pnpm test:unit     # vitest unit tier
+pnpm test:integration # real PocketBase (auto-started if needed) — see docs/integration-testing.md
 pnpm build         # production build
 pnpm test:e2e      # e2e — needs a server: pnpm build && node .output/server/index.mjs
 pnpm pwa:icons     # regenerate PWA icons + favicon.svg

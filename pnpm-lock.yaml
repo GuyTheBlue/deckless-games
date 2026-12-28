@@ -42,6 +42,9 @@ importers:
       eslint:
         specifier: ^10.3.0
         version: 10.17.0(jiti@2.7.0)
+      eventsource:
+        specifier: 3.0.7
+        version: 3.0.7
       happy-dom:
         specifier: ^20.14.6
         version: 20.14.6
