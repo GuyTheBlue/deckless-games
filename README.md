@@ -9,8 +9,21 @@ Stack: Nuxt 4 · Nuxt UI 4 · Tailwind CSS 4 · `@vite-pwa/nuxt` · PocketBase J
 
 ```bash
 pnpm install
+
+# dev admin credentials + root .env (idempotent; run BEFORE starting PocketBase)
+bash scripts/dev-pb-setup.sh    # superuser admin@example.com / admin123 + .env
+
+# PocketBase (schema migrations must be applied — see pocketbase/README.md)
+./pocketbase/pocketbase serve --http=127.0.0.1:8090 --dir=pocketbase/pb_data \
+  --migrationsDir=pocketbase/pb_migrations --hooksDir=pocketbase/pb_hooks
+
 pnpm dev          # http://localhost:3000
 ```
+
+Registration (`POST /api/auth/register`) creates users through the PocketBase
+superuser, so `NUXT_POCKETBASE_ADMIN_EMAIL` / `NUXT_POCKETBASE_ADMIN_PASSWORD`
+must be in the root `.env` AND the dev server restarted after writing it —
+otherwise the route answers 503 "admin credentials are not configured".
 
 ## Layout
 
@@ -136,6 +149,8 @@ See `themes/default/README.md`.
 | var | default | what |
 |---|---|---|
 | `NUXT_PUBLIC_POCKETBASE_URL` | `http://127.0.0.1:8090` | PocketBase base URL ($pb + server proxy stub) |
+| `NUXT_POCKETBASE_ADMIN_EMAIL` | — | PocketBase superuser email (server-only; `/api/auth/register` creates users) |
+| `NUXT_POCKETBASE_ADMIN_PASSWORD` | — | PocketBase superuser password (server-only; local dev default via `scripts/dev-pb-setup.sh`) |
 
 ## Gates
 

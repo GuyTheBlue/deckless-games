@@ -66,7 +66,8 @@ git-ignored — only the migrations ship.
   --migrationsDir=pocketbase/pb_migrations --hooksDir=pocketbase/pb_hooks
 
 # 2. first time only: create the superuser (content writes are superuser-only)
-./pocketbase superuser upsert admin@example.com '<password>' --dir=pocketbase/pb_data
+#    + the repo-root .env the Nuxt auth routes read (idempotent, run before serve)
+bash scripts/dev-pb-setup.sh    # dev default: admin@example.com / admin123
 
 # 3. load the question banks into `questions` (idempotent — a re-run PATCHes changed rows)
 PB_URL=http://127.0.0.1:8090 \
