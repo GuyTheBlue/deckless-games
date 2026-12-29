@@ -194,14 +194,15 @@ describe('useQuestions() — PocketBase source', () => {
     const api = await mountBank()
     await api.reload()
 
-    // The bundled Friends bank (1,180 questions) keeps the game playable.
-    expect(api.total.value).toBe(1180)
+    // The bundled offline bank: 1180 Friends + 1395 Big Bang Theory questions.
+    expect(api.total.value).toBe(2575)
     expect(api.source.value).toBe('fallback')
     expect(api.error.value).toBeNull()
     expect(api.warning.value).toContain('PocketBase unavailable')
     expect(api.warning.value).toContain('fetch failed')
     expect(api.filterQuestions({ pack: 'friends' })).toHaveLength(1180)
-    expect(api.filterQuestions({ type: 'multiple-choice' })).toHaveLength(236)
+    expect(api.filterQuestions({ pack: 'bbt' })).toHaveLength(1395)
+    expect(api.filterQuestions({ type: 'multiple-choice' })).toHaveLength(515)
   }, 20000)
 
   it('reload() retries PocketBase and replaces the fallback bank when it comes back', async () => {

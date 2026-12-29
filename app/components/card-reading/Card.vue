@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { Card, CardMark, CardQuestion } from '~/types/game'
-import { questionEpisodeLabel } from '~~/layers/trivia/app/utils/question-tags'
+import { questionEpisodeLabel, questionPackLabel } from '~~/layers/trivia/app/utils/question-tags'
 import { answerOptionIndex, answerWithLetter, optionLabel, optionLetter } from '~~/layers/trivia/app/utils/answer-format'
 
 // One card in play — one card = one turn. A card holds X colour-coded
@@ -74,6 +74,13 @@ const pickedTitle = computed(() => {
 const episodeMeta = computed(() => (question.value ? questionEpisodeLabel(question.value) : ''))
 
 /**
+ * Which series the picked question belongs to — the pack badge (e.g.
+ * "FRIENDS", "THE BIG BANG THEORY"). Matters in mixed decks where the card
+ * draws from more than one series; '' when the question carries no pack tag.
+ */
+const packBadge = computed(() => (question.value ? questionPackLabel(question.value) : ''))
+
+/**
  * Multiple-choice questions carry their four options with them: the card lists
  * them lettered A) B) C) D) so the reader can read them out, and once the
  * answer is revealed the right option lights up.
@@ -127,6 +134,7 @@ function questionColor(entry: CardQuestion, index: number): string {
       <span class="gg-rcard__stripe" aria-hidden="true" />
 
       <header class="gg-rcard__meta">
+        <span v-if="packBadge" class="gg-rcard__pack font-pixel" data-pack-badge>{{ packBadge }}</span>
         <span v-if="question" class="gg-rcard__badge font-pixel">{{ question.difficulty }}</span>
         <span v-else class="gg-rcard__badge font-pixel">PICK ONE</span>
         <span class="gg-rcard__counter font-pixel">
@@ -275,6 +283,17 @@ function questionColor(entry: CardQuestion, index: number): string {
   padding: 0.3rem 0.45rem;
   color: var(--color-nes-black);
   background: var(--color-nes-cyan);
+}
+
+/* Pack badge — which series the question belongs to (e.g. FRIENDS, BBT). */
+.gg-rcard__pack {
+  font-size: 8px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  padding: 0.3rem 0.5rem;
+  color: var(--color-nes-black);
+  background: var(--color-nes-white);
+  border-radius: 999px;
 }
 
 .gg-rcard__counter {

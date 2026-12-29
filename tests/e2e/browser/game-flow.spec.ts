@@ -92,11 +92,11 @@ test.describe('browser e2e — full game flow', () => {
     await page.waitForSelector('[data-deck="friends-6"]')
     await expect(page.locator('.gg-cr__sub', { hasText: 'OFFLINE QUESTION BANK' })).toHaveCount(0)
 
-    // System decks come from PocketBase (friends-6 is one of the seeded four).
+    // System decks come from PocketBase (friends-6 is one of the seeded seven).
     const decks = await (await page.request.get('/api/decks')).json() as { decks: Array<{ id: string, name: string }> }
     expect(decks.decks.some(deck => deck.id === 'friends-6' && deck.name === 'Friends Trivia 6')).toBe(true)
     const bankCount = await pbAdmin<{ totalItems: number }>('/api/collections/questions/records?perPage=1&fields=id')
-    expect(bankCount.data.totalItems).toBe(1180)
+    expect(bankCount.data.totalItems).toBe(2575)
 
     /* ------------------------------------------------------------------ */
     /* 4. GAME — open the deck card, deal the cards, play turn 1            */

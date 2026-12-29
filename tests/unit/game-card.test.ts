@@ -56,6 +56,23 @@ function markButton(wrapper: ReturnType<typeof mount>, mark: 'correct' | 'wrong'
   return found
 }
 
+describe('game/QuestionPrompt.vue', () => {
+  it('shows the pack badge for the question series, and nothing when there is no series tag', () => {
+    const friends = mount(GameQuestionPrompt, { props: { question: OPEN_QUESTION } })
+    expect(friends.find('[data-pack-badge]').text()).toBe('FRIENDS')
+
+    const bbt = mount(GameQuestionPrompt, {
+      props: { question: { ...OPEN_QUESTION, tags: ['bbt', 'season 2'] } }
+    })
+    expect(bbt.find('[data-pack-badge]').text()).toBe('THE BIG BANG THEORY')
+
+    const none = mount(GameQuestionPrompt, {
+      props: { question: { ...OPEN_QUESTION, tags: ['apartments'] } }
+    })
+    expect(none.find('[data-pack-badge]').exists()).toBe(false)
+  })
+})
+
 describe('game/GameCard.vue — open questions', () => {
   it('offers REVEAL ANSWER before the card is turned over', () => {
     const wrapper = mount(GameCard, { props: { card: makeCard(OPEN_QUESTION), selected: null }, global })

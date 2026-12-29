@@ -83,10 +83,13 @@ if (CLEAN && !PACK_FILTER) {
 /* ----------------------------------------------------------------- helpers */
 
 const normalise = value => String(value ?? '').trim().toLowerCase().replace(/\s+/g, ' ')
-// Same rule as the parser's slugify() and the app's tagSlug(): apostrophes are
-// stripped, everything else non-alphanumeric becomes a hyphen ("Ross's" ->
-// "rosss"). Episode-name tags are matched against this exact slug.
+// Same rule as the parser's slugify() and the app's tagSlug(): diacritics are
+// stripped (NFKD), apostrophes are removed, everything else non-alphanumeric
+// becomes a hyphen ("Ross's" -> "rosss", "Panty Piñata" -> "panty-pinata").
+// Episode-name tags are matched against this exact slug.
 const slugify = value => normalise(value)
+  .normalize('NFKD')
+  .replace(/[\u0300-\u036f]/g, '')
   .replace(/['’]/g, '')
   .replace(/[^a-z0-9]+/g, '-')
   .replace(/^-+|-+$/g, '')
