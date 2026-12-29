@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { gameTypeLabel } from '~~/layers/trivia/app/utils/card-reading-settings'
 import type { SessionSummary } from '~~/layers/trivia/app/utils/session-records'
+import { gameCategoryIcon, gameCategoryLabel, playerCountLabel } from '~/utils/landing'
 import { BTN_GHOST, BTN_PRIMARY, MODAL_UI } from '~/utils/nes-ui'
 
 // The CONTINUE list: the player's OPEN games, one row per `playing`
@@ -9,6 +10,9 @@ import { BTN_GHOST, BTN_PRIMARY, MODAL_UI } from '~/utils/nes-ui'
 // row. RESUME re-opens the game page with ?session=<id>, which rebuilds the
 // deal from the record's snapshot. DELETE lets the creator drop an open game
 // (after a confirm).
+//
+// Each card reads: [category icon] CATEGORY — TEMPLATE (deck) — CUSTOM NAME,
+// then the status badge, game type, seat count and TURN X OF Y.
 const props = defineProps<{
   sessions: SessionSummary[]
 }>()
@@ -17,6 +21,11 @@ const emit = defineEmits<{
   /** The creator confirmed deleting an open game. */
   delete: [id: string]
 }>()
+
+/** A custom game name different from the deck name gets its own clause in the heading. */
+function hasCustomName(session: SessionSummary): boolean {
+  return Boolean(session.name) && session.name !== session.deckName
+}
 
 /** The open game waiting on the delete confirm (null = no dialog). */
 const confirmId = ref<string | null>(null)
@@ -53,8 +62,25 @@ function confirmDelete() {
         :data-session="session.id"
       >
         <div class="gg-resume__body">
-          <p class="gg-resume__deck font-pixel" data-resume-name>
-            {{ session.name || session.deckName }}
+          <p class="gg-resume__deck font-pixel" data-resume-heading>
+            <span class="gg-resume__category" data-resume-category-block>
+              <LandingPixelIcon
+                :name="gameCategoryIcon(session.category)"
+                :size="16"
+                data-resume-category-icon
+              />
+              <span class="gg-resume__category-name" data-resume-category>{{ gameCategoryLabel(session.category) }}</span>
+            </span>
+            <template v-if="hasCustomName(session)">
+              <span class="gg-resume__sep" aria-hidden="true">—</span>
+              <span class="gg-resume__template" data-resume-deck>{{ session.deckName }}</span>
+              <span class="gg-resume__sep" aria-hidden="true">—</span>
+              <span class="gg-resume__name" data-resume-name>{{ session.name }}</span>
+            </template>
+            <template v-else>
+              <span class="gg-resume__sep" aria-hidden="true">—</span>
+              <span class="gg-resume__name" data-resume-name>{{ session.deckName }}</span>
+            </template>
           </p>
           <p class="gg-resume__meta font-pixel">
             <span
@@ -63,15 +89,14 @@ function confirmDelete() {
               aria-label="Open game"
             >● OPEN</span>
             {{ gameTypeLabel(session.gameType) }} ·
-            <span v-if="session.name && session.name !== session.deckName" data-resume-deck>{{ session.deckName }} · </span>
-            TURN {{ session.currentTurn }} OF {{ session.turnsPlanned }} ·
-            {{ session.players.join(' · ').toUpperCase() || 'SOLO' }}
+            {{ playerCountLabel(session.players.length) }} ·
+            TURN {{ session.currentTurn }} OF {{ session.turnsPlanned }}
           </p>
         </div>
 
         <div class="gg-resume__actions">
           <NuxtLink
-            :to="{ path: '/game/card-reading', query: { session: session.id } }"
+            :to="{ path: '/game/clever-decks', query: { session: session.id } }"
             class="gg-resume__cta font-pixel"
           >
             RESUME &gt;
@@ -167,10 +192,32 @@ function confirmDelete() {
 }
 
 .gg-resume__deck {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
   font-size: 10px;
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--color-nes-yellow);
+}
+
+.gg-resume__category {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.gg-resume__category-name {
+  color: var(--color-nes-cyan);
+}
+
+.gg-resume__sep {
+  color: color-mix(in srgb, var(--color-nes-white) 45%, transparent);
+}
+
+.gg-resume__template {
+  color: color-mix(in srgb, var(--color-nes-white) 75%, transparent);
 }
 
 .gg-resume__meta {

@@ -92,6 +92,8 @@ const emit = defineEmits<{
   /** Save over one of the player's own decks in place. */
   'update-deck': [id: string, form: DeckForm]
   'delete-deck': [id: string]
+  /** Star / unstar a custom deck as a golden deck (landing page quick access). */
+  'favourite-deck': [id: string, favourite: boolean]
   /** A deck that opens another play page (the multiple-choice deck) — the page navigates. */
   'play-route': [route: string]
 }>()
@@ -132,9 +134,18 @@ const showDeck = computed(() => screen.value === 'deck' && activeDeck.value !== 
 /**
  * Leaving the page (or deleting the deck) drops the active deck — the flow
  * falls back to the template picker rather than showing a card for nothing.
+ * A deck selected from OUTSIDE the picker (the landing page quick access,
+ * `/game/clever-decks?deck=<id>`) opens its deck card straight away.
  */
 watch(() => props.activeDeckId, (id) => {
-  if (id || screen.value !== 'deck') return
+  if (id) {
+    if (screen.value === 'templates' && props.decks.some(deck => deck.id === id)) {
+      section.value = null
+      screen.value = 'deck'
+    }
+    return
+  }
+  if (screen.value !== 'deck') return
   screen.value = 'templates'
   section.value = null
 })
@@ -317,6 +328,13 @@ function updateDeckForm(form: DeckForm) {
   emit('update-deck', deck.id, form)
 }
 
+/** Star / unstar the deck card's custom deck as a golden deck. */
+function favouriteDeck(favourite: boolean) {
+  const deck = activeDeck.value
+  if (!deck || deck.isDefault) return
+  emit('favourite-deck', deck.id, favourite)
+}
+
 /** DELETE on the deck card (already confirmed): drop the deck, back to the templates. */
 function deleteDeck() {
   const deck = activeDeck.value
@@ -442,6 +460,7 @@ watch(() => props.settings, (next) => {
       @update-deck="updateDeckForm"
       @copy-deck="copyDeck"
       @delete-deck="deleteDeck"
+      @favourite-deck="favouriteDeck"
       @reader-mode="readerMode = $event"
     />
 

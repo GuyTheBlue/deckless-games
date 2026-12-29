@@ -193,8 +193,8 @@ describe('auth-guards', () => {
     expect(AUTH_GUEST_PATHS).toEqual(['/login', '/register'])
 
     expect(isProtectedPath('/game')).toBe(true)
-    expect(isProtectedPath('/game/card-reading')).toBe(true)
-    expect(isProtectedPath('/game/card-reading/')).toBe(true)
+    expect(isProtectedPath('/game/clever-decks')).toBe(true)
+    expect(isProtectedPath('/game/clever-decks/')).toBe(true)
     expect(isProtectedPath('/account')).toBe(true)
     expect(isProtectedPath('/account/settings')).toBe(true)
     expect(isProtectedPath('/admin')).toBe(true)
@@ -224,7 +224,7 @@ describe('auth-guards', () => {
   })
 
   it('sanitises ?redirect= to same-origin paths only', () => {
-    expect(safeAuthRedirect('/game/card-reading')).toBe('/game/card-reading')
+    expect(safeAuthRedirect('/game/clever-decks')).toBe('/game/clever-decks')
     expect(safeAuthRedirect(['/account', '/other'])).toBe('/account')
     expect(safeAuthRedirect('//evil.example/phish')).toBe('/')
     expect(safeAuthRedirect('https://evil.example')).toBe('/')

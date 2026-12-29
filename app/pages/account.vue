@@ -6,9 +6,10 @@ import { BTN_GHOST, BTN_OUTLINE, BTN_PRIMARY, CARD_UI } from '~/utils/nes-ui'
 // Avatars are pre-made retro sprites (no photo upload): the picker emits an
 // avatar id and POST /api/auth/avatar (session client, PocketBase users
 // update rule) stores that id on the user record.
-useSeoMeta({
+usePageSeo({
   title: 'Account — Deckless Card Bored Games',
-  description: 'Your Deckless Card Bored Games account and pixel avatar.'
+  description: 'Your Deckless Card Bored Games account and pixel avatar.',
+  robots: 'noindex, nofollow'
 })
 
 const { currentUser, isAdmin, setAvatar, logout } = useAuth()

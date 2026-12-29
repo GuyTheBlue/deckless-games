@@ -14,7 +14,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { nextTick } from 'vue'
 import { flushPromises } from '@vue/test-utils'
 import { mountSuspended, mockNuxtImport } from '@nuxt/test-utils/runtime'
-import CardReadingPage from '../../app/pages/game/card-reading.vue'
+import CardReadingPage from '../../app/pages/game/clever-decks.vue'
 import {
   defaultCardReadingDecks,
   defaultCardReadingSettings,
@@ -506,7 +506,7 @@ describe('card-reading page — resume from ?session=<id>', () => {
       return fakeFetch(path, options)
     })
 
-    const wrapper = await mountSuspended(CardReadingPage, { route: '/game/card-reading?session=ses000000000001' })
+    const wrapper = await mountSuspended(CardReadingPage, { route: '/game/clever-decks?session=ses000000000001' })
     wrappers.push(wrapper)
 
     await vi.waitFor(() => {
@@ -546,7 +546,7 @@ describe('card-reading page — resume from ?session=<id>', () => {
       return fakeFetch(path, options)
     })
 
-    const wrapper = await mountSuspended(CardReadingPage, { route: '/game/card-reading?session=ses000000000001' })
+    const wrapper = await mountSuspended(CardReadingPage, { route: '/game/clever-decks?session=ses000000000001' })
     wrappers.push(wrapper)
 
     await vi.waitFor(() => {
@@ -566,7 +566,7 @@ describe('card-reading page — resume from ?session=<id>', () => {
       return fakeFetch(path, options)
     })
 
-    const wrapper = await mountSuspended(CardReadingPage, { route: '/game/card-reading?session=ses000000000404' })
+    const wrapper = await mountSuspended(CardReadingPage, { route: '/game/clever-decks?session=ses000000000404' })
     wrappers.push(wrapper)
 
     await vi.waitFor(() => {

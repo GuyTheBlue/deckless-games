@@ -66,6 +66,8 @@ import {
   playerStats,
   sessionSummary
 } from './free-play'
+import { categoryForGameType, sessionCategory } from './game-category'
+import type { GameCategory } from './game-category'
 import { gameDisplayName, normaliseGameName } from './game-name'
 import type { FreePlayCard, FreePlayPlayer, FreePlayQuestion, FreePlaySession } from './free-play'
 
@@ -84,6 +86,8 @@ export interface PbGameSessionRecord {
   deck_name?: string
   /** Optional custom game name given at deal time ('' = none; display falls back to deck_name). */
   name?: string
+  /** Landing-page shelf the game sits on ('clever-decks'); absent on rows written before the column. */
+  category?: string
   game_type?: string
   status?: string
   questions_per_card?: number
@@ -114,6 +118,8 @@ export interface PbGameResultRecord {
   deck_name?: string
   /** Optional custom game name given at deal time ('' = none; display falls back to deck_name). */
   name?: string
+  /** Landing-page shelf the game sits on ('clever-decks'); absent on rows written before the column. */
+  category?: string
   game_type?: string
   started_at?: string
   finished_at?: string
@@ -406,6 +412,8 @@ export interface SessionMeta {
 /** The body POST/PATCH /api/sessions sends (the server adds owner + resolves `deck`). */
 export interface SessionWritePayload {
   game_type: GameType
+  /** Landing-page shelf the game sits on ('clever-decks' for every current game). */
+  category: GameCategory
   status: SessionStatus
   questions_per_card: number
   turns_planned: number
@@ -464,6 +472,7 @@ export function cardReadingPayload(
 
   return {
     game_type: 'one-for-one',
+    category: categoryForGameType('one-for-one'),
     status: statusOverride ?? (session.status === 'finished' ? 'finished' : 'playing'),
     questions_per_card: perCard,
     turns_planned: Math.max(1, cards.length || session.turns || 1),
@@ -512,6 +521,7 @@ export function freePlayPayload(
 
   return {
     game_type: 'free-play',
+    category: categoryForGameType('free-play'),
     status: statusOverride ?? (session.status === 'finished' ? 'finished' : 'playing'),
     questions_per_card: perCard,
     turns_planned: Math.max(1, cards.length || session.turns || 1),
@@ -556,6 +566,8 @@ export interface ResultWritePayload {
   /** Optional custom game name given at deal time ('' = none). */
   name: string
   game_type: GameType
+  /** Landing-page shelf the game sits on ('clever-decks' for every current game). */
+  category: GameCategory
   started_at: string
   finished_at: string
   duration_seconds: number
@@ -594,6 +606,7 @@ export function cardReadingResult(session: GameSession, meta: SessionMeta = {}):
     deck_name: sessionDeckName(meta.deckName),
     name: sessionGameName(session.name),
     game_type: 'one-for-one',
+    category: categoryForGameType('one-for-one'),
     started_at: startedAt,
     finished_at: finishedAt,
     duration_seconds: durationSeconds(startedAt, finishedAt),
@@ -626,6 +639,7 @@ export function freePlayResult(session: FreePlaySession, meta: SessionMeta = {})
     deck_name: sessionDeckName(meta.deckName),
     name: sessionGameName(session.name),
     game_type: 'free-play',
+    category: categoryForGameType('free-play'),
     started_at: startedAt,
     finished_at: finishedAt,
     duration_seconds: durationSeconds(startedAt, finishedAt),
@@ -649,6 +663,8 @@ export interface SessionSummary {
   name: string
   deckName: string
   gameType: GameType
+  /** Landing-page shelf the game sits on ('clever-decks'); derived from gameType for older rows. */
+  category: GameCategory
   status: SessionStatus
   /** Seat names, in table order. */
   players: string[]
@@ -668,6 +684,8 @@ export interface ResultSummary {
   name: string
   deckName: string
   gameType: GameType
+  /** Landing-page shelf the game sits on ('clever-decks'); derived from gameType for older rows. */
+  category: GameCategory
   startedAt: string
   finishedAt: string
   durationSeconds: number
@@ -691,6 +709,7 @@ export function sessionSummaryFromRecord(record: PbGameSessionRecord | null | un
     name: gameDisplayName(record.name, deckName),
     deckName,
     gameType: sessionGameType(record.game_type),
+    category: sessionCategory(record.category, record.game_type),
     status: normaliseSessionStatus(record.status),
     players: seats.map(seat => seat.name),
     currentTurn: clampInt(record.current_turn, 1, Number.MAX_SAFE_INTEGER, 1),
@@ -734,6 +753,7 @@ export function resultSummaryFromRecord(record: PbGameResultRecord | null | unde
     name: gameDisplayName(record.name, deckName),
     deckName,
     gameType: sessionGameType(record.game_type),
+    category: sessionCategory(record.category, record.game_type),
     startedAt,
     finishedAt,
     durationSeconds: clampInt(record.duration_seconds, 0, Number.MAX_SAFE_INTEGER, 0),
@@ -1000,6 +1020,8 @@ export function resumeFreePlay(
 /** The fields a `game_sessions` create/update writes (owner + deck added by the store). */
 export interface SessionRecordFields {
   game_type: GameType
+  /** Landing-page shelf the game sits on ('clever-decks'). */
+  category: GameCategory
   status: SessionStatus
   questions_per_card: number
   turns_planned: number
@@ -1060,6 +1082,7 @@ export function sessionRecordFromBody(body: unknown): SessionRecordFields | null
 
   return {
     game_type: sessionGameType(source.game_type),
+    category: sessionCategory(source.category, source.game_type),
     status: normaliseSessionStatus(source.status),
     questions_per_card: perCard,
     turns_planned: clampInt(source.turns_planned, 1, Number.MAX_SAFE_INTEGER, 1),
@@ -1086,6 +1109,8 @@ export interface ResultRecordFields {
   /** Optional custom game name ('' = none). */
   name: string
   game_type: GameType
+  /** Landing-page shelf the game sits on ('clever-decks'). */
+  category: GameCategory
   started_at: string
   finished_at: string
   duration_seconds: number
@@ -1133,6 +1158,7 @@ export function resultRecordFromBody(body: unknown): ResultRecordFields | null {
     deck_name: sessionDeckName(source.deck_name),
     name: sessionGameName(source.name),
     game_type: sessionGameType(source.game_type),
+    category: sessionCategory(source.category, source.game_type),
     started_at: startedAt,
     finished_at: finishedAt,
     duration_seconds: clampInt(

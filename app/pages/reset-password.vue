@@ -8,10 +8,10 @@ import { usePasswordStrength } from '~/composables/usePasswordStrength'
 // POST /api/auth/reset-password (PocketBase confirmPasswordReset). On success
 // the local session is dropped (a password change rotates the PB token) and
 // the player is sent to /login. Ported from tappdraw's reset-password page.
-useSeoMeta({
+usePageSeo({
   title: "Reset Password — Deckless Card Bored Games",
-  description: 'Choose a new password for your Guy\'s Games account.',
-  robots: 'noindex'
+  description: "Choose a new password for your Guy's Games account.",
+  robots: 'noindex, nofollow'
 })
 
 const route = useRoute()

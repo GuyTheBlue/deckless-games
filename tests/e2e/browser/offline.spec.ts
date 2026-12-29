@@ -43,8 +43,8 @@ test.describe('browser e2e — offline fallback', () => {
 
     // Client-side navigation to the game page: the browser fetches the bank
     // from PocketBase, both calls abort → the offline JSON bank takes over.
-    await page.locator('a[href="/game/card-reading"]').click()
-    await page.waitForURL(url => new URL(url).pathname === '/game/card-reading')
+    await page.locator('a[href="/game/clever-decks"]').click()
+    await page.waitForURL(url => new URL(url).pathname === '/game/clever-decks')
     await waitForHydration(page)
 
     await expect(page.locator('.gg-cr__sub', { hasText: 'OFFLINE QUESTION BANK — POCKETBASE UNAVAILABLE' }).first()).toBeVisible()
@@ -58,7 +58,7 @@ test.describe('browser e2e — offline fallback', () => {
     // Back online: restore PB, fresh load paints the PB bank with no warning.
     await page.unroute(pbBankGlob)
     await page.unroute(pbTagsGlob)
-    await page.goto('/game/card-reading')
+    await page.goto('/game/clever-decks')
     await waitForHydration(page)
     await page.waitForSelector('[data-deck="friends-6"]')
     await expect(page.locator('.gg-cr__sub', { hasText: 'OFFLINE QUESTION BANK' })).toHaveCount(0)

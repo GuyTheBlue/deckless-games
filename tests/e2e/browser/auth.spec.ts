@@ -35,7 +35,7 @@ test.describe('browser e2e — auth flow', () => {
   })
 
   test('anonymous visitors are bounced from every guarded route to /login with a redirect', async ({ page }) => {
-    for (const path of ['/game/card-reading', '/account', '/admin']) {
+    for (const path of ['/game/clever-decks', '/account', '/admin']) {
       await page.goto(path)
       await page.waitForURL(url => new URL(url).pathname === '/login')
       expect(new URL(page.url()).searchParams.get('redirect')).toBe(path)
@@ -47,12 +47,12 @@ test.describe('browser e2e — auth flow', () => {
     const user = makeIdentity(SUITE)
 
     // Guard bounces to /login, CREATE ONE carries the redirect into /register.
-    await page.goto('/game/card-reading')
+    await page.goto('/game/clever-decks')
     await page.waitForURL(url => new URL(url).pathname === '/login')
     await waitForHydration(page)
     await page.click('[data-register-link]')
     await page.waitForURL(url => new URL(url).pathname === '/register')
-    expect(new URL(page.url()).searchParams.get('redirect')).toBe('/game/card-reading')
+    expect(new URL(page.url()).searchParams.get('redirect')).toBe('/game/clever-decks')
     await waitForHydration(page)
 
     await page.fill('#register-name', user.name)
@@ -61,7 +61,7 @@ test.describe('browser e2e — auth flow', () => {
     await page.fill('#register-confirm', user.password)
     await page.click('[data-register-submit]')
     // Registration signs the player in and honours ?redirect=.
-    await page.waitForURL(url => new URL(url).pathname === '/game/card-reading')
+    await page.waitForURL(url => new URL(url).pathname === '/game/clever-decks')
     await waitForHydration(page)
 
     // The session cookie is real and /api/auth/me reads the user back.
@@ -97,9 +97,9 @@ test.describe('browser e2e — auth flow', () => {
     expect((await page.request.get('/api/auth/me')).status()).toBe(401)
 
     // The guard is back for /game routes.
-    await page.goto('/game/card-reading')
+    await page.goto('/game/clever-decks')
     await page.waitForURL(url => new URL(url).pathname === '/login')
-    expect(new URL(page.url()).searchParams.get('redirect')).toBe('/game/card-reading')
+    expect(new URL(page.url()).searchParams.get('redirect')).toBe('/game/clever-decks')
     await waitForHydration(page)
 
     // Wrong password shows the form error and stays on /login.

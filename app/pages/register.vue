@@ -8,9 +8,10 @@ import { usePasswordStrength } from '~/composables/usePasswordStrength'
 // POST /api/auth/register — admin creates the user, then signs it in and
 // writes the session cookie). The password rules match the strength meter
 // (ported from tappdraw): 8+ chars, upper, lower, number, symbol, no spaces.
-useSeoMeta({
+usePageSeo({
   title: "Create Account — Deckless Card Bored Games",
-  description: 'Create a Guy\'s Games account.'
+  description: "Create a Guy's Games account.",
+  robots: 'noindex, nofollow'
 })
 
 const route = useRoute()

@@ -87,6 +87,8 @@ const emit = defineEmits<{
   'copy-deck': [sourceId: string, form: DeckForm]
   /** DELETE: the player's own deck is removed (after the confirm). */
   'delete-deck': []
+  /** Star / unstar the deck as a GOLDEN DECK (the landing page quick access). */
+  'favourite-deck': [favourite: boolean]
   /** The reader rotation changed (table state, not a deck setting). */
   'reader-mode': [mode: ReaderMode]
 }>()
@@ -124,6 +126,9 @@ const styleOpen = dialogOpen('style')
 
 /** A hard default is read-only: play it as-is, or copy it to own it. */
 const locked = computed(() => props.deck.isDefault)
+
+/** Starred custom deck — shown inside the Clever Decks category on the landing page. */
+const isFavourite = computed(() => props.deck.favourite === true)
 
 /** Seats belong to the table, not to a template — PLAYERS is always editable. */
 function isEditable(id: SectionId): boolean {
@@ -446,6 +451,16 @@ function confirmDelete() {
           :label="locked ? 'COPY & EDIT' : 'DUPLICATE'"
           :aria-label="locked ? 'Copy deck and edit' : 'Duplicate deck'"
           @click="openCopy"
+        />
+        <UButton
+          v-if="!locked"
+          class="gg-deck__favourite font-pixel"
+          :ui="{ base: BTN_OUTLINE }"
+          :label="isFavourite ? '★ GOLDEN DECK' : '☆ MAKE GOLDEN'"
+          :aria-label="isFavourite ? 'Remove from golden decks' : 'Star as a golden deck'"
+          :aria-pressed="isFavourite"
+          data-deck-favourite
+          @click="emit('favourite-deck', !isFavourite)"
         />
         <UButton
           v-if="!locked"

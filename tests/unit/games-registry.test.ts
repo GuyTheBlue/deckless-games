@@ -5,7 +5,7 @@ describe('games registry', () => {
   it('lists ONE game on the landing menu — Clever Decks', () => {
     expect(GAMES.map(game => game.id)).toEqual(['card-reading'])
     expect(GAMES[0]?.title).toBe('Clever Decks')
-    expect(GAMES[0]?.route).toBe('/game/card-reading')
+    expect(GAMES[0]?.route).toBe('/game/clever-decks')
     expect(GAMES[0]?.feature).toBe('trivia')
   })
 

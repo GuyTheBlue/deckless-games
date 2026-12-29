@@ -1,13 +1,20 @@
 <script setup lang="ts">
 import { gameTypeLabel } from '~~/layers/trivia/app/utils/card-reading-settings'
 import type { ResultSummary } from '~~/layers/trivia/app/utils/session-records'
+import { gameCategoryIcon, gameCategoryLabel, playerCountLabel } from '~/utils/landing'
 
 // The GAME HISTORY list: finished games, one row per game_results record
-// (owner-only). Each row is the deck, the game type, when it finished, the
-// tally and the per-seat breakdown.
+// (owner-only). Each row is the category (icon + name), the deck (template),
+// the custom game name, the seat count, when it finished, the tally and the
+// per-seat breakdown.
 defineProps<{
   results: ResultSummary[]
 }>()
+
+/** A custom game name different from the deck name gets its own clause in the heading. */
+function hasCustomName(result: ResultSummary): boolean {
+  return Boolean(result.name) && result.name !== result.deckName
+}
 
 const MONTHS = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC']
 
@@ -44,8 +51,25 @@ function seats(result: ResultSummary): string {
         :data-result="result.id"
       >
         <div class="gg-history__main">
-          <p class="gg-history__deck font-pixel" data-history-name>
-            {{ result.name || result.deckName }}
+          <p class="gg-history__deck font-pixel" data-history-heading>
+            <span class="gg-history__category" data-history-category-block>
+              <LandingPixelIcon
+                :name="gameCategoryIcon(result.category)"
+                :size="16"
+                data-history-category-icon
+              />
+              <span class="gg-history__category-name" data-history-category>{{ gameCategoryLabel(result.category) }}</span>
+            </span>
+            <template v-if="hasCustomName(result)">
+              <span class="gg-history__sep" aria-hidden="true">—</span>
+              <span class="gg-history__template" data-history-deck>{{ result.deckName }}</span>
+              <span class="gg-history__sep" aria-hidden="true">—</span>
+              <span class="gg-history__name" data-history-name>{{ result.name }}</span>
+            </template>
+            <template v-else>
+              <span class="gg-history__sep" aria-hidden="true">—</span>
+              <span class="gg-history__name" data-history-name>{{ result.deckName }}</span>
+            </template>
           </p>
           <p class="gg-history__meta font-pixel">
             <span
@@ -53,8 +77,9 @@ function seats(result: ResultSummary): string {
               data-session-status="finished"
               aria-label="Closed game"
             >■ CLOSED</span>
-            {{ gameTypeLabel(result.gameType) }} · {{ dateLabel(result.finishedAt) }}
-            <span v-if="result.name && result.name !== result.deckName" data-history-deck> · {{ result.deckName }}</span>
+            {{ gameTypeLabel(result.gameType) }} ·
+            {{ playerCountLabel(result.players.length) }} ·
+            {{ dateLabel(result.finishedAt) }}
           </p>
           <p v-if="result.players.length" class="gg-history__seats font-pixel">
             {{ seats(result) }}
@@ -113,10 +138,32 @@ function seats(result: ResultSummary): string {
 }
 
 .gg-history__deck {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
   font-size: 9px;
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--color-nes-white);
+}
+
+.gg-history__category {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.gg-history__category-name {
+  color: var(--color-nes-cyan);
+}
+
+.gg-history__sep {
+  color: color-mix(in srgb, var(--color-nes-white) 45%, transparent);
+}
+
+.gg-history__template {
+  color: color-mix(in srgb, var(--color-nes-white) 70%, transparent);
 }
 
 .gg-history__meta,

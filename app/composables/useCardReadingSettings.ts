@@ -28,6 +28,8 @@ export interface DeckInput {
   description?: string
   /** Which play page the deck opens (defaults to the read-aloud game). */
   mode?: DeckMode
+  /** Starred (golden) deck. Omitted on an update keeps the current star. */
+  favourite?: boolean
 }
 
 /**
@@ -61,6 +63,7 @@ export function useCardReadingSettings() {
     loadDecks,
     createDeck,
     updateDeck: updateStoredDeck,
+    setFavourite: setStoredFavourite,
     removeDeck,
     resolveDeckId
   } = useDecks()
@@ -196,15 +199,23 @@ export function useCardReadingSettings() {
     if (!existing) return null
 
     const wantedName = input.name ? (normaliseDeckName(input.name) || existing.name) : existing.name
+    const favourite = input.favourite === undefined ? existing.favourite === true : input.favourite === true
     const deck = updateStoredDeck(target, {
       name: wantedName,
       description: input.description === undefined ? existing.description : input.description,
       mode: input.mode === undefined ? existing.mode : input.mode,
+      favourite,
       settings: settings.value
     })
     if (!deck) return null
     if (activeDeckId.value === id || activeDeckId.value === target) activeDeckId.value = deck.id
     return deck.id
+  }
+
+  /** Star / unstar a custom deck as a GOLDEN DECK (the landing page quick access). */
+  function setDeckFavourite(id: string, favourite: boolean) {
+    if (!import.meta.client) return null
+    return setStoredFavourite(id, favourite)
   }
 
   /** Apply a deck by id (system or saved), select it and persist the result. */
@@ -252,6 +263,7 @@ export function useCardReadingSettings() {
     copyDeck,
     deleteDeck,
     updateDeck,
+    setDeckFavourite,
     applyDeckById,
     setDifficulty,
     setPlayerMode,

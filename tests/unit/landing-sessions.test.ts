@@ -28,6 +28,7 @@ const PLAYING = [{
   id: 'ses000000000001',
   deckName: 'Friends Trivia 6',
   gameType: 'one-for-one',
+  category: 'clever-decks',
   status: 'playing',
   players: ['Alice', 'Bob'],
   currentTurn: 3,
@@ -42,6 +43,7 @@ const HISTORY = [{
   sessionId: 'ses000000000002',
   deckName: 'Mixed Trivia 6',
   gameType: 'free-play',
+  category: 'clever-decks',
   startedAt: '2026-12-28T15:00:00.000Z',
   finishedAt: '2026-12-28T15:10:00.000Z',
   durationSeconds: 600,
@@ -88,12 +90,13 @@ describe('landing page — resume + history', () => {
 
     const section = wrapper.find('[data-resume-games]')
     expect(section.text()).toContain('CONTINUE GAME')
+    expect(section.text()).toContain('CLEVER DECKS')
     expect(section.text()).toContain('Friends Trivia 6')
     expect(section.text()).toContain('ONE FOR ONE')
+    expect(section.text()).toContain('2 PLAYERS')
     expect(section.text()).toContain('TURN 3 OF 6')
-    expect(section.text()).toContain('ALICE')
 
-    const link = section.find(`a[href="/game/card-reading?session=${PLAYING[0]!.id}"]`)
+    const link = section.find(`a[href="/game/clever-decks?session=${PLAYING[0]!.id}"]`)
     expect(link.exists()).toBe(true)
     expect(link.text()).toContain('RESUME')
   })
@@ -175,7 +178,7 @@ describe('landing page — resume + history', () => {
     })
 
     for (const row of twoOpen) {
-      expect(wrapper.find(`[data-session="${row.id}"] a[href="/game/card-reading?session=${row.id}"]`).exists()).toBe(true)
+      expect(wrapper.find(`[data-session="${row.id}"] a[href="/game/clever-decks?session=${row.id}"]`).exists()).toBe(true)
       expect(wrapper.find(`[data-delete-session="${row.id}"]`).exists()).toBe(true)
     }
   })
