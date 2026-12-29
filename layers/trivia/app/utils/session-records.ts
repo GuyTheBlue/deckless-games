@@ -29,6 +29,7 @@
  * (tests/unit/session-records.test.ts).
  */
 import type {
+  AnswersPerCard,
   Card,
   CardQuestion,
   CardReadingPlayer,
@@ -47,6 +48,8 @@ import {
   defaultPlayerColours,
   isHexColour,
   markOfCard,
+  marksOfCard,
+  normaliseAnswersPerCard,
   normalisePlayerColours,
   normalisePlayerName,
   normaliseSlotColours,
@@ -63,6 +66,7 @@ import {
   playerStats,
   sessionSummary
 } from './free-play'
+import { gameDisplayName, normaliseGameName } from './game-name'
 import type { FreePlayCard, FreePlayPlayer, FreePlayQuestion, FreePlaySession } from './free-play'
 
 /* -------------------------------------------------------------------------- */
@@ -78,6 +82,8 @@ export interface PbGameSessionRecord {
   owner?: string
   deck?: string
   deck_name?: string
+  /** Optional custom game name given at deal time ('' = none; display falls back to deck_name). */
+  name?: string
   game_type?: string
   status?: string
   questions_per_card?: number
@@ -106,6 +112,8 @@ export interface PbGameResultRecord {
   owner?: string
   deck?: string
   deck_name?: string
+  /** Optional custom game name given at deal time ('' = none; display falls back to deck_name). */
+  name?: string
   game_type?: string
   started_at?: string
   finished_at?: string
@@ -120,11 +128,13 @@ export interface PbGameResultRecord {
   updated?: string
 }
 
-/** The frozen slot strip stored in `slot_config` — colours, titles, tag filters (tag NAMES). */
+/** The frozen slot strip stored in `slot_config` — colours, titles, tag filters (tag NAMES) + answers per card. */
 export interface SlotConfig {
   colours: string[]
   slotTitles: string[]
   slotTags: string[][]
+  /** How many answers a card took in the deal that was frozen ('single' | 'multiple'). */
+  answersPerCard: AnswersPerCard
 }
 
 /** The snapshot version this build writes and reads. */
@@ -195,6 +205,11 @@ export function normaliseSessionStatus(value: unknown): SessionStatus {
 export function sessionDeckName(value: unknown): string {
   if (typeof value !== 'string') return ''
   return value.trim().replace(/\s+/g, ' ').slice(0, 60)
+}
+
+/** Custom game name for the snapshot columns (capped at the column width; '' = none). */
+export function sessionGameName(value: unknown): string {
+  return normaliseGameName(value)
 }
 
 /** The seat colour for one seat out of a colour list, defaulting to the palette. */
@@ -311,14 +326,16 @@ export function parseSessionSnapshot(value: unknown): SessionSnapshot | null {
 
 /** The frozen slot strip of a session — colours/titles from the session, tags from the meta. */
 export function slotConfigFromSession(
-  session: Pick<GameSession, 'colours' | 'slotTitles' | 'slotTags' | 'questionsPerCard'>,
+  session: Pick<GameSession, 'colours' | 'slotTitles' | 'slotTags' | 'questionsPerCard'>
+    & { answersPerCard?: AnswersPerCard },
   fallbackTags?: readonly (readonly string[])[]
 ): SlotConfig {
   const perCard = clampInt(session.questionsPerCard ?? DEFAULT_QUESTIONS_PER_CARD, 1, MAX_QUESTIONS_PER_CARD, DEFAULT_QUESTIONS_PER_CARD)
   return {
     colours: normaliseSlotColours(session.colours, perCard),
     slotTitles: normaliseSlotTitles(session.slotTitles, perCard),
-    slotTags: normaliseSlotTags(session.slotTags ?? fallbackTags, perCard)
+    slotTags: normaliseSlotTags(session.slotTags ?? fallbackTags, perCard),
+    answersPerCard: normaliseAnswersPerCard(session.answersPerCard)
   }
 }
 
@@ -329,11 +346,13 @@ export function slotConfigFromRecord(value: unknown, perCard: number): SlotConfi
     colours?: unknown
     slotTitles?: unknown
     slotTags?: unknown
+    answersPerCard?: unknown
   }
   return {
     colours: normaliseSlotColours(Array.isArray(source.colours) ? source.colours : [], slots),
     slotTitles: normaliseSlotTitles(Array.isArray(source.slotTitles) ? source.slotTitles : [], slots),
-    slotTags: normaliseSlotTags(Array.isArray(source.slotTags) ? source.slotTags as unknown[][] : [], slots)
+    slotTags: normaliseSlotTags(Array.isArray(source.slotTags) ? source.slotTags as unknown[][] : [], slots),
+    answersPerCard: normaliseAnswersPerCard(source.answersPerCard)
   }
 }
 
@@ -404,6 +423,8 @@ export interface SessionWritePayload {
   /** Deck REFERENCE: system deck slug or custom deck record id ('' = none). */
   deck: string
   deck_name: string
+  /** Optional custom game name given at deal time ('' = none). */
+  name: string
   state: SessionSnapshot
 }
 
@@ -459,6 +480,7 @@ export function cardReadingPayload(
     finished_at: finishedAt,
     deck: String(meta.deckId ?? '').trim(),
     deck_name: sessionDeckName(meta.deckName),
+    name: sessionGameName(session.name),
     state: snapshotFromGameSession(session)
   }
 }
@@ -494,7 +516,7 @@ export function freePlayPayload(
     questions_per_card: perCard,
     turns_planned: Math.max(1, cards.length || session.turns || 1),
     difficulty: normaliseDifficulty(meta.difficulty),
-    slot_config: slotConfigFromSession(session, meta.slotTags),
+    slot_config: slotConfigFromSession({ ...session, answersPerCard: 'multiple' }, meta.slotTags),
     players: players.slice(0, MAX_PLAYERS).map((player, index) => ({
       name: normalisePlayerName(player.name) || `Player ${index + 1}`,
       colour: colours[index] ?? seatColour(undefined, index)
@@ -509,6 +531,7 @@ export function freePlayPayload(
     finished_at: finishedAt,
     deck: String(meta.deckId ?? '').trim(),
     deck_name: sessionDeckName(meta.deckName),
+    name: sessionGameName(session.name),
     state: snapshotFromFreePlaySession(session)
   }
 }
@@ -530,6 +553,8 @@ export interface ResultSeat {
 export interface ResultWritePayload {
   deck: string
   deck_name: string
+  /** Optional custom game name given at deal time ('' = none). */
+  name: string
   game_type: GameType
   started_at: string
   finished_at: string
@@ -543,9 +568,11 @@ export interface ResultWritePayload {
 }
 
 /**
- * One for One result — one mark per card (turn), so `turns_played` counts the
- * cards that carry a verdict, `correct`/`wrong` are the verdict counts and
- * `unanswered` is the turns never marked.
+ * One for One result — one mark per card (turn) with 'single' answers per
+ * card, so `turns_played` counts the cards that carry a verdict,
+ * `correct`/`wrong` are the verdict counts and `unanswered` is the turns never
+ * marked. With 'multiple' answers per card every marked question counts and
+ * `turns_played` counts the cards carrying at least one mark.
  */
 export function cardReadingResult(session: GameSession, meta: SessionMeta = {}): ResultWritePayload {
   const summary = scoreSummary(session)
@@ -565,11 +592,14 @@ export function cardReadingResult(session: GameSession, meta: SessionMeta = {}):
   return {
     deck: String(meta.deckId ?? '').trim(),
     deck_name: sessionDeckName(meta.deckName),
+    name: sessionGameName(session.name),
     game_type: 'one-for-one',
     started_at: startedAt,
     finished_at: finishedAt,
     duration_seconds: durationSeconds(startedAt, finishedAt),
-    turns_played: cards.filter(card => markOfCard(card) !== null).length,
+    turns_played: cards.filter(card => (session.answersPerCard === 'multiple'
+      ? marksOfCard(card).some(mark => mark !== null)
+      : markOfCard(card) !== null)).length,
     questions_played: summary.correct + summary.wrong,
     correct: summary.correct,
     wrong: summary.wrong,
@@ -594,6 +624,7 @@ export function freePlayResult(session: FreePlaySession, meta: SessionMeta = {})
   return {
     deck: String(meta.deckId ?? '').trim(),
     deck_name: sessionDeckName(meta.deckName),
+    name: sessionGameName(session.name),
     game_type: 'free-play',
     started_at: startedAt,
     finished_at: finishedAt,
@@ -614,6 +645,8 @@ export function freePlayResult(session: FreePlaySession, meta: SessionMeta = {})
 /** One unfinished game on the landing page's CONTINUE list. */
 export interface SessionSummary {
   id: string
+  /** Display name: the custom game name, or the deck name when none was given. */
+  name: string
   deckName: string
   gameType: GameType
   status: SessionStatus
@@ -631,6 +664,8 @@ export interface SessionSummary {
 export interface ResultSummary {
   id: string
   sessionId: string
+  /** Display name: the custom game name, or the deck name when none was given. */
+  name: string
   deckName: string
   gameType: GameType
   startedAt: string
@@ -650,9 +685,11 @@ export function sessionSummaryFromRecord(record: PbGameSessionRecord | null | un
   const id = String(record.id ?? '').trim()
   if (!id) return null
   const seats = seatsFromRecord(record.players)
+  const deckName = sessionDeckName(record.deck_name) || 'Custom deck'
   return {
     id,
-    deckName: sessionDeckName(record.deck_name) || 'Custom deck',
+    name: gameDisplayName(record.name, deckName),
+    deckName,
     gameType: sessionGameType(record.game_type),
     status: normaliseSessionStatus(record.status),
     players: seats.map(seat => seat.name),
@@ -671,6 +708,7 @@ export function resultSummaryFromRecord(record: PbGameResultRecord | null | unde
   if (!id) return null
   const startedAt = isoDate(record.started_at)
   const finishedAt = isoDate(record.finished_at)
+  const deckName = sessionDeckName(record.deck_name) || 'Custom deck'
   const list = Array.isArray(record.players) ? record.players : []
   const players: ResultSeat[] = []
   for (let index = 0; index < Math.min(list.length, MAX_PLAYERS); index++) {
@@ -693,7 +731,8 @@ export function resultSummaryFromRecord(record: PbGameResultRecord | null | unde
   return {
     id,
     sessionId: String(record.session ?? '').trim(),
-    deckName: sessionDeckName(record.deck_name) || 'Custom deck',
+    name: gameDisplayName(record.name, deckName),
+    deckName,
     gameType: sessionGameType(record.game_type),
     startedAt,
     finishedAt,
@@ -715,9 +754,11 @@ export function resultSummaryFromRecord(record: PbGameResultRecord | null | unde
 export interface CardReadingResume {
   session: GameSession
   config: {
+    name?: string
     difficulty: QuestionDifficulty | 'all'
     questionsPerCard: number
     turns: number
+    answersPerCard: AnswersPerCard
     colours: string[]
     slotTags: string[][]
     slotTitles: string[]
@@ -731,6 +772,7 @@ export interface CardReadingResume {
 export interface FreePlayResume {
   session: FreePlaySession
   config: {
+    name?: string
     difficulty: QuestionDifficulty | 'all'
     questionsPerCard: number
     turns: number
@@ -821,6 +863,7 @@ export function resumeCardReading(
   const session: GameSession = {
     id,
     gameId: 'card-reading',
+    name: sessionGameName(record.name),
     startedAt: isoDate(record.started_at) || new Date().toISOString(),
     finishedAt: isoDate(record.finished_at) || null,
     cards,
@@ -835,15 +878,18 @@ export function resumeCardReading(
     turns: cards.length,
     colours: slot.colours,
     slotTags: slot.slotTags,
-    slotTitles: slot.slotTitles
+    slotTitles: slot.slotTitles,
+    answersPerCard: slot.answersPerCard
   }
 
   return {
     session,
     config: {
+      name: session.name ?? '',
       difficulty,
       questionsPerCard: perCard,
       turns: cards.length,
+      answersPerCard: slot.answersPerCard,
       colours: slot.colours,
       slotTags: slot.slotTags,
       slotTitles: slot.slotTitles,
@@ -912,6 +958,7 @@ export function resumeFreePlay(
   const session: FreePlaySession = {
     id,
     gameId: 'card-reading',
+    name: sessionGameName(record.name),
     startedAt: isoDate(record.started_at) || new Date().toISOString(),
     finishedAt: isoDate(record.finished_at) || null,
     cards,
@@ -931,6 +978,7 @@ export function resumeFreePlay(
   return {
     session,
     config: {
+      name: session.name ?? '',
       difficulty,
       questionsPerCard: perCard,
       turns: cards.length,
@@ -967,6 +1015,8 @@ export interface SessionRecordFields {
   started_at: string
   finished_at: string
   deck_name: string
+  /** Optional custom game name ('' = none). */
+  name: string
   state: SessionSnapshot | null
 }
 
@@ -989,11 +1039,12 @@ export function sessionRecordFromBody(body: unknown): SessionRecordFields | null
   const perCard = clampInt(source.questions_per_card, 1, MAX_QUESTIONS_PER_CARD, DEFAULT_QUESTIONS_PER_CARD)
   const slotSource = (source.slot_config && typeof source.slot_config === 'object' && !Array.isArray(source.slot_config)
     ? source.slot_config
-    : {}) as { colours?: unknown, slotTitles?: unknown, slotTags?: unknown }
+    : {}) as { colours?: unknown, slotTitles?: unknown, slotTags?: unknown, answersPerCard?: unknown }
   const slot: SlotConfig = {
     colours: normaliseSlotColours(Array.isArray(slotSource.colours) ? slotSource.colours : [], perCard),
     slotTitles: normaliseSlotTitles(Array.isArray(slotSource.slotTitles) ? slotSource.slotTitles : [], perCard),
-    slotTags: normaliseSlotTags(Array.isArray(slotSource.slotTags) ? slotSource.slotTags as unknown[][] : [], perCard)
+    slotTags: normaliseSlotTags(Array.isArray(slotSource.slotTags) ? slotSource.slotTags as unknown[][] : [], perCard),
+    answersPerCard: normaliseAnswersPerCard(slotSource.answersPerCard)
   }
 
   const seatList = Array.isArray(source.players) ? source.players : []
@@ -1024,6 +1075,7 @@ export function sessionRecordFromBody(body: unknown): SessionRecordFields | null
     started_at: startedAt,
     finished_at: isoDate(source.finished_at),
     deck_name: sessionDeckName(source.deck_name),
+    name: sessionGameName(source.name),
     state: parseSessionSnapshot(source.state)
   }
 }
@@ -1031,6 +1083,8 @@ export function sessionRecordFromBody(body: unknown): SessionRecordFields | null
 /** The fields a `game_results` write sets (session + owner added by the store). */
 export interface ResultRecordFields {
   deck_name: string
+  /** Optional custom game name ('' = none). */
+  name: string
   game_type: GameType
   started_at: string
   finished_at: string
@@ -1077,6 +1131,7 @@ export function resultRecordFromBody(body: unknown): ResultRecordFields | null {
 
   return {
     deck_name: sessionDeckName(source.deck_name),
+    name: sessionGameName(source.name),
     game_type: sessionGameType(source.game_type),
     started_at: startedAt,
     finished_at: finishedAt,

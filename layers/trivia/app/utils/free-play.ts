@@ -73,6 +73,8 @@ export interface FreePlayPlayer {
 export interface FreePlaySession {
   id: string
   gameId: string
+  /** Optional custom name given at deal time ('' = none; display falls back to the deck name). */
+  name?: string
   startedAt: string
   finishedAt: string | null
   /** The deck. One card is in the middle at a time (`currentIndex`). */
@@ -103,6 +105,8 @@ export interface FreePlaySession {
 /** Everything the setup screen hands to `createFreePlaySession`. */
 export interface FreePlayOptions {
   gameId?: string
+  /** Optional custom name for this game ('' = none; UI falls back to the deck name). */
+  name?: string
   difficulty?: QuestionDifficulty | 'all'
   questionsPerCard?: number
   turns?: number
@@ -179,6 +183,7 @@ export function createFreePlaySession(
   // One (slot tags, slot colours, slot titles, pack ceiling).
   const deal = createCardReadingSession(bank, {
     gameId: options.gameId ?? 'card-reading',
+    name: options.name,
     difficulty: options.difficulty,
     questionsPerCard: options.questionsPerCard ?? DEFAULT_QUESTIONS_PER_CARD,
     turns: options.turns,
@@ -207,6 +212,8 @@ export function createFreePlaySession(
   return {
     id: `freeplay-${now.getTime()}-${Math.floor(Math.random() * 1e6).toString(36)}`,
     gameId: options.gameId ?? 'card-reading',
+    // The table's optional custom name, frozen with the deal ('' = none).
+    name: deal.name ?? '',
     startedAt: now.toISOString(),
     finishedAt: null,
     cards,

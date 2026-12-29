@@ -1,4 +1,4 @@
-import type { CardMark, GameSession, Question, QuestionDifficulty, ReaderMode } from '~/types/game'
+import type { AnswersPerCard, CardMark, GameSession, Question, QuestionDifficulty, ReaderMode } from '~/types/game'
 import {
   DEFAULT_QUESTIONS_PER_CARD,
   DEFAULT_TURNS,
@@ -8,6 +8,7 @@ import {
   goToCard,
   isDeckComplete,
   markOfCard,
+  marksOfCard,
   nextCard,
   pickQuestion,
   pickedQuestionOf,
@@ -22,11 +23,15 @@ import {
 
 /** What the setup screen hands over. */
 export interface CardReadingConfig {
+  /** Optional custom game name given at deal time ('' = none). */
+  name?: string
   difficulty: QuestionDifficulty | 'all'
   /** X — questions per card. */
   questionsPerCard: number
   /** N — turns to deal; one turn is one card. */
   turns: number
+  /** How many answers a card takes: 'single' (one mark per card) or 'multiple' (every question). */
+  answersPerCard?: AnswersPerCard
   /** Colour per question slot, index 0 = slot 1 (Q1). */
   colours?: string[]
   /** Tag filter per question slot, index 0 = slot 1 (Q1); [] = any question. */
@@ -56,6 +61,8 @@ export function useCardReading() {
   const question = computed<Question | undefined>(() => pickedQuestionOf(card.value)?.question)
   /** The turn's verdict — one mark per card, stamped on its picked question. */
   const mark = computed<CardMark>(() => markOfCard(card.value))
+  /** A verdict per question on the card in play (multiple-answers mode marks more than one). */
+  const marks = computed<CardMark[]>(() => marksOfCard(card.value))
   const revealed = computed(() => session.value?.revealed ?? false)
   /** Cards dealt = turns. */
   const total = computed(() => session.value?.cards.length ?? 0)
@@ -74,9 +81,11 @@ export function useCardReading() {
   /** Deal a fresh session from the question bank. */
   function start(options: CardReadingConfig) {
     const normalised: CardReadingConfig = {
+      name: options.name ?? '',
       difficulty: options.difficulty ?? 'all',
       questionsPerCard: options.questionsPerCard ?? DEFAULT_QUESTIONS_PER_CARD,
       turns: options.turns ?? DEFAULT_TURNS,
+      answersPerCard: options.answersPerCard === 'multiple' ? 'multiple' : 'single',
       colours: options.colours,
       slotTags: options.slotTags,
       slotTitles: options.slotTitles,
@@ -145,6 +154,7 @@ export function useCardReading() {
     pickedIndex,
     question,
     mark,
+    marks,
     revealed,
     total,
     summary,

@@ -76,6 +76,14 @@ export type ReaderMode = 'rotate' | 'stay'
 export type GameType = 'one-for-one' | 'free-play'
 
 /**
+ * How many answers a card takes, a DECK setting independent of the game type:
+ *  - 'single'   — one question on the card is answered (one mark per card)
+ *  - 'multiple' — every question on the card can be answered (a mark per question)
+ * Free Play always marks every question, whatever is stored here.
+ */
+export type AnswersPerCard = 'single' | 'multiple'
+
+/**
  * The order the table walks when a Free Play turn is ended:
  *  - 'default'    — seat order (the order players were entered at the table)
  *  - 'ascending'  — names A → Z
@@ -87,6 +95,8 @@ export type PlayerOrder = 'default' | 'ascending' | 'descending'
 export interface GameSession {
   id: string
   gameId: string
+  /** Optional custom name given at deal time ('' = none; display falls back to the deck name). */
+  name?: string
   startedAt: string
   finishedAt: string | null
   /** The deck. In card-reading mode one card = one turn. */
@@ -125,6 +135,13 @@ export interface GameSession {
    * filters the deal. Empty string = no title. Card-reading only.
    */
   slotTitles?: string[]
+  /**
+   * How many answers a card takes in One for One: 'single' (one mark per
+   * card — the picked question) or 'multiple' (every question on a card can
+   * be marked). Frozen into the session at deal time so a settings change
+   * mid-game does not change the marking rules in play. Absent = 'single'.
+   */
+  answersPerCard?: AnswersPerCard
 }
 
 /** Optional question filter accepted by the trivia engine. */

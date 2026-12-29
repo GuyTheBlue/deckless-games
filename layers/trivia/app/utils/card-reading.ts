@@ -17,6 +17,13 @@
  * was given to the one put back down (a card carries one mark). With 2+
  * players the reader role rotates one seat along per turn (per card).
  *
+ * ANSWERS PER CARD (a deck setting, frozen into the session as
+ * `answersPerCard`): 'single' is the classic model above — one question per
+ * card is answered, one mark per card. 'multiple' lets the reader work through
+ * EVERY question on the card: picking a question never clears another
+ * question's verdict, each question is marked on its own, and the totals
+ * (score, tallies, completeness) count questions rather than cards.
+ *
  * Each question slot (Q1..QX) carries a colour — slot 1 = red, slot 2 = blue
  * and so on out of SLOT_PALETTE — and the card shows that colour against the
  * slot number. The colour list is game-type-level (see card-reading-settings)
@@ -33,6 +40,7 @@
  * layer points at the LAYER's srcDir, not the root app's.
  */
 import type {
+  AnswersPerCard,
   Card,
   CardMark,
   CardQuestion,
@@ -42,6 +50,7 @@ import type {
   QuestionDifficulty,
   ReaderMode
 } from '../../../../app/types/game'
+import { normaliseGameName } from './game-name'
 import { normaliseTags, slotPool } from './question-tags'
 import { shuffle } from './trivia-engine'
 
@@ -49,6 +58,17 @@ export const DEFAULT_QUESTIONS_PER_CARD = 6
 export const DEFAULT_TURNS = 6
 export const MAX_PLAYERS = 6
 export const MAX_QUESTIONS_PER_CARD = 50
+
+/**
+ * How many answers a card takes, unless the deck says otherwise: 'single' (one
+ * question per card is marked — the classic One for One turn).
+ */
+export const DEFAULT_ANSWERS_PER_CARD: AnswersPerCard = 'single'
+
+/** Clean an answers-per-card value: only 'multiple' is special, anything else is one per card. */
+export function normaliseAnswersPerCard(value: unknown): AnswersPerCard {
+  return value === 'multiple' ? 'multiple' : 'single'
+}
 
 /**
  * The natural ceiling on turns: floor(available questions ÷ questions per
@@ -236,6 +256,8 @@ export function playerCountText(count: number): string {
 /** Everything the setup screen hands to `createCardReadingSession`. */
 export interface CardReadingOptions {
   gameId?: string
+  /** Optional custom name for this game ('' = none; UI falls back to the deck name). */
+  name?: string
   difficulty?: QuestionDifficulty | 'all'
   /** X — questions per card. */
   questionsPerCard?: number
@@ -255,6 +277,11 @@ export interface CardReadingOptions {
    * slot (and moves with it on reorder).
    */
   slotTitles?: string[]
+  /**
+   * How many answers a card takes: 'single' (default — one question per card
+   * is marked) or 'multiple' (every question on the card can be marked).
+   */
+  answersPerCard?: AnswersPerCard
   players?: { name: string }[]
   /** Index of the player who reads first. */
   readerIndex?: number
@@ -318,11 +345,31 @@ export function markOfCard(card: Card | undefined): CardMark {
   return markOfQuestion(pickedQuestionOf(card))
 }
 
-/** Turn-wide totals: one verdict per card (per turn), never per question. */
-function scoreCards(cards: readonly Card[]): ScoreSummary {
+/** Every verdict on a card, in card order (one per question — the multiple-answers view). */
+export function marksOfCard(card: Card | undefined): CardMark[] {
+  return (card?.questions ?? []).map(markOfQuestion)
+}
+
+/**
+ * Turn-wide totals. 'single' answers per card counts ONE verdict per card (per
+ * turn), never per question; 'multiple' counts a verdict per QUESTION in the
+ * deck, because every question on a card can be answered.
+ */
+function scoreCards(cards: readonly Card[], answersPerCard: AnswersPerCard = DEFAULT_ANSWERS_PER_CARD): ScoreSummary {
   let correct = 0
   let wrong = 0
   let unanswered = 0
+
+  if (answersPerCard === 'multiple') {
+    for (const card of cards) {
+      for (const question of card.questions) {
+        if (question.answerState === 'correct') correct++
+        else if (question.answerState === 'incorrect') wrong++
+        else unanswered++
+      }
+    }
+    return { total: correct + wrong + unanswered, correct, wrong, unanswered }
+  }
 
   for (const card of cards) {
     const mark = markOfCard(card)
@@ -394,6 +441,8 @@ export function createCardReadingSession(
   return {
     id: `reading-${now.getTime()}-${Math.floor(Math.random() * 1e6).toString(36)}`,
     gameId: options.gameId ?? 'card-reading',
+    // The table's optional custom name, frozen with the deal ('' = none).
+    name: normaliseGameName(options.name),
     startedAt: now.toISOString(),
     finishedAt: null,
     cards,
@@ -405,6 +454,9 @@ export function createCardReadingSession(
     // Optional label per question slot — frozen with the deal so the card in
     // play reads the same label the setup screen showed. A label only.
     slotTitles: normaliseSlotTitles(options.slotTitles, perCard),
+    // How many answers a card takes — frozen with the deal (single = one mark
+    // per card on the picked question; multiple = every question can be marked).
+    answersPerCard: normaliseAnswersPerCard(options.answersPerCard),
     currentIndex: 0,
     score: 0,
     status: cards.length > 0 ? 'playing' : 'finished',
@@ -464,9 +516,12 @@ export function prevCard(session: GameSession): GameSession {
 
 /**
  * Pick the ONE question to play off the card in play. Clamps out-of-range
- * indexes. Picking the question that is already picked changes nothing;
- * picking a different one clears the verdict given to the question put back
- * down, because a card carries exactly one mark per turn.
+ * indexes. Picking the question that is already picked changes nothing.
+ *
+ * With 'single' answers per card, picking a different question clears the
+ * verdict given to the question put back down, because a card carries exactly
+ * one mark per turn. With 'multiple' answers per card every question keeps its
+ * own verdict — picking just moves the question being read.
  */
 export function pickQuestion(session: GameSession, index: number): GameSession {
   const card = session.cards[session.currentIndex]
@@ -476,8 +531,9 @@ export function pickQuestion(session: GameSession, index: number): GameSession {
   if (!card.questions[at]) return session
   if (card.pickedQuestionIndex === at) return session
 
+  const multiple = session.answersPerCard === 'multiple'
   const questions = card.questions.map((q, qi) => {
-    if (qi === at || q.answerState === 'unanswered') return q
+    if (qi === at || multiple || q.answerState === 'unanswered') return q
     return { ...q, answerState: 'unanswered' as const }
   })
 
@@ -485,7 +541,7 @@ export function pickQuestion(session: GameSession, index: number): GameSession {
     ? { ...c, pickedQuestionIndex: at, questions }
     : c))
 
-  return withCurrent({ ...session, cards, score: scoreCards(cards).correct })
+  return withCurrent({ ...session, cards, score: scoreCards(cards, session.answersPerCard).correct })
 }
 
 /**
@@ -529,10 +585,13 @@ function applyMark(question: CardQuestion, mark: CardMark): CardQuestion {
 }
 
 /**
- * Set the turn's verdict: one mark per card, stamped on the picked question
- * (default: the card in play). Passing null clears it back to unanswered. A
- * card with no question picked has nothing to mark, so it is left alone.
- * Always editable.
+ * Set the turn's verdict: the mark is stamped on the picked question (default:
+ * the card in play). Passing null clears it back to unanswered. A card with no
+ * question picked has nothing to mark, so it is left alone. Always editable.
+ *
+ * With 'single' answers per card the card carries ONE mark, so any stray
+ * verdict on another question is wiped. With 'multiple' every question keeps
+ * its own verdict — only the picked question changes.
  */
 export function setMark(
   session: GameSession,
@@ -545,18 +604,20 @@ export function setMark(
   if (!card || pickedIndex === null || pickedIndex === undefined) return session
   if (!card.questions[pickedIndex]) return session
 
+  const multiple = session.answersPerCard === 'multiple'
   const cards = session.cards.map((c, i) => (i === at
     ? {
         ...c,
         questions: c.questions.map((q, qi) => {
           if (qi === pickedIndex) return applyMark(q, mark)
+          if (multiple) return q
           // One mark per card: any stray verdict on another question is wiped.
           return q.answerState === 'unanswered' ? q : { ...q, answerState: 'unanswered' as const }
         })
       }
     : c))
 
-  return withCurrent({ ...session, cards, score: scoreCards(cards).correct })
+  return withCurrent({ ...session, cards, score: scoreCards(cards, session.answersPerCard).correct })
 }
 
 /**
@@ -602,12 +663,16 @@ export function answererFor(session: GameSession, cardIndex: number = session.cu
   return others[((Math.trunc(cardIndex) % others.length) + others.length) % others.length]
 }
 
-/** Turn-wide tally: one verdict per card, counted once. */
+/** Verdict totals: one per card ('single') or one per question ('multiple'). */
 export function scoreSummary(session: GameSession): ScoreSummary {
-  return scoreCards(session.cards)
+  return scoreCards(session.cards, session.answersPerCard)
 }
 
-/** Correct/wrong per player across all turns — at most one mark per turn. */
+/**
+ * Correct/wrong per player across all turns — at most one mark per turn with
+ * 'single' answers per card; a mark per question with 'multiple' (all of them
+ * credited to the seat answering that card).
+ */
 export function playerTallies(session: GameSession): PlayerTally[] {
   const tallies: PlayerTally[] = session.players.map(player => ({
     playerId: player.id,
@@ -625,6 +690,14 @@ export function playerTallies(session: GameSession): PlayerTally[] {
     const row = tallies.find(tally => tally.playerId === answerer.id)
     if (!row) return
 
+    if (session.answersPerCard === 'multiple') {
+      for (const question of card.questions) {
+        if (question.answerState === 'correct') row.correct++
+        else if (question.answerState === 'incorrect') row.wrong++
+      }
+      return
+    }
+
     const mark = markOfCard(card)
     if (mark === 'correct') row.correct++
     else if (mark === 'wrong') row.wrong++
@@ -633,9 +706,15 @@ export function playerTallies(session: GameSession): PlayerTally[] {
   return tallies
 }
 
-/** True when every card (turn) in the deck carries its one verdict. */
+/**
+ * True when the deck is fully answered: every card carries its one verdict
+ * ('single'), or every QUESTION in the deck is marked ('multiple').
+ */
 export function isDeckComplete(session: GameSession): boolean {
   if (session.cards.length === 0) return false
+  if (session.answersPerCard === 'multiple') {
+    return session.cards.every(card => card.questions.every(question => question.answerState !== 'unanswered'))
+  }
   return session.cards.every(card => markOfCard(card) !== null)
 }
 

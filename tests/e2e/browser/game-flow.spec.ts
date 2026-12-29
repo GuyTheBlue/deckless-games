@@ -105,6 +105,7 @@ test.describe('browser e2e — full game flow', () => {
     await page.waitForSelector('[data-deck-card="friends-6"]')
     await expect(page.locator('[data-deck-summary]')).toContainText('36 QUESTIONS')
     await page.click('[aria-label="Deal the cards"]')
+    await page.click('[data-deal-continue]')
     await page.waitForSelector('.gg-rcard')
     await expect(page.locator('.gg-cr__sub').first()).toContainText('CARD 1 OF 6')
 

@@ -215,6 +215,8 @@ export async function finishSessionForOwner(
 
   const resultFields = resultRecordFromBody(payload.result)
   if (!resultFields) badRequest('A result needs started_at and finished_at.')
+  // Older clients send no name on the result — keep the session's own name.
+  if (!resultFields.name && fields.name) resultFields.name = fields.name
 
   const resultWrite: Record<string, unknown> = {
     ...resultFields,
@@ -252,6 +254,26 @@ function normaliseGameTypeFromRecord(session: PbGameSessionRecord | null | undef
 /** Delete one of the caller's sessions (its result row cascades away). */
 export async function deleteSessionForOwner(pb: PocketBase, ownerId: string, id: string): Promise<void> {
   await getSessionForOwner(pb, ownerId, id)
+
+  // Drop the result rows explicitly BEFORE the session: PocketBase's relation
+  // cascade would do it, but the explicit order keeps the delete correct for
+  // any store (and inside a single transaction-like sequence) and guarantees
+  // an owner deleting an open/finished game never leaves a history orphan.
+  try {
+    const results = await pb.collection('game_results').getFullList<PbGameResultRecord>({
+      filter: `session = "${quoteFilter(id)}"`,
+      fields: 'id'
+    })
+    for (const row of results) {
+      if (row.id) await pb.collection('game_results').delete(row.id)
+    }
+  }
+  catch (err) {
+    const status = pocketBaseErrorStatus(err)
+    if (status === 404 || status === 400) notFound()
+    throw createError({ statusCode: 502, statusMessage: 'PocketBase unavailable', message: 'Could not reach PocketBase to delete the session results.' })
+  }
+
   try {
     await pb.collection('game_sessions').delete(id)
   }

@@ -4,8 +4,9 @@
  * PocketBase stores a deck relationally (docs/pocketbase-schema.md §8):
  *
  *   decks       one row per deck — questions_per_card, turns, difficulty,
- *               mode, game_type, player_mode / player_count / player_order,
- *               the `players` seat snapshot, is_system, owner, slug
+ *               mode, game_type, answers_per_card, player_mode /
+ *               player_count / player_order, the `players` seat snapshot,
+ *               is_system, owner, slug
  *   deck_slots  one row per question slot — position (1-based), colour, the
  *               optional title label and the slot's tag filter as a `tags`
  *               relation (tag ids, never a JSON array)
@@ -29,7 +30,7 @@
  * Nothing here touches Vue, Nuxt or the network, so it is unit tested directly
  * (tests/unit/deck-records.test.ts).
  */
-import type { GameType, PlayerOrder, QuestionDifficulty } from '../../../../app/types/game'
+import type { AnswersPerCard, GameType, PlayerOrder, QuestionDifficulty } from '../../../../app/types/game'
 import {
   MAX_PLAYERS,
   MAX_QUESTIONS_PER_CARD,
@@ -68,6 +69,7 @@ export interface PbDeckRecord {
   player_mode?: string
   player_count?: number
   player_order?: string
+  answers_per_card?: string
   players?: unknown
   is_system?: boolean
   created?: string
@@ -103,6 +105,7 @@ export interface DeckWritePayload {
     player_mode: PlayerMode
     player_count: number
     player_order: PlayerOrder
+    answers_per_card: AnswersPerCard
     players: { name: string, colour: string }[]
   }
   slots: DeckSlotPayload[]
@@ -253,6 +256,7 @@ export function deckFromRecords(
   const settings = normaliseCardReadingSettings({
     gameType: record.game_type,
     playerOrder: record.player_order,
+    answersPerCard: record.answers_per_card,
     questionsPerCard: record.questions_per_card,
     turns: record.turns,
     difficulty: record.difficulty,
@@ -359,6 +363,7 @@ export function deckWritePayload(
       player_mode: settings.playerMode,
       player_count: settings.playerCount,
       player_order: settings.playerOrder,
+      answers_per_card: settings.answersPerCard,
       players: seatsFromSettings(settings)
     },
     slots

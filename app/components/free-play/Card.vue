@@ -2,6 +2,7 @@
 import type { CardMark } from '~/types/game'
 import type { FreePlayCard, FreePlayQuestion } from '~~/layers/trivia/app/utils/free-play'
 import { questionEpisodeLabel } from '~~/layers/trivia/app/utils/question-tags'
+import { answerOptionIndex, answerWithLetter, optionLabel, optionLetter } from '~~/layers/trivia/app/utils/answer-format'
 
 // The single Free Play card in the middle. Unlike One for One, EVERY question
 // on the card can be played: the reader walks the card with the question pager
@@ -54,6 +55,25 @@ const slotTitle = computed(() => (props.titles?.[props.questionIndex] ?? '').tri
  * '' when the question carries none, so the line disappears.
  */
 const episodeMeta = computed(() => (question.value ? questionEpisodeLabel(question.value) : ''))
+
+/**
+ * Multiple-choice questions carry their four options with them: the card lists
+ * them lettered A) B) C) D) and lights the right one once the answer is
+ * revealed.
+ */
+const options = computed<string[]>(() => {
+  const q = question.value
+  return q?.type === 'multiple-choice' && Array.isArray(q.options) ? q.options : []
+})
+const answerIndex = computed(() => (
+  question.value ? answerOptionIndex(question.value.answer, question.value.options) : -1
+))
+/** The answer as displayed: "B) Paul" for multiple-choice, the bare text for open. */
+const answerText = computed(() => {
+  const q = question.value
+  if (!q) return ''
+  return q.type === 'multiple-choice' ? answerWithLetter(q.answer, q.options) : q.answer
+})
 const cardColour = computed(() => (
   props.colours?.[props.questionIndex] || question.value?.color || 'var(--color-nes-cyan)'
 ))
@@ -148,6 +168,18 @@ function toggle(value: Exclude<CardMark, null>) {
           {{ question.question }}
         </p>
 
+        <ul v-if="options.length" class="gg-fpcard__options" aria-label="Answer options">
+          <li
+            v-for="(option, optionIndex) in options"
+            :key="option"
+            class="gg-fpcard__option font-pixel"
+            :class="{ 'gg-fpcard__option--correct': revealed && optionIndex === answerIndex }"
+            :data-option-letter="optionLetter(optionIndex)"
+          >
+            {{ optionLabel(option, optionIndex) }}
+          </li>
+        </ul>
+
         <p class="gg-fpcard__turn font-pixel">
           READER: {{ readerName }} · ANSWERING: {{ answererName }}
         </p>
@@ -168,7 +200,7 @@ function toggle(value: Exclude<CardMark, null>) {
               ANSWER
             </p>
             <p class="gg-fpcard__answer-text font-pixel">
-              {{ question.answer }}
+              {{ answerText }}
             </p>
           </div>
 
@@ -350,6 +382,32 @@ function toggle(value: Exclude<CardMark, null>) {
   line-height: 1.75;
   color: var(--color-nes-white);
   text-shadow: 2px 2px 0 var(--color-nes-black);
+}
+
+/* Multiple-choice options, lettered A) B) C) D). The right one lights up once
+   the answer is revealed. */
+.gg-fpcard__options {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.gg-fpcard__option {
+  font-size: clamp(0.65rem, 3vw, 0.8rem);
+  line-height: 1.6;
+  padding: 0.6rem 0.75rem;
+  color: var(--color-nes-white);
+  background: color-mix(in srgb, var(--color-nes-blue) 70%, var(--color-nes-black));
+  border: 3px solid var(--color-nes-cyan);
+}
+
+.gg-fpcard__option--correct {
+  color: var(--color-nes-black);
+  background: var(--color-nes-yellow);
+  border-color: var(--color-nes-yellow);
 }
 
 /* The slot's own title (e.g. "Season 1") — read off the settings and shown on
