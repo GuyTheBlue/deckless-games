@@ -16,6 +16,14 @@
 - **Verified live:** `https://deckless-card-bored-games.g-squared.co.za/` → 200, landing renders; `/api/pocketbase/health` → `{"ok":true,"url":"https://pb-deckless-games.g-squared.co.za"}`; PB public `/api/health` 200 with CORS `access-control-allow-origin: *`; PB admin UI `/_/` → 403; public questions `totalItems 1180`, decks 4, tags 507, packs 4; register → login → `/api/auth/me` → bad-password 401 all work against prod (smoke user deleted afterwards, users 0); `box-deploy diff` → match (local 663e935 = box release = Caddy upstream); `box-deploy doctor` → all PASS except the known `super-admin` role-name mismatch (tappdraw convention; this app has no SUPER_ADMIN role).
 - **Not exercised:** real SMTP send (password reset email), admin-role promotion via `/admin`, game play/persist smoke (E2E covered locally; prod DB writes for sessions not exercised).
 
+## Redeploy 2026-12-29 evening — maintenance banner + BBT pack + pack badge (kanban `t_5b77b8ee@guy-games`)
+
+- **What shipped:** the code merged into `dev`/`main` after the first deploy — maintenance-notice countdown banner (`177cc17`), The Big Bang Theory pack (`3a7355e`, 1,395 questions / 12 seasons / 3 system decks + landing wordmark) and the per-question pack badge (`0eabf78`, E2E specs `e02f07a`).
+- **Method:** `box-deploy deploy --client deckless --yes --no-restart` from `/Volumes/CaseSensitiveWorkspace/Nuxt/guy-games` on branch `feat/pocketbase-schema` (tree = `main`). Preflight 5/5 gates (git, lint, typecheck, test, build) passed.
+- **SSH gotcha:** the shell exports `BOX_DEPLOY_SSH_KEY=~/.ssh/id_ed25519_guytheblue` — the literal `~` is not expanded, so ssh says `Permission denied (publickey)`. Run with the absolute path: `BOX_DEPLOY_SSH_KEY=$HOME/.ssh/id_ed25519_guytheblue box-deploy deploy ...` (or `--key-file`).
+- **Post-deploy data step:** the BBT questions/packs/tags/decks live in seed migrations and the `data/bbt-questions.json` import — the import must be run against prod PB (`scripts/pocketbase-import.mjs --pack bbt`) after the app swap if the new pack rows are not already there (seeds cover packs/decks/tags only; questions import is separate).
+- **Verification:** see the ledger line for this card (`t_5b77b8ee@guy-games`) for deploy id, release sha and the checked URLs/endpoints.
+
 ## Post-deploy fix 2026-12-29 — password-reset email blocked (kanban `t_c49cff1e@guy-games`)
 
 - **Symptom:** forgot-password on prod returned 200 and the `email_queue` row was created by the hook, but every attempt failed: `501 "<Deckless Bored Card Games [Admin] <decklesscardboredgames@g-squared.co.za>>: \"@\" or \".\" expected after \"Deckless\""`.
