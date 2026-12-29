@@ -595,7 +595,7 @@ usePageSeo({
   description: CLEVER_DECKS_DESCRIPTION
 })
 
-// schema.org Game for Clever Decks (kanban:t_9a32987c@guy-games) — pairs with
+// schema.org Game for Clever Decks (kanban:t_9a32987c@deckless-games) — pairs with
 // the site-wide WebApplication JSON-LD injected in app.vue.
 const origin = useSiteOrigin()
 useHead({

@@ -7,7 +7,7 @@
  * already exists on globalThis. Installed per test file as a fresh in-memory
  * store; a working implementation is left alone.
  */
-const SHIM_MARKER = Symbol.for('guy-games.vitest.memoryStorage')
+const SHIM_MARKER = Symbol.for('deckless-games.vitest.memoryStorage')
 
 function isOwnShim(value: unknown): boolean {
   return typeof value === 'object' && value !== null

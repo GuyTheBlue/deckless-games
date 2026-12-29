@@ -1,5 +1,5 @@
 /**
- * Integration — maintenance_notices contract (kanban:t_367087d0@guy-games).
+ * Integration — maintenance_notices contract (kanban:t_367087d0@deckless-games).
  *
  * box-deploy's `notice` step authenticates as the PocketBase superuser and
  * creates ONE record in `maintenance_notices`:

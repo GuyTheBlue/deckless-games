@@ -132,9 +132,10 @@ docs/e2e-browser-tests.md     browser E2E suite: stack launcher, specs, cleanup
   `The Big Bang Theory Trivia 10` and `The Big Bang Theory — Multiple Choice` ship as
   seeded system decks (the Friends ones also stay as code defaults)
   (`isDefault`) — they can be played or copied, never altered. The player saves
-  their own decks to localStorage (`guy-games:card-reading:decks`) and deletes
-  them again; a legacy `guy-games:card-reading:presets` blob is migrated on
-  first read. There is NO game-type step: the landing page shows one game, the
+  their own decks to localStorage (`deckless-games:card-reading:decks`) and deletes
+  them again; a legacy `guy-games:card-reading:presets` blob, or the pre-rename
+  `guy-games:card-reading:decks` / `guy-games:card-reading:settings` keys, are
+  migrated on first read. There is NO game-type step: the landing page shows one game, the
   setup screen opens straight on the deck cards (name, description, tags,
   player chip, settings cog, PLAY), and the list is filtered by TAG, search and
   sort (defaults-first / name / recently saved). `PLAY` deals with that deck's

@@ -3,7 +3,7 @@
  * Retro 8-bit Open Graph preview image generator — zero dependencies (node:zlib only).
  *
  * Draws the 1200×630 social card for Deckless Card Bored Games
- * (kanban:t_9a32987c@guy-games): pixel glasses logo, two-line pixel title,
+ * (kanban:t_9a32987c@deckless-games): pixel glasses logo, two-line pixel title,
  * the strapline, scanline background and a cyan arcade frame.
  *
  *   node scripts/generate-og-image.mjs

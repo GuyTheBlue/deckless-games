@@ -1,6 +1,6 @@
 /**
  * Admin data-layer unit tests — the pure validation/mapping helpers behind
- * server/utils/admin-store.ts (kanban:t_06b92687@guy-games):
+ * server/utils/admin-store.ts (kanban:t_06b92687@deckless-games):
  *   adminUserFromRecord         users row → AdminUser
  *   normaliseAdminRole          role input guard
  *   adminQuestionInputFromBody  question write validation (open + MC)

@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest'
 import {
   CARD_READING_DECKS_KEY,
   CARD_READING_LEGACY_PRESETS_KEY,
+  CARD_READING_OLD_DECKS_KEY,
+  CARD_READING_OLD_SETTINGS_KEY,
   CARD_READING_SETTINGS_KEY,
   MAX_DECK_DESCRIPTION,
   MAX_DECK_NAME,
@@ -194,6 +196,33 @@ describe('localStorage persistence', () => {
 
     expect(readCardReadingSettings(storage)).toEqual(defaultCardReadingSettings())
     expect(() => writeCardReadingSettings(storage, defaultCardReadingSettings())).not.toThrow()
+  })
+
+  it('uses the deckless-games keys', () => {
+    expect(CARD_READING_SETTINGS_KEY).toBe('deckless-games:card-reading:settings')
+    expect(CARD_READING_DECKS_KEY).toBe('deckless-games:card-reading:decks')
+  })
+
+  it('migrates settings from the pre-rename guy-games key on first read', () => {
+    const stored = serialiseCardReadingSettings(normaliseCardReadingSettings({ questionsPerCard: 4, turns: 9 }))
+    const storage = memoryStorage({ [CARD_READING_OLD_SETTINGS_KEY]: stored })
+
+    const loaded = readCardReadingSettings(storage)
+
+    expect(loaded.questionsPerCard).toBe(4)
+    expect(loaded.turns).toBe(9)
+    // The migrated settings are copied to the new key, so the next read is on the new key.
+    expect(storage.getItem(CARD_READING_SETTINGS_KEY)).toBe(stored)
+    expect(readCardReadingSettings(storage)).toEqual(loaded)
+  })
+
+  it('prefers the new settings key over the pre-rename one', () => {
+    const storage = memoryStorage({
+      [CARD_READING_OLD_SETTINGS_KEY]: serialiseCardReadingSettings(normaliseCardReadingSettings({ questionsPerCard: 2 })),
+      [CARD_READING_SETTINGS_KEY]: serialiseCardReadingSettings(normaliseCardReadingSettings({ questionsPerCard: 8 }))
+    })
+
+    expect(readCardReadingSettings(storage).questionsPerCard).toBe(8)
   })
 })
 
@@ -991,6 +1020,35 @@ describe('decks — name, description, mode, hard defaults', () => {
     // The migrated list is written to the new key, so the next read is on the new key.
     expect(JSON.parse(storage.getItem(CARD_READING_DECKS_KEY) ?? '[]')).toHaveLength(1)
     expect(readCustomDecks(storage)).toEqual(loaded)
+  })
+
+  it('migrates custom decks from the pre-rename guy-games decks key on first read', () => {
+    const settings = defaultCardReadingSettings()
+    const storage = memoryStorage({
+      [CARD_READING_OLD_DECKS_KEY]: JSON.stringify([
+        { id: 'custom-old-deck', name: 'Old Deck', description: 'kept', mode: 'card-reading', settings, createdAt: 1, updatedAt: 2 }
+      ])
+    })
+
+    const loaded = readCustomDecks(storage)
+    expect(loaded).toHaveLength(1)
+    expect(loaded[0]).toMatchObject({ id: 'custom-old-deck', name: 'Old Deck', description: 'kept' })
+    expect(JSON.parse(storage.getItem(CARD_READING_DECKS_KEY) ?? '[]')).toHaveLength(1)
+    expect(readCustomDecks(storage)).toEqual(loaded)
+  })
+
+  it('prefers the guy-games decks key over the older presets key', () => {
+    const settings = defaultCardReadingSettings()
+    const storage = memoryStorage({
+      [CARD_READING_OLD_DECKS_KEY]: JSON.stringify([
+        { id: 'custom-newer', name: 'Newer', settings, createdAt: 1, updatedAt: 2 }
+      ]),
+      [CARD_READING_LEGACY_PRESETS_KEY]: JSON.stringify([
+        { id: 'custom-older', name: 'Older', settings, createdAt: 1, updatedAt: 2 }
+      ])
+    })
+
+    expect(readCustomDecks(storage).map(deck => deck.id)).toEqual(['custom-newer'])
   })
 
   it('stores descriptions through writeCustomDecks/readCustomDecks', () => {

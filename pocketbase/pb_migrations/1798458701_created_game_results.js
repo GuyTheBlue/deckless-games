@@ -1,6 +1,6 @@
 /// <reference path="../pb_data/types.d.ts" />
 //
-// guy-games PocketBase schema — game_results
+// deckless-games PocketBase schema — game_results
 //
 // Finished-game summary row — the history list is one query, no joins.
 //

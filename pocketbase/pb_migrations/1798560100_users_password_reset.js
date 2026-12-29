@@ -1,7 +1,7 @@
 /// <reference path="../pb_data/types.d.ts" />
 //
-// guy-games PocketBase — users password-reset email template + app URL default
-// (card t_360eaacc, kanban:t_360eaacc@guy-games)
+// deckless-games PocketBase — users password-reset email template + app URL default
+// (card t_360eaacc, kanban:t_360eaacc@deckless-games)
 //
 // PocketBase's stock password-reset email links to
 //   {APP_URL}/_/#/auth/confirm-password-reset/{TOKEN}

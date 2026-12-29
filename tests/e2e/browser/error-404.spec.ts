@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test'
 import { makeIdentity, registerViaUi, waitForHydration } from './helpers'
 
 /**
- * Browser E2E — the retro 8-bit error page (kanban:t_a3990dec@guy-games).
+ * Browser E2E — the retro 8-bit error page (kanban:t_a3990dec@deckless-games).
  *
  * A real unknown URL gets a 404 status and the self-contained error screen
  * (no NavBar/footer shell): kicker, big code, label, 16x12 pixel-skull sprite

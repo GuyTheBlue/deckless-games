@@ -3,7 +3,7 @@
  * XLSX -> question bank parser (no third-party packages).
  *
  * Reads a trivia workbook (.xlsx = a ZIP of SpreadsheetML XML parts) and writes
- * the guy-games question-bank JSON (`data/<pack>-questions.json`). Built with
+ * the deckless-games question-bank JSON (`data/<pack>-questions.json`). Built with
  * only node:fs and node:zlib so it runs anywhere Node runs — no xlsx library,
  * no unzip binary.
  *

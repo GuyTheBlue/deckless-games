@@ -1,6 +1,6 @@
 /// <reference path="../pb_data/types.d.ts" />
 //
-// guy-games PocketBase — decks.favourite (kanban:t_f6304e3f@guy-games)
+// deckless-games PocketBase — decks.favourite (kanban:t_f6304e3f@deckless-games)
 //
 // A custom deck can be starred as a FAVOURITE ("golden deck") by its owner.
 // The landing page shows up to two golden decks as quick-access cards inside

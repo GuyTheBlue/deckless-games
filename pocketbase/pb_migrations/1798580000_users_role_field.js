@@ -1,6 +1,6 @@
 /// <reference path="../pb_data/types.d.ts" />
 //
-// guy-games PocketBase — users.role (kanban:t_06b92687@guy-games)
+// deckless-games PocketBase — users.role (kanban:t_06b92687@deckless-games)
 //
 // Adds the app-level role to the stock `users` auth collection:
 //

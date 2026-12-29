@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test'
 import { cleanupE2ESuite, makeIdentity, registerViaUi, waitForHydration } from './helpers'
 
 /**
- * Browser E2E — the multiple-choice game (kanban:t_542ff01a@guy-games).
+ * Browser E2E — the multiple-choice game (kanban:t_542ff01a@deckless-games).
  *
  * Regression for the MC game fixes:
  *  1. MC questions show their four options as A) B) C) D) buttons

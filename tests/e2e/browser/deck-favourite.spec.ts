@@ -9,7 +9,7 @@ import {
 } from './helpers'
 
 /**
- * Browser E2E — golden deck (favourite) quick access (kanban:t_a3990dec@guy-games).
+ * Browser E2E — golden deck (favourite) quick access (kanban:t_a3990dec@deckless-games).
  *
  * A custom deck is starred from its deck card (MAKE GOLDEN → ★ GOLDEN DECK),
  * the star lands on the PocketBase `decks.favourite` field and the /api/decks

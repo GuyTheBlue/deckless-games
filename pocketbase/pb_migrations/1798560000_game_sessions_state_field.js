@@ -1,6 +1,6 @@
 /// <reference path="../pb_data/types.d.ts" />
 //
-// guy-games PocketBase schema — game_sessions.state (the resume snapshot)
+// deckless-games PocketBase schema — game_sessions.state (the resume snapshot)
 //
 // game_sessions carries the CONFIG + POINTERS of a game in play (see
 // 1798458700_created_game_sessions.js). To pick a game back up the app also

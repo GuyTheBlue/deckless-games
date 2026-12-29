@@ -32,7 +32,7 @@ let sessionsListHandler: Handler
 let userSeq = 0
 function nextEmail(): string {
   userSeq++
-  return `${prefix.toLowerCase()}-flow-${userSeq}@guy-games.test`
+  return `${prefix.toLowerCase()}-flow-${userSeq}@deckless-games.test`
 }
 
 beforeAll(async () => {

@@ -1,5 +1,5 @@
 /**
- * Retro pixel-avatar catalogue (kanban:t_ab545d3b@guy-games).
+ * Retro pixel-avatar catalogue (kanban:t_ab545d3b@deckless-games).
  *
  * Replaces photo uploads: a player picks one of these pre-made 8-bit
  * characters and the users.avatar field stores the avatar ID (a plain string,

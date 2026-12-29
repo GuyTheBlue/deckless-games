@@ -11,7 +11,7 @@ import {
 import type { Page } from '@playwright/test'
 
 /**
- * Browser E2E — the deck setting "answers per card" (kanban:t_7ab0a4ec@guy-games).
+ * Browser E2E — the deck setting "answers per card" (kanban:t_7ab0a4ec@deckless-games).
  *
  * On a real PocketBase backend: a custom deck starts as ONE ANSWER PER CARD,
  * the GAME STYLE dialog's ANSWERS PER CARD toggle is switched to MULTIPLE and

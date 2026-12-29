@@ -1,6 +1,6 @@
 /**
  * Game name — the optional custom name a table gives a dealt game
- * (kanban:t_59282425@guy-games).
+ * (kanban:t_59282425@deckless-games).
  *
  * Covers the pure helpers, both engines, the session/result payloads, the
  * PocketBase record mapping and the resume round-trip.

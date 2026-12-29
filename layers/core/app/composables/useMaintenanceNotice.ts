@@ -1,5 +1,5 @@
 /**
- * Deploy maintenance notice driver (kanban:t_367087d0@guy-games).
+ * Deploy maintenance notice driver (kanban:t_367087d0@deckless-games).
  *
  * box-deploy's `notice` step creates ONE record in PocketBase's
  * `maintenance_notices` collection before every swap (the collection has a

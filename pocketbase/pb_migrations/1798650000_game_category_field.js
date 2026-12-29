@@ -1,7 +1,7 @@
 /// <reference path="../pb_data/types.d.ts" />
 //
-// guy-games PocketBase schema — game_sessions.category + game_results.category
-// (kanban:t_24394864@guy-games)
+// deckless-games PocketBase schema — game_sessions.category + game_results.category
+// (kanban:t_24394864@deckless-games)
 //
 // Resume / history cards show the landing-page shelf a game sits on: the
 // category icon + name beside the deck (template) and the custom game name.

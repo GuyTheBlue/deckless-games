@@ -1,7 +1,7 @@
 /// <reference path="../pb_data/types.d.ts" />
 //
-// guy-games PocketBase schema — questions display fields
-// (kanban:t_9b097410@guy-games)
+// deckless-games PocketBase schema — questions display fields
+// (kanban:t_9b097410@deckless-games)
 //
 // The tag vocabulary is simplified: episode-level tags (friends-s1e5) and
 // episode-name tags (the-pilot) are gone. The episode coordinates now live on

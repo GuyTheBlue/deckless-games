@@ -1,5 +1,5 @@
 /**
- * SEO + social cards unit tests (kanban:t_9a32987c@guy-games).
+ * SEO + social cards unit tests (kanban:t_9a32987c@deckless-games).
  *
  * Pure checks on the single source of truth in app/utils/seo.ts, plus the
  * generated 1200×630 Open Graph preview image on disk (PNG header parse — no

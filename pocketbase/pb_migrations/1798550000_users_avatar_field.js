@@ -1,7 +1,7 @@
 /// <reference path="../pb_data/types.d.ts" />
 //
-// guy-games PocketBase schema — users auth rules + users.avatar
-// (card t_4484d2bd, kanban:t_4484d2bd@guy-games; redo of t_3a19d3f6)
+// deckless-games PocketBase schema — users auth rules + users.avatar
+// (card t_4484d2bd, kanban:t_4484d2bd@deckless-games; redo of t_3a19d3f6)
 //
 // The users auth collection ships with PocketBase; this migration guarantees
 // the optional avatar file field exists and is configured as an image upload:

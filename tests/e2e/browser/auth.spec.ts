@@ -11,7 +11,7 @@ import type { TestIdentity } from './helpers'
 import type { Page } from '@playwright/test'
 
 /**
- * Browser E2E — auth flow against the real PocketBase (kanban:t_44072903@guy-games).
+ * Browser E2E — auth flow against the real PocketBase (kanban:t_44072903@deckless-games).
  * Covers: guard redirects · register · /api/auth/me · admin gate · logout ·
  * wrong password · login · duplicate email.
  */

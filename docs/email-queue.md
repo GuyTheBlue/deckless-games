@@ -1,6 +1,6 @@
 # Email queue — transactional mail for Guy's Games
 
-Ported from tappdraw's email queue (`kanban:t_f6fe2119@guy-games`). Every
+Ported from tappdraw's email queue (`kanban:t_f6fe2119@deckless-games`). Every
 transactional email goes through one outbox collection (`email_queue`) and
 PocketBase's built-in mailer sends it in the background, so no HTTP handler
 ever waits on an SMTP server.

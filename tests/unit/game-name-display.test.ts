@@ -2,7 +2,7 @@
 /**
  * Landing lists — the game name shows on CONTINUE and GAME HISTORY, falling
  * back to the deck name when no custom name was given
- * (kanban:t_59282425@guy-games).
+ * (kanban:t_59282425@deckless-games).
  */
 import { describe, expect, it } from 'vitest'
 import { mountSuspended } from '@nuxt/test-utils/runtime'

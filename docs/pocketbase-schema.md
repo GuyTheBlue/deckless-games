@@ -1,6 +1,6 @@
-# PocketBase schema — guy-games (7-collection design)
+# PocketBase schema — deckless-games (7-collection design)
 
-**Card:** `t_25d7976c@guy-games` · **Date:** 2026-12-28 · **Author:** grunter
+**Card:** `t_25d7976c@deckless-games` · **Date:** 2026-12-28 · **Author:** grunter
 **Verified against:** PocketBase **0.40.6** — fresh instance, `pocketbase migrate up`,
 then the importer with 822 Friends questions (§11 has the measured output)
 
@@ -342,7 +342,7 @@ these names from the bank: `"season 3"` → `friends-s3` with `parent = friends`
 the question's display coordinates produce `friends-s1e5` (`parent` = the season tag)
 and the episode-title slug (`the-pilot`, category `name`).
 
-**Restored identification tags (card `t_6e0a81e4@guy-games`) — measured:**
+**Restored identification tags (card `t_6e0a81e4@deckless-games`) — measured:**
 `node scripts/pocketbase-import.mjs --pack friends --clean` →
 `{"tagsCreated":472,"tagsDeleted":0,"questionsCreated":1180,"questionsDeleted":1180}`
 → `questions 1180 · tags 507 · packs 4` (236 `episode` + 236 `name` added to the 35
@@ -440,7 +440,7 @@ id), 4 decks + 23 slots:
 Slot colours come from the app's 8-colour palette, wrapping for slot 9+; slot titles are
 empty on the shipped decks.
 
-### Deck storage wiring (`t_3cc51be8@guy-games`)
+### Deck storage wiring (`t_3cc51be8@deckless-games`)
 
 - **Reading + writing** goes through the Nuxt routes, always with the caller's session
   cookie (`useServerPocketBase`), so the same code path works in SSR and the browser:
@@ -458,7 +458,7 @@ empty on the shipped decks.
   PocketBase record id. Custom decks leave `slug` EMPTY — the unique `slug` index is
   global across users, so two players naming a deck the same thing must not collide on it.
 - **Client side** `useDecks()` (`app/composables/useDecks.ts`) loads the list, keeps the
-  custom list in localStorage (`guy-games:card-reading:decks`) as the offline cache, saves
+  custom list in localStorage (`deckless-games:card-reading:decks`) as the offline cache, saves
   optimistically then POST/PUTs in the background (queued per deck), and degrades to the
   shipped code defaults (`defaultCardReadingDecks()`) + local cache when PocketBase is
   unreachable. A deck saved while signed out (or offline) carries a pending id
@@ -483,7 +483,7 @@ There are **no** per-turn / per-question child collections (the dropped `game_tu
 `game_turn_questions`); `game_sessions` keeps the pointers and the frozen snapshots, and
 `game_results` keeps the outcome numbers.
 
-### 9.1 Session wiring (`t_b3afbd6e@guy-games`)
+### 9.1 Session wiring (`t_b3afbd6e@deckless-games`)
 
 The pointers alone cannot rebuild a game — where the table *is* is not what is *on the
 table*. So `game_sessions.state` carries the deal:
@@ -740,7 +740,7 @@ existed in this repo. The only importer input is `data/*-questions.json`.
 
 ---
 
-## 14. App wiring — `useQuestions()` (card `t_f610ec77@guy-games`)
+## 14. App wiring — `useQuestions()` (card `t_f610ec77@deckless-games`)
 
 The Nuxt app's `app/composables/useQuestions.ts` reads the bank from PocketBase
 instead of globbing the JSON files. Reads only — both collections are
@@ -786,7 +786,7 @@ warning and still deals; the dealt card shows a real Friends question.
 
 ---
 
-## 15. Verification — session wiring (`t_b3afbd6e@guy-games`)
+## 15. Verification — session wiring (`t_b3afbd6e@deckless-games`)
 
 Unit tier — `tests/unit/session-records.test.ts` (26), `tests/unit/use-game-sessions.test.ts`
 (16), `tests/unit/card-reading-sessions.test.ts` (6: deal → POST, pick/reveal/mark → PATCHes,

@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test'
 import { pbAdmin, waitForHydration } from './helpers'
 
 /**
- * Browser E2E — deploy maintenance notice (kanban:t_367087d0@guy-games).
+ * Browser E2E — deploy maintenance notice (kanban:t_367087d0@deckless-games).
  *
  * Mirrors what box-deploy's `notice` step does before a swap: create ONE
  * record in PocketBase's `maintenance_notices` collection through the

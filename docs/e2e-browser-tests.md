@@ -1,6 +1,6 @@
 # Browser E2E tests — real Chrome, real Nuxt app, real PocketBase
 
-`kanban:t_44072903@guy-games` — layered on top of the 46 integration tests in
+`kanban:t_44072903@deckless-games` — layered on top of the 46 integration tests in
 `tests/integration/` (which exercise the server handlers directly). The
 browser tier drives the ACTUAL pages the player sees, with the real PocketBase
 behind them.
@@ -26,7 +26,7 @@ One command starts everything and tears it down:
 5. Playwright runs the specs in real **Google Chrome** (`channel: 'chrome'` —
    Playwright 1.62+ no longer ships Chromium for macOS 13).
 6. Teardown kills both processes and deletes `tests/e2e/.tmp`; every spec also
-   cleans its own `test-e2e-<suite>-*@guy-games.test` users + `TEST-E2E-` decks
+   cleans its own `test-e2e-<suite>-*@deckless-games.test` users + `TEST-E2E-` decks
    from PocketBase in `afterAll`.
 
 `scripts/e2e-stack.mjs` is Playwright's `webServer` command. An already-running
@@ -44,7 +44,7 @@ gets a fresh one.
 
 ## Helpers (`tests/e2e/browser/helpers.ts`)
 
-- `makeIdentity(suite)` — unique `test-e2e-<suite>-<salt>@guy-games.test`
+- `makeIdentity(suite)` — unique `test-e2e-<suite>-<salt>@deckless-games.test`
   player, password `GgTestUser123!`.
 - `registerViaUi` / `loginViaUi` / `logoutViaUi` — drive the real forms; wait
   for Vue hydration (`#__nuxt.__vue_app__`) so SSR markup is interactive.
