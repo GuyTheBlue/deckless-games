@@ -590,9 +590,22 @@ function onGoTo(index: number) {
   goTo(index)
 }
 
-useSeoMeta({
-  title: "Clever Decks — Deckless Card Bored Games",
-  description: 'Friends trivia, read out loud: reveal the answer, mark it right or wrong, jump between cards freely.'
+usePageSeo({
+  title: CLEVER_DECKS_PAGE_TITLE,
+  description: CLEVER_DECKS_DESCRIPTION
+})
+
+// schema.org Game for Clever Decks (kanban:t_9a32987c@guy-games) — pairs with
+// the site-wide WebApplication JSON-LD injected in app.vue.
+const origin = useSiteOrigin()
+useHead({
+  script: [
+    {
+      key: 'jsonld-game-clever-decks',
+      type: 'application/ld+json',
+      innerHTML: serializeJsonLd(buildCleverDecksGameJsonLd(origin))
+    }
+  ]
 })
 </script>
 

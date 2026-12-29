@@ -1,5 +1,16 @@
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
+import {
+  DEFAULT_DESCRIPTION,
+  OG_IMAGE_ALT,
+  OG_IMAGE_HEIGHT,
+  OG_IMAGE_PATH,
+  OG_IMAGE_WIDTH,
+  SEO_KEYWORDS_META,
+  SITE_AUTHOR,
+  SITE_NAME,
+  SITE_TAGLINE
+} from './app/utils/seo'
 
 /**
  * Skin selection (L1). One folder per skin under themes/<skin>/ holds a
@@ -101,7 +112,24 @@ export default defineNuxtConfig({
       meta: [
         { name: 'theme-color', content: skinTheme.theme_color },
         { name: 'viewport', content: 'width=device-width, initial-scale=1, viewport-fit=cover' },
-        { name: 'description', content: skinTheme.description ?? "Can't see? No deck? No problem! Retro 8-bit games by Gsquared." },
+        // Site-wide SEO defaults — pages override title/description/og/twitter
+        // and canonical through usePageSeo().
+        { name: 'description', content: DEFAULT_DESCRIPTION },
+        { name: 'keywords', content: SEO_KEYWORDS_META },
+        { name: 'author', content: SITE_AUTHOR },
+        { name: 'robots', content: 'index, follow' },
+        { property: 'og:site_name', content: SITE_NAME },
+        { property: 'og:type', content: 'website' },
+        { property: 'og:title', content: `${SITE_NAME} — ${SITE_TAGLINE}` },
+        { property: 'og:description', content: DEFAULT_DESCRIPTION },
+        { property: 'og:image', content: OG_IMAGE_PATH },
+        { property: 'og:image:width', content: String(OG_IMAGE_WIDTH) },
+        { property: 'og:image:height', content: String(OG_IMAGE_HEIGHT) },
+        { property: 'og:image:alt', content: OG_IMAGE_ALT },
+        { name: 'twitter:card', content: 'summary_large_image' },
+        { name: 'twitter:title', content: `${SITE_NAME} — ${SITE_TAGLINE}` },
+        { name: 'twitter:description', content: DEFAULT_DESCRIPTION },
+        { name: 'twitter:image', content: OG_IMAGE_PATH },
         { name: 'apple-mobile-web-app-capable', content: 'yes' }
       ],
       link: [
@@ -119,6 +147,10 @@ export default defineNuxtConfig({
     pocketbaseAdminEmail: process.env.NUXT_POCKETBASE_ADMIN_EMAIL || '',
     pocketbaseAdminPassword: process.env.NUXT_POCKETBASE_ADMIN_PASSWORD || '',
     public: {
+      // Public origin of this app (canonical URLs, og:url, absolute og:image).
+      // Overridable at runtime with NUXT_PUBLIC_SITE_URL; empty = use the
+      // request's own origin (dev / preview). See app/composables/useSiteOrigin.ts.
+      siteUrl: process.env.NUXT_PUBLIC_SITE_URL || '',
       // PocketBase base URL — overridable at runtime with NUXT_PUBLIC_POCKETBASE_URL.
       pocketBaseUrl: process.env.NUXT_PUBLIC_POCKETBASE_URL || 'http://127.0.0.1:8090',
       // Layer feature flags — read by the UI (games registry, page guards) so a

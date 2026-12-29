@@ -68,8 +68,9 @@ const isLastCard = computed(() => (
 // A card is face-up once every question on it is revealed.
 const cardRevealed = computed(() => !!card.value && card.value.questions.some(q => q.revealed))
 
-useSeoMeta({
-  title: () => `${game.title} — Deckless Card Bored Games`
+usePageSeo({
+  title: () => `${game.title} — Deckless Card Bored Games`,
+  description: () => `${game.title} — a retro 8-bit game on Deckless Card Bored Games.`
 })
 </script>
 

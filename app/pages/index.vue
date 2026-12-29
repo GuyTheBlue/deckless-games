@@ -41,9 +41,23 @@ function onDeleteSession(id: string) {
   void removeSession(id)
 }
 
-useSeoMeta({
+usePageSeo({
   title: "Deckless Card Bored Games — Can't see? No deck? No problem!",
-  description: "Can't see? No deck? No problem! Retro 8-bit games by Gsquared. Pick a game and press start."
+  description: DEFAULT_DESCRIPTION
+})
+
+// Game JSON-LD for Clever Decks on the public landing page too (the game
+// route itself redirects anonymous visitors to /login, so this is the copy
+// crawlers can always read). The game page carries the same block.
+const origin = useSiteOrigin()
+useHead({
+  script: [
+    {
+      key: 'jsonld-game-clever-decks',
+      type: 'application/ld+json',
+      innerHTML: serializeJsonLd(buildCleverDecksGameJsonLd(origin))
+    }
+  ]
 })
 </script>
 

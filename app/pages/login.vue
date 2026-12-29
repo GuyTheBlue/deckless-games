@@ -6,9 +6,10 @@ import { BTN_GHOST, BTN_PRIMARY, CARD_UI, INPUT_UI } from '~/utils/nes-ui'
 // Email + password sign-in against PocketBase (via POST /api/auth/login).
 // A `?redirect=` query sends the player back to the page the guard bounced
 // them from — same-origin paths only. `?reset=1` shows a post-reset notice.
-useSeoMeta({
+usePageSeo({
   title: "Sign In — Deckless Card Bored Games",
-  description: 'Sign in to your Deckless Card Bored Games account.'
+  description: 'Sign in to your Deckless Card Bored Games account.',
+  robots: 'noindex, nofollow'
 })
 
 const route = useRoute()
