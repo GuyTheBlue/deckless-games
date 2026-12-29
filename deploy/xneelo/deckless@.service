@@ -1,0 +1,41 @@
+# /etc/systemd/system/deckless@.service
+# Deckless Card Bored Games — Nuxt/Nitro app on the xneelo box (154.65.97.160).
+# Template unit: the instance name IS the release (commit sha); the ACTIVE
+# enabled instance is the live release. Swap = disable/stop old, enable/start
+# new (box-deploy swap does this). No `current` symlink switch.
+#
+# App listens on 127.0.0.1:3040 (kgcstaff=3000, demo=3020, sandbox=3030 are
+# taken). PocketBase for this app is pocketbase-deckless.service on :8093.
+[Unit]
+Description=Deckless Card Bored Games app - release %i (Nuxt/Nitro)
+Documentation=file:/opt/deckless/LAYOUT.md
+After=network-online.target pocketbase-deckless.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=deckless
+Group=deckless
+WorkingDirectory=/opt/deckless/releases/%i
+# Defaults first; EnvironmentFile lines AFTER them so app.env / release.env win
+# (systemd applies Environment= and EnvironmentFile= in the order written).
+Environment=NODE_ENV=production
+Environment=HOST=127.0.0.1
+Environment=PORT=3040
+Environment=NITRO_HOST=127.0.0.1
+Environment=NITRO_PORT=3040
+# runtime env: NUXT_* values (0600 deckless:deckless)
+EnvironmentFile=/opt/deckless/shared/app.env
+# optional per-release override (e.g. PORT=3050 for a rollback instance)
+EnvironmentFile=-/opt/deckless/releases/%i/release.env
+ExecStart=/opt/deckless/shared/run-release.sh %i
+Restart=on-failure
+RestartSec=5s
+KillSignal=SIGTERM
+TimeoutStopSec=20
+LimitNOFILE=4096
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target

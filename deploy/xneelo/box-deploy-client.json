@@ -1,0 +1,49 @@
+{
+  "deckless": {
+    "box": "xneelo",
+    "hostname": "deckless-card-bored-games.g-squared.co.za",
+    "port": 3040,
+    "skin": "default",
+    "release_path": "/opt/deckless/releases",
+    "shared_path": "/opt/deckless/shared",
+    "owner": "deckless:deckless",
+    "service": {
+      "template": "deckless@.service",
+      "env_file": "/opt/deckless/shared/app.env",
+      "release_env": "release.env",
+      "required_env": [
+        "NUXT_PUBLIC_POCKETBASE_URL",
+        "NUXT_PUBLIC_SITE_URL",
+        "NUXT_POCKETBASE_ADMIN_EMAIL",
+        "NUXT_POCKETBASE_ADMIN_PASSWORD"
+      ]
+    },
+    "pocketbase": {
+      "instance": "pb-deckless",
+      "service": "pocketbase-deckless.service",
+      "port": 8093,
+      "url": "https://pb-deckless-games.g-squared.co.za",
+      "dir": "/opt/pb-deckless",
+      "data_dir": "pb_data",
+      "db_file": "data.db",
+      "backup_dir": "/opt/pb-backups",
+      "migrations": "pocketbase/pb_migrations",
+      "hooks": "pocketbase/pb_hooks",
+      "exclude_migrations": []
+    },
+    "build": {
+      "repo": "/Volumes/CaseSensitiveWorkspace/Nuxt/guy-games",
+      "command": "pnpm build",
+      "env": {
+        "DEPLOYED_STORE": "",
+        "DEPLOYED_SKIN": "default"
+      },
+      "output_dir": ".output",
+      "node_version": "v22.23.5",
+      "gates": ["lint", "typecheck", "test"]
+    },
+    "notice": {
+      "grace_seconds": 60
+    }
+  }
+}
