@@ -55,6 +55,26 @@ export async function waitForHydration(page: Page): Promise<void> {
   await page.waitForFunction(() => Boolean((document.querySelector('#__nuxt') as (HTMLElement & { __vue_app__?: unknown }) | null)?.__vue_app__))
 }
 
+/**
+ * Fill a field once hydration has settled. On a cold dev-server load hydration
+ * can still be replacing the SSR DOM while Playwright fills the form, which
+ * wipes the value and leaves the submit button clicking an empty form (the
+ * first E2E spec in a run used to sit on /register forever). Fill, confirm the
+ * value stuck, give hydration a beat, confirm again — retry until it holds.
+ */
+export async function fillStable(page: Page, selector: string, value: string): Promise<void> {
+  for (let attempt = 0; attempt < 20; attempt++) {
+    await page.fill(selector, value)
+    if (await page.inputValue(selector) !== value) {
+      await page.waitForTimeout(150)
+      continue
+    }
+    await page.waitForTimeout(150)
+    if (await page.inputValue(selector) === value) return
+  }
+  throw new Error(`Field ${selector} kept losing its value — hydration never settled`)
+}
+
 /* -------------------------------------------------------------------------- */
 /* Browser flows                                                              */
 /* -------------------------------------------------------------------------- */
@@ -63,10 +83,10 @@ export async function waitForHydration(page: Page): Promise<void> {
 export async function registerViaUi(page: Page, user: TestIdentity, options: { url?: string } = {}): Promise<void> {
   await page.goto(options.url || '/register')
   await waitForHydration(page)
-  await page.fill('#register-name', user.name)
-  await page.fill('#register-email', user.email)
-  await page.fill('#register-password', user.password)
-  await page.fill('#register-confirm', user.password)
+  await fillStable(page, '#register-name', user.name)
+  await fillStable(page, '#register-email', user.email)
+  await fillStable(page, '#register-password', user.password)
+  await fillStable(page, '#register-confirm', user.password)
   await page.click('[data-register-submit]')
   await page.waitForURL(url => new URL(url).pathname !== '/register')
   await waitForHydration(page)
@@ -76,8 +96,8 @@ export async function registerViaUi(page: Page, user: TestIdentity, options: { u
 export async function loginViaUi(page: Page, user: Pick<TestIdentity, 'email' | 'password'>): Promise<void> {
   await page.goto('/login')
   await waitForHydration(page)
-  await page.fill('#login-email', user.email)
-  await page.fill('#login-password', user.password)
+  await fillStable(page, '#login-email', user.email)
+  await fillStable(page, '#login-password', user.password)
   await page.click('[data-login-submit]')
   await page.waitForURL(url => new URL(url).pathname !== '/login')
   await waitForHydration(page)

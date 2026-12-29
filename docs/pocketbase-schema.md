@@ -109,6 +109,7 @@ Migration chain (`pocketbase migrate up` applies all 8 in this order):
 | `1798545000_bind_game_deck_relations.js` | backstop: attaches `deck` to sessions/results if the decks migration sorted after them (no-op otherwise) |
 | `1798560000_game_sessions_state_field.js` | adds `game_sessions.state` (json 256 KB) — the resume snapshot (§9) |
 | `1798580000_users_role_field.js` | adds `users.role` select (`player` \| `admin`) + backfills existing users with `player` |
+| `1798630000_game_sessions_name_field.js` | adds optional `name` text(60) to `game_sessions` + `game_results` (custom game name from the deal dialog) |
 
 Plus hooks in `pocketbase/pb_hooks/`:
 
@@ -250,6 +251,7 @@ Rules: list/view `deck.is_system = true || (@request.auth.id != "" && deck.owner
 | `owner` | relation → users (cascade delete) | no | |
 | `deck` | relation → decks (no cascade) | no | Blanked if the deck is deleted |
 | `deck_name` | text(60) | no | Snapshot so the game stays readable |
+| `name` | text(60) | no | Optional custom game name given at deal time (empty = use `deck_name`) |
 | `game_type` | select[one-for-one \| free-play] | yes | |
 | `status` | select[playing \| finished \| abandoned] | yes | |
 | `questions_per_card` | number int (1–50) | yes | |
@@ -278,6 +280,7 @@ Rules: all five `@request.auth.id != "" && owner = @request.auth.id`
 | `owner` | relation → users (cascade delete) | no | |
 | `deck` | relation → decks (no cascade) | no | |
 | `deck_name` | text(60) | no | |
+| `name` | text(60) | no | Optional custom game name copied from the session (empty = use `deck_name`) |
 | `game_type` | select[one-for-one \| free-play] | yes | |
 | `started_at` | date | yes | |
 | `finished_at` | date | yes | |

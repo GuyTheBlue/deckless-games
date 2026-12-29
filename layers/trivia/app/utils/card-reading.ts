@@ -50,6 +50,7 @@ import type {
   QuestionDifficulty,
   ReaderMode
 } from '../../../../app/types/game'
+import { normaliseGameName } from './game-name'
 import { normaliseTags, slotPool } from './question-tags'
 import { shuffle } from './trivia-engine'
 
@@ -255,6 +256,8 @@ export function playerCountText(count: number): string {
 /** Everything the setup screen hands to `createCardReadingSession`. */
 export interface CardReadingOptions {
   gameId?: string
+  /** Optional custom name for this game ('' = none; UI falls back to the deck name). */
+  name?: string
   difficulty?: QuestionDifficulty | 'all'
   /** X — questions per card. */
   questionsPerCard?: number
@@ -438,6 +441,8 @@ export function createCardReadingSession(
   return {
     id: `reading-${now.getTime()}-${Math.floor(Math.random() * 1e6).toString(36)}`,
     gameId: options.gameId ?? 'card-reading',
+    // The table's optional custom name, frozen with the deal ('' = none).
+    name: normaliseGameName(options.name),
     startedAt: now.toISOString(),
     finishedAt: null,
     cards,

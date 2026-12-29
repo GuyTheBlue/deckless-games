@@ -94,6 +94,7 @@ test.describe('browser e2e — questions + decks', () => {
 
     // Deal the cards: the game starts with 6 turns dealt from the PB bank.
     await page.click('[aria-label="Deal the cards"]')
+    await page.click('[data-deal-continue]')
     await page.waitForSelector('.gg-rcard')
     await expect(page.locator('.gg-cr__sub').first()).toContainText('CARD 1 OF 6')
     await expect(page.locator('[data-card-count]')).toContainText('6 CARDS IN THE DECK')

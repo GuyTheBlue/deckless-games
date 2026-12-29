@@ -95,6 +95,8 @@ export type PlayerOrder = 'default' | 'ascending' | 'descending'
 export interface GameSession {
   id: string
   gameId: string
+  /** Optional custom name given at deal time ('' = none; display falls back to the deck name). */
+  name?: string
   startedAt: string
   finishedAt: string | null
   /** The deck. In card-reading mode one card = one turn. */

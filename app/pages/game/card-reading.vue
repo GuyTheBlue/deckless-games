@@ -366,6 +366,18 @@ const answererName = computed(() => {
   return answerer.value?.name ?? null
 })
 
+/**
+ * In-game title: the custom game name when the table gave one, otherwise the
+ * deck the game was dealt from. Empty on the setup screen (no game in play).
+ */
+const gameTitle = computed(() => {
+  if (phase.value === 'setup') return ''
+  const active = liveSession.value
+  const custom = active ? String((active as { name?: string }).name ?? '').trim() : ''
+  if (custom) return custom
+  return String(gameMeta.value?.deckName ?? '').trim()
+})
+
 const subtitle = computed(() => {
   if (phase.value === 'setup' || !playing.value) return 'READ IT OUT LOUD · REVEAL · MARK IT'
   if (playing.value === 'free-play') {
@@ -404,6 +416,7 @@ function onStart(payload: CardReadingConfig) {
     clear()
     const colours = activePlayerColours(settings.value)
     freePlay.start({
+      name: payload.name ?? '',
       difficulty: payload.difficulty,
       questionsPerCard: payload.questionsPerCard,
       turns: payload.turns,
@@ -416,7 +429,7 @@ function onStart(payload: CardReadingConfig) {
   }
   else {
     freePlay.clear()
-    start(payload)
+    start({ ...payload, name: payload.name ?? '' })
   }
   showSetup.value = false
 }
@@ -559,6 +572,9 @@ useSeoMeta({
       <h1 class="gg-cr__title font-pixel">
         CLEVER DECKS
       </h1>
+      <p v-if="gameTitle" class="gg-cr__game font-pixel" data-game-name>
+        {{ gameTitle }}
+      </p>
       <p class="gg-cr__sub font-pixel">
         {{ subtitle }}
       </p>
@@ -790,6 +806,13 @@ useSeoMeta({
   font-size: 8px;
   letter-spacing: 0.12em;
   color: var(--color-nes-cyan);
+}
+
+.gg-cr__game {
+  font-size: 10px;
+  letter-spacing: 0.1em;
+  color: var(--color-nes-white);
+  text-transform: uppercase;
 }
 
 /* Mobile: one column, card first, scoreboard + controls below. */

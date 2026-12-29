@@ -109,6 +109,25 @@ function buttonWithText(wrapper: Awaited<ReturnType<typeof mountPage>>, text: st
   return wrapper.findAll('button').find(button => button.text().includes(text))
 }
 
+/** Click DEAL THE CARDS and confirm the deal dialog's CONTINUE (optional name). */
+async function dealCards(wrapper: Awaited<ReturnType<typeof mountPage>>, name = '') {
+  await wrapper.find('[aria-label="Deal the cards"]').trigger('click')
+  await nextTick()
+  if (name) {
+    const all = Array.from(document.querySelectorAll<HTMLInputElement>('[data-deal-name]'))
+    const input = all.at(-1)
+    if (!input) throw new Error('deal dialog did not open')
+    input.value = name
+    input.dispatchEvent(new Event('input'))
+    await nextTick()
+  }
+  const buttons = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-deal-continue]'))
+  const confirm = buttons.at(-1)
+  if (!confirm) throw new Error('deal dialog did not open')
+  confirm.click()
+  await nextTick()
+}
+
 /** A custom Free Play deck in this device's cache, one question on one card. */
 function cacheFreePlayDeck() {
   writeCustomDecks(window.localStorage, [{
@@ -178,8 +197,7 @@ describe('card-reading page — session persistence', () => {
     // Open the Friends Trivia 6 template (6 cards × 6 questions) and deal it.
     await wrapper.find('[aria-label="Open Friends Trivia 6"]').trigger('click')
     await nextTick()
-    await wrapper.find('[aria-label="Deal the cards"]').trigger('click')
-    await nextTick()
+    await dealCards(wrapper)
 
     // 1. the deal creates the session row with the resume snapshot
     await vi.waitFor(() => {
@@ -260,13 +278,51 @@ describe('card-reading page — session persistence', () => {
     expect(finish.body.result.duration_seconds).toBeGreaterThanOrEqual(0)
   })
 
+  it('stores the game name typed in the deal dialog on the session and the result', async () => {
+    const wrapper = await mountPage()
+
+    await wrapper.find('[aria-label="Open Friends Trivia 6"]').trigger('click')
+    await nextTick()
+    await dealCards(wrapper, 'Sunday Night Trivia')
+    await vi.waitFor(() => {
+      expect(writes.some(write => write.method === 'POST' && write.path === '/api/sessions')).toBe(true)
+    })
+    const created = writes.find(write => write.method === 'POST' && write.path === '/api/sessions')!
+    expect(created.body.name).toBe('Sunday Night Trivia')
+    expect(created.body.deck_name).toBe('Friends Trivia 6')
+
+    // The in-game title shows the custom name.
+    expect(wrapper.find('[data-game-name]').text()).toBe('Sunday Night Trivia')
+
+    // Finishing copies the name onto the result row.
+    for (let turn = 1; turn <= 6; turn++) {
+      await wrapper.find('[aria-label="Pick question 1 on this card"]').trigger('click')
+      await nextTick()
+      await buttonWithText(wrapper, 'REVEAL ANSWER')!.trigger('click')
+      await nextTick()
+      await wrapper.find('[data-mark="correct"]').trigger('click')
+      await nextTick()
+      if (turn < 6) {
+        await wrapper.find('[aria-label="Next turn"]').trigger('click')
+        await nextTick()
+      }
+    }
+    await buttonWithText(wrapper, 'SEE FINAL SCORE')!.trigger('click')
+    await nextTick()
+    await vi.waitFor(() => {
+      expect(writes.some(write => write.path === '/api/sessions/ses000000000001/finish')).toBe(true)
+    })
+    const finish = writes.find(write => write.path === '/api/sessions/ses000000000001/finish')!
+    expect(finish.body.session.name).toBe('Sunday Night Trivia')
+    expect(finish.body.result.name).toBe('Sunday Night Trivia')
+  })
+
   it('abandons the session in flight on EXIT → DON\'T SAVE', async () => {
     const wrapper = await mountPage()
 
     await wrapper.find('[aria-label="Open Friends Trivia 6"]').trigger('click')
     await nextTick()
-    await wrapper.find('[aria-label="Deal the cards"]').trigger('click')
-    await nextTick()
+    await dealCards(wrapper)
     await vi.waitFor(() => {
       expect(writes.some(write => write.method === 'POST' && write.path === '/api/sessions')).toBe(true)
     })
@@ -294,8 +350,7 @@ describe('card-reading page — session persistence', () => {
 
     await wrapper.find('[aria-label="Open Friends Trivia 6"]').trigger('click')
     await nextTick()
-    await wrapper.find('[aria-label="Deal the cards"]').trigger('click')
-    await nextTick()
+    await dealCards(wrapper)
     await vi.waitFor(() => {
       expect(writes.some(write => write.method === 'POST' && write.path === '/api/sessions')).toBe(true)
     })
@@ -328,8 +383,7 @@ describe('card-reading page — session persistence', () => {
     // First game on Friends Trivia 6: deal, then EXIT → SAVE.
     await wrapper.find('[aria-label="Open Friends Trivia 6"]').trigger('click')
     await nextTick()
-    await wrapper.find('[aria-label="Deal the cards"]').trigger('click')
-    await nextTick()
+    await dealCards(wrapper)
     await vi.waitFor(() => {
       expect(writes.filter(write => write.method === 'POST' && write.path === '/api/sessions')).toHaveLength(1)
     })
@@ -342,8 +396,7 @@ describe('card-reading page — session persistence', () => {
     // Second game on the SAME deck: deal again — a second session row is created.
     await wrapper.find('[aria-label="Open Friends Trivia 6"]').trigger('click')
     await nextTick()
-    await wrapper.find('[aria-label="Deal the cards"]').trigger('click')
-    await nextTick()
+    await dealCards(wrapper)
     await vi.waitFor(() => {
       expect(writes.filter(write => write.method === 'POST' && write.path === '/api/sessions')).toHaveLength(2)
     })
@@ -361,8 +414,7 @@ describe('card-reading page — session persistence', () => {
     })
     await wrapper.find('[aria-label="Open Free Play Run"]').trigger('click')
     await nextTick()
-    await wrapper.find('[aria-label="Deal the cards"]').trigger('click')
-    await nextTick()
+    await dealCards(wrapper)
 
     await vi.waitFor(() => {
       expect(writes.some(write => write.method === 'POST' && write.path === '/api/sessions')).toBe(true)

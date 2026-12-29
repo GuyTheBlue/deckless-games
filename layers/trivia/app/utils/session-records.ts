@@ -66,6 +66,7 @@ import {
   playerStats,
   sessionSummary
 } from './free-play'
+import { gameDisplayName, normaliseGameName } from './game-name'
 import type { FreePlayCard, FreePlayPlayer, FreePlayQuestion, FreePlaySession } from './free-play'
 
 /* -------------------------------------------------------------------------- */
@@ -81,6 +82,8 @@ export interface PbGameSessionRecord {
   owner?: string
   deck?: string
   deck_name?: string
+  /** Optional custom game name given at deal time ('' = none; display falls back to deck_name). */
+  name?: string
   game_type?: string
   status?: string
   questions_per_card?: number
@@ -109,6 +112,8 @@ export interface PbGameResultRecord {
   owner?: string
   deck?: string
   deck_name?: string
+  /** Optional custom game name given at deal time ('' = none; display falls back to deck_name). */
+  name?: string
   game_type?: string
   started_at?: string
   finished_at?: string
@@ -200,6 +205,11 @@ export function normaliseSessionStatus(value: unknown): SessionStatus {
 export function sessionDeckName(value: unknown): string {
   if (typeof value !== 'string') return ''
   return value.trim().replace(/\s+/g, ' ').slice(0, 60)
+}
+
+/** Custom game name for the snapshot columns (capped at the column width; '' = none). */
+export function sessionGameName(value: unknown): string {
+  return normaliseGameName(value)
 }
 
 /** The seat colour for one seat out of a colour list, defaulting to the palette. */
@@ -413,6 +423,8 @@ export interface SessionWritePayload {
   /** Deck REFERENCE: system deck slug or custom deck record id ('' = none). */
   deck: string
   deck_name: string
+  /** Optional custom game name given at deal time ('' = none). */
+  name: string
   state: SessionSnapshot
 }
 
@@ -468,6 +480,7 @@ export function cardReadingPayload(
     finished_at: finishedAt,
     deck: String(meta.deckId ?? '').trim(),
     deck_name: sessionDeckName(meta.deckName),
+    name: sessionGameName(session.name),
     state: snapshotFromGameSession(session)
   }
 }
@@ -518,6 +531,7 @@ export function freePlayPayload(
     finished_at: finishedAt,
     deck: String(meta.deckId ?? '').trim(),
     deck_name: sessionDeckName(meta.deckName),
+    name: sessionGameName(session.name),
     state: snapshotFromFreePlaySession(session)
   }
 }
@@ -539,6 +553,8 @@ export interface ResultSeat {
 export interface ResultWritePayload {
   deck: string
   deck_name: string
+  /** Optional custom game name given at deal time ('' = none). */
+  name: string
   game_type: GameType
   started_at: string
   finished_at: string
@@ -576,6 +592,7 @@ export function cardReadingResult(session: GameSession, meta: SessionMeta = {}):
   return {
     deck: String(meta.deckId ?? '').trim(),
     deck_name: sessionDeckName(meta.deckName),
+    name: sessionGameName(session.name),
     game_type: 'one-for-one',
     started_at: startedAt,
     finished_at: finishedAt,
@@ -607,6 +624,7 @@ export function freePlayResult(session: FreePlaySession, meta: SessionMeta = {})
   return {
     deck: String(meta.deckId ?? '').trim(),
     deck_name: sessionDeckName(meta.deckName),
+    name: sessionGameName(session.name),
     game_type: 'free-play',
     started_at: startedAt,
     finished_at: finishedAt,
@@ -627,6 +645,8 @@ export function freePlayResult(session: FreePlaySession, meta: SessionMeta = {})
 /** One unfinished game on the landing page's CONTINUE list. */
 export interface SessionSummary {
   id: string
+  /** Display name: the custom game name, or the deck name when none was given. */
+  name: string
   deckName: string
   gameType: GameType
   status: SessionStatus
@@ -644,6 +664,8 @@ export interface SessionSummary {
 export interface ResultSummary {
   id: string
   sessionId: string
+  /** Display name: the custom game name, or the deck name when none was given. */
+  name: string
   deckName: string
   gameType: GameType
   startedAt: string
@@ -663,9 +685,11 @@ export function sessionSummaryFromRecord(record: PbGameSessionRecord | null | un
   const id = String(record.id ?? '').trim()
   if (!id) return null
   const seats = seatsFromRecord(record.players)
+  const deckName = sessionDeckName(record.deck_name) || 'Custom deck'
   return {
     id,
-    deckName: sessionDeckName(record.deck_name) || 'Custom deck',
+    name: gameDisplayName(record.name, deckName),
+    deckName,
     gameType: sessionGameType(record.game_type),
     status: normaliseSessionStatus(record.status),
     players: seats.map(seat => seat.name),
@@ -684,6 +708,7 @@ export function resultSummaryFromRecord(record: PbGameResultRecord | null | unde
   if (!id) return null
   const startedAt = isoDate(record.started_at)
   const finishedAt = isoDate(record.finished_at)
+  const deckName = sessionDeckName(record.deck_name) || 'Custom deck'
   const list = Array.isArray(record.players) ? record.players : []
   const players: ResultSeat[] = []
   for (let index = 0; index < Math.min(list.length, MAX_PLAYERS); index++) {
@@ -706,7 +731,8 @@ export function resultSummaryFromRecord(record: PbGameResultRecord | null | unde
   return {
     id,
     sessionId: String(record.session ?? '').trim(),
-    deckName: sessionDeckName(record.deck_name) || 'Custom deck',
+    name: gameDisplayName(record.name, deckName),
+    deckName,
     gameType: sessionGameType(record.game_type),
     startedAt,
     finishedAt,
@@ -728,6 +754,7 @@ export function resultSummaryFromRecord(record: PbGameResultRecord | null | unde
 export interface CardReadingResume {
   session: GameSession
   config: {
+    name?: string
     difficulty: QuestionDifficulty | 'all'
     questionsPerCard: number
     turns: number
@@ -745,6 +772,7 @@ export interface CardReadingResume {
 export interface FreePlayResume {
   session: FreePlaySession
   config: {
+    name?: string
     difficulty: QuestionDifficulty | 'all'
     questionsPerCard: number
     turns: number
@@ -835,6 +863,7 @@ export function resumeCardReading(
   const session: GameSession = {
     id,
     gameId: 'card-reading',
+    name: sessionGameName(record.name),
     startedAt: isoDate(record.started_at) || new Date().toISOString(),
     finishedAt: isoDate(record.finished_at) || null,
     cards,
@@ -856,6 +885,7 @@ export function resumeCardReading(
   return {
     session,
     config: {
+      name: session.name ?? '',
       difficulty,
       questionsPerCard: perCard,
       turns: cards.length,
@@ -928,6 +958,7 @@ export function resumeFreePlay(
   const session: FreePlaySession = {
     id,
     gameId: 'card-reading',
+    name: sessionGameName(record.name),
     startedAt: isoDate(record.started_at) || new Date().toISOString(),
     finishedAt: isoDate(record.finished_at) || null,
     cards,
@@ -947,6 +978,7 @@ export function resumeFreePlay(
   return {
     session,
     config: {
+      name: session.name ?? '',
       difficulty,
       questionsPerCard: perCard,
       turns: cards.length,
@@ -983,6 +1015,8 @@ export interface SessionRecordFields {
   started_at: string
   finished_at: string
   deck_name: string
+  /** Optional custom game name ('' = none). */
+  name: string
   state: SessionSnapshot | null
 }
 
@@ -1041,6 +1075,7 @@ export function sessionRecordFromBody(body: unknown): SessionRecordFields | null
     started_at: startedAt,
     finished_at: isoDate(source.finished_at),
     deck_name: sessionDeckName(source.deck_name),
+    name: sessionGameName(source.name),
     state: parseSessionSnapshot(source.state)
   }
 }
@@ -1048,6 +1083,8 @@ export function sessionRecordFromBody(body: unknown): SessionRecordFields | null
 /** The fields a `game_results` write sets (session + owner added by the store). */
 export interface ResultRecordFields {
   deck_name: string
+  /** Optional custom game name ('' = none). */
+  name: string
   game_type: GameType
   started_at: string
   finished_at: string
@@ -1094,6 +1131,7 @@ export function resultRecordFromBody(body: unknown): ResultRecordFields | null {
 
   return {
     deck_name: sessionDeckName(source.deck_name),
+    name: sessionGameName(source.name),
     game_type: sessionGameType(source.game_type),
     started_at: startedAt,
     finished_at: finishedAt,

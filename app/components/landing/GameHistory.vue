@@ -44,8 +44,8 @@ function seats(result: ResultSummary): string {
         :data-result="result.id"
       >
         <div class="gg-history__main">
-          <p class="gg-history__deck font-pixel">
-            {{ result.deckName }}
+          <p class="gg-history__deck font-pixel" data-history-name>
+            {{ result.name || result.deckName }}
           </p>
           <p class="gg-history__meta font-pixel">
             <span
@@ -54,6 +54,7 @@ function seats(result: ResultSummary): string {
               aria-label="Closed game"
             >■ CLOSED</span>
             {{ gameTypeLabel(result.gameType) }} · {{ dateLabel(result.finishedAt) }}
+            <span v-if="result.name && result.name !== result.deckName" data-history-deck> · {{ result.deckName }}</span>
           </p>
           <p v-if="result.players.length" class="gg-history__seats font-pixel">
             {{ seats(result) }}

@@ -496,6 +496,7 @@ describe('list rows — summaries for the landing page', () => {
 
     expect(row).toEqual({
       id: 'session00000001',
+      name: 'Friends Trivia 6',
       deckName: 'Friends Trivia 6',
       gameType: 'one-for-one',
       status: 'playing',
@@ -533,6 +534,7 @@ describe('list rows — summaries for the landing page', () => {
     expect(row).toEqual({
       id: 'result000000001',
       sessionId: 'session00000001',
+      name: 'Friends Trivia 6',
       deckName: 'Friends Trivia 6',
       gameType: 'free-play',
       startedAt: '2026-12-28T16:00:00.000Z',

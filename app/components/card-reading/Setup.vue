@@ -15,6 +15,7 @@ import type {
   SlotPackForecast
 } from '~~/layers/trivia/app/utils/card-reading-settings'
 import { MULTIPLE_CHOICE_ROUTE } from '~/utils/games'
+import { normaliseGameName } from '~~/layers/trivia/app/utils/game-name'
 
 // Setup flow for a card-reading game — a card-based walk through the deck:
 //
@@ -50,6 +51,8 @@ export interface CardReadingSetupPayload {
   slotTags: string[][]
   /** Optional title (label) per question slot, index 0 = slot 1 (Q1); '' = none. */
   slotTitles: string[]
+  /** Optional custom game name typed in the deal dialog (absent = no custom name). */
+  name?: string
 }
 
 const props = withDefaults(defineProps<{
@@ -114,6 +117,10 @@ const readerMode = ref<ReaderMode>('rotate')
 const screen = ref<'templates' | 'deck'>('templates')
 /** Which section card's overlay is open (null = none). */
 const section = ref<SectionId | null>(null)
+
+/** The DEAL dialog: what is about to be dealt (name + info) — null when closed. */
+const dealDialog = ref(false)
+const pendingDeal = ref<CardReadingSetupPayload | null>(null)
 
 /** The deck the table is on (undefined = none). */
 const activeDeck = computed(() => props.decks.find(deck => deck.id === props.activeDeckId))
@@ -240,7 +247,7 @@ function showTemplates() {
   screen.value = 'templates'
 }
 
-/** DEAL THE CARDS on the deck card: deal with the card's settings straight away. */
+/** DEAL THE CARDS on the deck card: open the deal dialog (name + info) first. */
 function playDeck() {
   const deck = activeDeck.value
   if (!deck) return
@@ -252,7 +259,37 @@ function playDeck() {
   const next = withPackMaxTurns(applyDeckToSettings(state, deck))
   commit(next)
   emit('deck-applied', deck.id)
-  emit('start', buildPayload(next))
+  // Hold the deal until the table presses CONTINUE in the dialog — CANCEL
+  // leaves the deck card (and its settings) exactly as it was.
+  pendingDeal.value = buildPayload(next)
+  dealDialog.value = true
+}
+
+/** The facts the deal dialog prints about the deal that is waiting on CONTINUE. */
+const dealInfo = computed(() => ({
+  deckName: activeDeck.value?.name ?? '',
+  cards: pendingDeal.value?.turns ?? state.turns,
+  questionsPerCard: pendingDeal.value?.questionsPerCard ?? state.questionsPerCard,
+  questionsInPack: matching.value,
+  difficulty: state.difficulty,
+  players: pendingDeal.value?.players ?? [],
+  gameType: state.gameType
+}))
+
+/** CONTINUE in the deal dialog: deal the cards, carrying the optional name. */
+function confirmDeal(name: string) {
+  const payload = pendingDeal.value
+  dealDialog.value = false
+  pendingDeal.value = null
+  if (!payload) return
+  const clean = normaliseGameName(name)
+  emit('start', clean ? { ...payload, name: clean } : payload)
+}
+
+/** CANCEL in the deal dialog: back to the deck card, nothing dealt. */
+function cancelDeal() {
+  dealDialog.value = false
+  pendingDeal.value = null
 }
 
 /** NEW DECK from scratch: back to the game's default settings, then save + open it. */
@@ -414,6 +451,20 @@ watch(() => props.settings, (next) => {
       :active-deck-id="activeDeckId"
       @pick="pickDeck"
       @new-deck="newDeck"
+    />
+
+    <!-- DEAL THE CARDS — confirm the deal, optionally name the game -->
+    <CardReadingGameNameDialog
+      v-model:open="dealDialog"
+      :deck-name="dealInfo.deckName"
+      :cards="dealInfo.cards"
+      :questions-per-card="dealInfo.questionsPerCard"
+      :questions-in-pack="dealInfo.questionsInPack"
+      :difficulty="dealInfo.difficulty"
+      :players="dealInfo.players"
+      :game-type="dealInfo.gameType"
+      @continue="confirmDeal"
+      @cancel="cancelDeal"
     />
   </div>
 </template>

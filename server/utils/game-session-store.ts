@@ -215,6 +215,8 @@ export async function finishSessionForOwner(
 
   const resultFields = resultRecordFromBody(payload.result)
   if (!resultFields) badRequest('A result needs started_at and finished_at.')
+  // Older clients send no name on the result — keep the session's own name.
+  if (!resultFields.name && fields.name) resultFields.name = fields.name
 
   const resultWrite: Record<string, unknown> = {
     ...resultFields,

@@ -170,6 +170,14 @@ async function mountSetup(props: Record<string, unknown> = {}) {
   })
 }
 
+/** Click DEAL THE CARDS and confirm the deal dialog's CONTINUE. */
+async function dealCards(wrapper: Awaited<ReturnType<typeof mountSetup>>) {
+  await wrapper.find('[aria-label="Deal the cards"]').trigger('click')
+  await nextTick()
+  clickDialog('[data-deal-continue]')
+  await nextTick()
+}
+
 /**
  * Do what the page does with the setup flow's emits: mirror the settings and
  * the active deck back in as props, so the flow can move on.
@@ -1267,7 +1275,7 @@ describe('card-reading setup flow — templates, deck card, trail, play', () => 
 
     await wrapper.find('[aria-label="Open Friends Trivia 10"]').trigger('click')
     await echo(wrapper)
-    await wrapper.find('[aria-label="Deal the cards"]').trigger('click')
+    await dealCards(wrapper)
 
     expect(wrapper.emitted('deck-applied')?.at(-1)).toEqual(['friends-10'])
     const payload = wrapper.emitted('start')?.[0]?.[0] as CardReadingSetupPayload
@@ -1290,7 +1298,7 @@ describe('card-reading setup flow — templates, deck card, trail, play', () => 
 
     await wrapper.find('[aria-label="Open Friends Trivia 6"]').trigger('click')
     await echo(wrapper)
-    await wrapper.find('[aria-label="Deal the cards"]').trigger('click')
+    await dealCards(wrapper)
 
     const payload = wrapper.emitted('start')?.[0]?.[0] as CardReadingSetupPayload
     expect(payload.players).toEqual([{ name: 'Alice' }, { name: 'Bob' }])
@@ -1412,7 +1420,7 @@ describe('card-reading setup flow — templates, deck card, trail, play', () => 
     // The deck card behind the dialog prints the new value.
     expect(wrapper.find('[data-section="style"]').text()).toContain('MULTIPLE ANSWERS PER CARD')
 
-    await wrapper.find('[aria-label="Deal the cards"]').trigger('click')
+    await dealCards(wrapper)
     const payload = wrapper.emitted('start')?.at(-1)?.[0] as Record<string, unknown>
     expect(payload.answersPerCard).toBe('multiple')
   })

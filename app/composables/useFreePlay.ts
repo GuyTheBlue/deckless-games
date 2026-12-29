@@ -30,6 +30,8 @@ import type { FreePlayPlayer, FreePlaySession } from '~~/layers/trivia/app/utils
 
 /** What the setup screen hands over for a Free Play run. */
 export interface FreePlayConfig {
+  /** Optional custom game name given at deal time ('' = none). */
+  name?: string
   difficulty: QuestionDifficulty | 'all'
   /** X — questions per card. */
   questionsPerCard: number
@@ -94,6 +96,7 @@ export function useFreePlay() {
   /** Deal a fresh Free Play session from the question bank. */
   function start(options: FreePlayConfig) {
     const normalised: FreePlayConfig = {
+      name: options.name ?? '',
       difficulty: options.difficulty ?? 'all',
       questionsPerCard: options.questionsPerCard,
       turns: options.turns,

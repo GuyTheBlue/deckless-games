@@ -71,6 +71,17 @@ describe('card-reading/Setup.vue', () => {
     expect(wrapper.find('.gg-deck').exists()).toBe(false)
   })
 
+  /** Click DEAL THE CARDS and confirm the deal dialog's CONTINUE. */
+  async function dealCards(wrapper: Awaited<ReturnType<typeof mountSuspended>>) {
+    await wrapper.find('[aria-label="Deal the cards"]').trigger('click')
+    await nextTick()
+    const all = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-deal-continue]'))
+    const confirm = all.at(-1)
+    if (!confirm) throw new Error('deal dialog did not open')
+    confirm.click()
+    await nextTick()
+  }
+
   it('deals a picked template with a solo payload', async () => {
     const wrapper = await mountSuspended(CardReadingSetup, {
       props: { counts, settings: defaultCardReadingSettings(), decks: defaultCardReadingDecks() }
@@ -80,7 +91,7 @@ describe('card-reading/Setup.vue', () => {
     // 6 questions per card × 6 turns = 6 cards, 36 questions, every slot Friends.
     expect(wrapper.find('[data-deck-summary]').text()).toContain('6 CARDS · 36 QUESTIONS')
 
-    await wrapper.find('[aria-label="Deal the cards"]').trigger('click')
+    await dealCards(wrapper)
 
     const payload = wrapper.emitted('start')?.[0]?.[0] as Record<string, unknown>
     expect(payload).toEqual({
@@ -110,7 +121,7 @@ describe('card-reading/Setup.vue', () => {
     })
 
     await openTemplate(wrapper, 'friends-6', 'Friends Trivia 6')
-    await wrapper.find('[aria-label="Deal the cards"]').trigger('click')
+    await dealCards(wrapper)
 
     const payload = wrapper.emitted('start')?.[0]?.[0] as Record<string, unknown>
     expect(payload.players).toEqual([{ name: 'Alice' }, { name: 'Player 2' }, { name: 'Cara' }])

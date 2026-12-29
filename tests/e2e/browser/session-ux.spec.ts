@@ -33,6 +33,7 @@ async function dealFriends6(page: Page): Promise<string> {
   await page.click('[data-deck="friends-6"] button.gg-pick__open')
   await page.waitForSelector('[data-deck-card="friends-6"]')
   await page.click('[aria-label="Deal the cards"]')
+  await page.click('[data-deal-continue]')
   await page.waitForSelector('.gg-rcard')
   await expect(page.locator('.gg-cr__sub').first()).toContainText('CARD 1 OF 6')
   // The deal mirrors the session id into the URL so a refresh can resume it.

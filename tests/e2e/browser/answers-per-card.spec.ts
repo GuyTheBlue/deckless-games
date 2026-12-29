@@ -78,6 +78,7 @@ test.describe('browser e2e — answers per card', () => {
     /* 3. DEAL THE CARDS freezes the setting into the session record        */
     /* ------------------------------------------------------------------ */
     await page.click('[aria-label="Deal the cards"]')
+    await page.click('[data-deal-continue]')
     await page.waitForSelector('.gg-rcard')
     const session = await waitForValue(async () => {
       const rows = await pbAdminList<Record<string, unknown>>('game_sessions', `owner = "${userId}"`)

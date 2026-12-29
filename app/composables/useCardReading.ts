@@ -23,6 +23,8 @@ import {
 
 /** What the setup screen hands over. */
 export interface CardReadingConfig {
+  /** Optional custom game name given at deal time ('' = none). */
+  name?: string
   difficulty: QuestionDifficulty | 'all'
   /** X — questions per card. */
   questionsPerCard: number
@@ -79,6 +81,7 @@ export function useCardReading() {
   /** Deal a fresh session from the question bank. */
   function start(options: CardReadingConfig) {
     const normalised: CardReadingConfig = {
+      name: options.name ?? '',
       difficulty: options.difficulty ?? 'all',
       questionsPerCard: options.questionsPerCard ?? DEFAULT_QUESTIONS_PER_CARD,
       turns: options.turns ?? DEFAULT_TURNS,

@@ -53,8 +53,8 @@ function confirmDelete() {
         :data-session="session.id"
       >
         <div class="gg-resume__body">
-          <p class="gg-resume__deck font-pixel">
-            {{ session.deckName }}
+          <p class="gg-resume__deck font-pixel" data-resume-name>
+            {{ session.name || session.deckName }}
           </p>
           <p class="gg-resume__meta font-pixel">
             <span
@@ -63,6 +63,7 @@ function confirmDelete() {
               aria-label="Open game"
             >● OPEN</span>
             {{ gameTypeLabel(session.gameType) }} ·
+            <span v-if="session.name && session.name !== session.deckName" data-resume-deck>{{ session.deckName }} · </span>
             TURN {{ session.currentTurn }} OF {{ session.turnsPlanned }} ·
             {{ session.players.join(' · ').toUpperCase() || 'SOLO' }}
           </p>
@@ -79,7 +80,7 @@ function confirmDelete() {
             type="button"
             class="gg-resume__delete font-pixel"
             :data-delete-session="session.id"
-            :aria-label="`Delete open game: ${session.deckName}`"
+            :aria-label="`Delete open game: ${session.name || session.deckName}`"
             @click="askDelete(session.id)"
           >
             DELETE
@@ -97,7 +98,7 @@ function confirmDelete() {
       </template>
       <template #body>
         <p class="gg-resume__hint font-pixel" data-delete-confirm-text>
-          DELETE THE OPEN GAME ON "{{ (confirmSession?.deckName ?? '').toUpperCase() }}"? THIS CANNOT BE UNDONE.
+          DELETE THE OPEN GAME ON "{{ (confirmSession?.name || confirmSession?.deckName || '').toUpperCase() }}"? THIS CANNOT BE UNDONE.
         </p>
       </template>
       <template #footer>
