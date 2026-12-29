@@ -5,7 +5,7 @@
  */
 export default defineEventHandler(async (event) => {
   const config = useRuntimeConfig(event)
-  const url = config.public.pocketBaseUrl
+  const url = config.public.pocketbaseUrl
   const startedAt = Date.now()
 
   try {

@@ -81,7 +81,7 @@ async function loadFallbackBank(): Promise<Question[]> {
 
 export function useQuestions() {
   const config = useRuntimeConfig()
-  const baseUrl = String(config.public.pocketBaseUrl || 'http://127.0.0.1:8090')
+  const baseUrl = String(config.public.pocketbaseUrl || 'http://127.0.0.1:8090')
 
   const state = useState<QuestionBankState>(STATE_KEY, emptyState)
   const { status, refresh } = useAsyncData(ASYNC_KEY, async () => {

@@ -38,7 +38,7 @@ vi.mock('#app/nuxt', async (importOriginal) => {
     ...mod,
     useRuntimeConfig: () => ({
       public: {
-        pocketBaseUrl: PB_URL,
+        pocketbaseUrl: PB_URL,
         features: { core: true, trivia: true }
       },
       pocketbaseAdminEmail: ADMIN_EMAIL,
@@ -181,7 +181,7 @@ export function installNitroShims(): void {
   }
   g.useRuntimeConfig = () => ({
     public: {
-      pocketBaseUrl: PB_URL,
+      pocketbaseUrl: PB_URL,
       features: { core: true, trivia: true }
     },
     pocketbaseAdminEmail: ADMIN_EMAIL,

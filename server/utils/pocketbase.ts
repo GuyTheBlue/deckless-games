@@ -76,7 +76,7 @@ export function clearPbAuthCookie(event: ServerEvent): void {
  */
 export function useServerPocketBase(event: ServerEvent): PocketBase {
   const config = useRuntimeConfig(event)
-  const pb = new PocketBase(config.public.pocketBaseUrl)
+  const pb = new PocketBase(config.public.pocketbaseUrl)
   pb.autoCancellation(false)
 
   const auth = readPbAuthCookie(event)
@@ -106,7 +106,7 @@ export async function useServerPocketBaseAdmin(event: ServerEvent): Promise<Pock
     })
   }
 
-  const pb = new PocketBase(config.public.pocketBaseUrl)
+  const pb = new PocketBase(config.public.pocketbaseUrl)
   pb.autoCancellation(false)
 
   try {
