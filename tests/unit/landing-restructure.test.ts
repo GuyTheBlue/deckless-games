@@ -139,14 +139,17 @@ describe('LandingCategories — layout', () => {
     const lonely = wrapper.find('[data-deck="lonely"]')
     expect(lonely.exists()).toBe(true)
     expect(lonely.attributes('href')).toBe('/game/card-reading')
-    expect(lonely.text()).toContain('LONELY DECKS')
+    // "Lonely Decks" is the card's main title (h4), not a pill badge; the
+    // badge carries the small "1 DEVICE" label instead.
+    expect(lonely.find('h4').text()).toBe('LONELY DECKS')
+    expect(lonely.find('[data-device-count]').text()).toBe('1 DEVICE')
     expect(lonely.find('[data-device-count]').attributes('aria-label')).toBe('1 device')
-    expect(lonely.text()).toContain('Clever Decks')
+    expect(lonely.text()).not.toContain('Clever Decks')
     expect(lonely.find('[data-friends-logo]').text()).toBe('F•R•I•E•N•D•S')
 
     const popular = wrapper.find('[data-deck="popular"]')
     expect(popular.exists()).toBe(true)
-    expect(popular.text()).toContain('2+ POPULAR DECK')
+    expect(popular.find('.gg-deckchoice__label').text()).toBe('2+ devices')
     expect(popular.text()).toContain('Invite other players to a game on their own device.')
     expect(popular.find('[data-coming-soon]').text()).toContain('COMING SOON')
   })

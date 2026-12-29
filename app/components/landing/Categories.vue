@@ -7,6 +7,7 @@ import {
   COMING_SOON_LABEL,
   FRIENDS_LOGO,
   IN_DEVELOPMENT_LABEL,
+  LONELY_DECK_DEVICE_LABEL,
   LONELY_DECK_LABEL,
   POPULAR_DECKS_BLURB,
   POPULAR_DECK_LABEL,
@@ -103,10 +104,10 @@ const comingSoonCount = computed(() => props.categories.length)
               data-deck="lonely"
             >
               <span class="gg-deckchoice__label font-pixel" data-device-count aria-label="1 device">
-                {{ LONELY_DECK_LABEL }}
+                {{ LONELY_DECK_DEVICE_LABEL }}
               </span>
               <h4 class="gg-deckchoice__title font-pixel">
-                {{ game.title }}
+                {{ LONELY_DECK_LABEL }}
               </h4>
               <p class="gg-deckchoice__line font-pixel">
                 {{ game.players }} · read it out loud — reveal, mark, repeat.
