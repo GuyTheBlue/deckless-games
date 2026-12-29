@@ -12,7 +12,7 @@ The question bank itself is `data/friends-questions.json` at the project root
 (read by `app/composables/useQuestions.ts`), and the play UI is
 `app/pages/game/[id].vue` + `app/components/game/`.
 
-Card-reading mode UI: `app/pages/game/card-reading.vue` +
+Card-reading mode UI: `app/pages/game/clever-decks.vue` +
 `app/components/card-reading/` + `app/composables/useCardReading.ts`.
 The model is the physical card: setup asks for **questions per card** (X) and
 **turns** (N), deals X × N questions into N cards of X questions each, plays one

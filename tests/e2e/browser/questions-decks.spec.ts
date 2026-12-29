@@ -27,7 +27,7 @@ const SUITE = 'decks'
 const SYSTEM_DECKS = ['friends-6', 'friends-10', 'mixed-6', 'friends-trivia-mc']
 
 async function openCardReading(page: Page): Promise<void> {
-  await page.goto('/game/card-reading')
+  await page.goto('/game/clever-decks')
   await waitForHydration(page)
   await page.waitForSelector('[data-deck="friends-6"]')
 }

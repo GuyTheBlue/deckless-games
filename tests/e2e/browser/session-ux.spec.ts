@@ -27,7 +27,7 @@ async function sessionsForUser(userId: string): Promise<Array<Record<string, unk
 }
 
 async function dealFriends6(page: Page): Promise<string> {
-  await page.goto('/game/card-reading')
+  await page.goto('/game/clever-decks')
   await waitForHydration(page)
   await page.waitForSelector('[data-deck="friends-6"]')
   await page.click('[data-deck="friends-6"] button.gg-pick__open')
@@ -99,7 +99,7 @@ test.describe('browser e2e — session UX', () => {
 
     /* ---- RESUME navigates back into the game ----------------------------- */
     await page.locator(`[data-session="${sessionId}"] a`).filter({ hasText: 'RESUME' }).click()
-    await page.waitForURL(url => new URL(url).pathname === '/game/card-reading' && new URL(url).searchParams.get('session') === sessionId)
+    await page.waitForURL(url => new URL(url).pathname === '/game/clever-decks' && new URL(url).searchParams.get('session') === sessionId)
     await page.waitForSelector('.gg-rcard')
     await expect(page.locator('.gg-cr__sub').first()).toContainText('CARD 2 OF 6')
 

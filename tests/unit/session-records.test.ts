@@ -43,6 +43,7 @@ import {
   snapshotFromFreePlaySession,
   snapshotFromGameSession
 } from '../../layers/trivia/app/utils/session-records'
+import { DEFAULT_GAME_CATEGORY, categoryForGameType } from '../../layers/trivia/app/utils/game-category'
 import type { PbGameResultRecord, PbGameSessionRecord } from '../../layers/trivia/app/utils/session-records'
 
 function seeded(seed: number): () => number {
@@ -187,6 +188,7 @@ describe('card-readingPayload — pointers, slot strip, seats', () => {
 
     const payload = cardReadingPayload(session, META)
     expect(payload.game_type).toBe('one-for-one')
+    expect(payload.category).toBe('clever-decks')
     expect(payload.status).toBe('playing')
     expect(payload.questions_per_card).toBe(3)
     expect(payload.turns_planned).toBe(3)
@@ -245,6 +247,7 @@ describe('freePlayPayload — the manual-turn game', () => {
     const meta = { ...META, slotTags: [['friends'], [], []] }
     const payload = freePlayPayload(session, meta)
     expect(payload.game_type).toBe('free-play')
+    expect(payload.category).toBe('clever-decks')
     expect(payload.current_turn).toBe(2)
     expect(payload.current_question_index).toBe(3)
     expect(payload.reader_index).toBe(1)
@@ -275,6 +278,7 @@ describe('game_results payloads', () => {
 
     const result = cardReadingResult(session, META)
     expect(result.game_type).toBe('one-for-one')
+    expect(result.category).toBe('clever-decks')
     expect(result.correct).toBe(1)
     expect(result.wrong).toBe(1)
     expect(result.unanswered).toBe(1)
@@ -499,6 +503,7 @@ describe('list rows — summaries for the landing page', () => {
       name: 'Friends Trivia 6',
       deckName: 'Friends Trivia 6',
       gameType: 'one-for-one',
+      category: 'clever-decks',
       status: 'playing',
       players: ['Alice', 'Bob'],
       currentTurn: 3,
@@ -537,6 +542,7 @@ describe('list rows — summaries for the landing page', () => {
       name: 'Friends Trivia 6',
       deckName: 'Friends Trivia 6',
       gameType: 'free-play',
+      category: 'clever-decks',
       startedAt: '2026-12-28T16:00:00.000Z',
       finishedAt: '2026-12-28T16:10:00.000Z',
       durationSeconds: 600,
@@ -555,6 +561,47 @@ describe('list rows — summaries for the landing page', () => {
   it('skips a record with no id', () => {
     expect(sessionSummaryFromRecord({ id: '' })).toBeNull()
     expect(resultSummaryFromRecord({ id: '' })).toBeNull()
+  })
+})
+
+describe('category — the landing-page shelf (clever-decks)', () => {
+  it('derives clever-decks for both game types', () => {
+    expect(DEFAULT_GAME_CATEGORY).toBe('clever-decks')
+    expect(categoryForGameType('one-for-one')).toBe('clever-decks')
+    expect(categoryForGameType('free-play')).toBe('clever-decks')
+    expect(categoryForGameType('something-else')).toBe('clever-decks')
+  })
+
+  it('carries the category on the session and result payloads', () => {
+    expect(cardReadingPayload(cardReading(), META).category).toBe('clever-decks')
+    expect(freePlayPayload(freePlay(), { ...META, slotTags: [['friends'], [], []] }).category).toBe('clever-decks')
+    expect(cardReadingResult({ ...cardReading(), status: 'finished' }, META).category).toBe('clever-decks')
+    expect(freePlayResult({ ...freePlay(), status: 'finished' }, META).category).toBe('clever-decks')
+  })
+
+  it('writes the category on record fields and falls back for old clients', () => {
+    const stored = sessionRecordFromBody({ started_at: '2026-12-28T16:00:00.000Z', game_type: 'free-play', category: 'clever-decks' })!
+    expect(stored.category).toBe('clever-decks')
+    const junk = sessionRecordFromBody({ started_at: '2026-12-28T16:00:00.000Z', game_type: 'free-play', category: 'not-a-category' })!
+    expect(junk.category).toBe('clever-decks')
+    const missing = sessionRecordFromBody({ started_at: '2026-12-28T16:00:00.000Z', game_type: 'free-play' })!
+    expect(missing.category).toBe('clever-decks')
+
+    const result = resultRecordFromBody({ started_at: '2026-12-28T16:00:00.000Z', finished_at: '2026-12-28T16:05:00.000Z' })!
+    expect(result.category).toBe('clever-decks')
+    const resultStored = resultRecordFromBody({
+      started_at: '2026-12-28T16:00:00.000Z',
+      finished_at: '2026-12-28T16:05:00.000Z',
+      category: 'clever-decks'
+    })!
+    expect(resultStored.category).toBe('clever-decks')
+  })
+
+  it('reads the category off the record and derives it for rows without the column', () => {
+    expect(sessionSummaryFromRecord({ id: 'session00000002', game_type: 'free-play' })!.category).toBe('clever-decks')
+    expect(sessionSummaryFromRecord({ id: 'session00000003', game_type: 'one-for-one', category: 'clever-decks' })!.category).toBe('clever-decks')
+    expect(resultSummaryFromRecord({ id: 'result000000002', game_type: 'one-for-one' })!.category).toBe('clever-decks')
+    expect(resultSummaryFromRecord({ id: 'result000000003', game_type: 'one-for-one', category: 'clever-decks' })!.category).toBe('clever-decks')
   })
 })
 

@@ -110,6 +110,8 @@ Migration chain (`pocketbase migrate up` applies all 8 in this order):
 | `1798560000_game_sessions_state_field.js` | adds `game_sessions.state` (json 256 KB) — the resume snapshot (§9) |
 | `1798580000_users_role_field.js` | adds `users.role` select (`player` \| `admin`) + backfills existing users with `player` |
 | `1798630000_game_sessions_name_field.js` | adds optional `name` text(60) to `game_sessions` + `game_results` (custom game name from the deal dialog) |
+| `1798640000_decks_favourite_field.js` | adds `decks.favourite` bool — starred "golden" custom decks for the landing page quick access |
+| `1798650000_game_category_field.js` | adds optional `category` select[`clever-decks`] to `game_sessions` + `game_results` + backfills existing rows (the resume/history card category icon + name) |
 
 Plus hooks in `pocketbase/pb_hooks/`:
 
@@ -219,6 +221,7 @@ Rules: list/view `public` · create/update/delete superuser only
 | `player_order` | select[default \| ascending \| descending] | yes | |
 | `players` | json(2000) | no | Seat snapshot: `[{name, colour}]` |
 | `is_system` | bool | no | Shipped default deck — readable by all, writable by none but superuser |
+| `favourite` | bool | no | Starred ("golden") custom deck — the landing page quick-access list (max 2). Never set on system decks |
 
 Indexes:
 ```sql
@@ -252,6 +255,7 @@ Rules: list/view `deck.is_system = true || (@request.auth.id != "" && deck.owner
 | `deck` | relation → decks (no cascade) | no | Blanked if the deck is deleted |
 | `deck_name` | text(60) | no | Snapshot so the game stays readable |
 | `name` | text(60) | no | Optional custom game name given at deal time (empty = use `deck_name`) |
+| `category` | select[clever-decks] | no | Landing-page shelf the game sits on (`1798650000_game_category_field.js`). Empty = derived from `game_type` (every current game is a Clever Decks game) |
 | `game_type` | select[one-for-one \| free-play] | yes | |
 | `status` | select[playing \| finished \| abandoned] | yes | |
 | `questions_per_card` | number int (1–50) | yes | |
@@ -281,6 +285,7 @@ Rules: all five `@request.auth.id != "" && owner = @request.auth.id`
 | `deck` | relation → decks (no cascade) | no | |
 | `deck_name` | text(60) | no | |
 | `name` | text(60) | no | Optional custom game name copied from the session (empty = use `deck_name`) |
+| `category` | select[clever-decks] | no | Landing-page shelf, mirrored from the session (`1798650000_game_category_field.js`). Empty = derived from `game_type` |
 | `game_type` | select[one-for-one \| free-play] | yes | |
 | `started_at` | date | yes | |
 | `finished_at` | date | yes | |
@@ -570,7 +575,7 @@ only rewritten when the reference resolves (a transient lookup miss cannot wipe 
 - `fetchSession(id)` — the record a resume rebuilds from.
 - A failed write never breaks the game: it sets `warning` and the next write retries.
 
-**Page wiring** — `app/pages/game/card-reading.vue`:
+**Page wiring** — `app/pages/game/clever-decks.vue`:
 
 - the deal (`onStart`) records the deck/difficulty/seat-colour meta and begins tracking;
   a watcher on both engine sessions persists the game on every change (card change, pick,
@@ -585,13 +590,13 @@ only rewritten when the reference resolves (a transient lookup miss cannot wipe 
   stays on the CONTINUE list, resumable) and waits for the write to land; DON'T SAVE
   writes `status = abandoned` (off the list). CANCEL stays at the table;
 - PLAY AGAIN / RESHUFFLE deal a new session id → a new record;
-- `/game/card-reading?session=<id>` (the landing page's RESUME link) fetches the record,
+- `/game/clever-decks?session=<id>` (the landing page's RESUME link) fetches the record,
   rebuilds the session against the loaded bank and installs it into the engine for its
   game type; if the record is gone or the snapshot no longer resolves, a note says so and
   the setup flow stays put. Without a query the stored pointer is resumed the same way
   when it still points at an open game;
 - the app is SSR and the PWA workbox config leaves `navigateFallback` unset — a `'/'`
-  fallback would serve the cached landing page for `/game/card-reading?session=…` in the
+  fallback would serve the cached landing page for `/game/clever-decks?session=…` in the
   installed PWA (RESUME / refresh landed back on the landing screen).
 
 **Landing page** — `app/components/landing/ResumeGames.vue` (CONTINUE GAME: deck, game
@@ -775,7 +780,7 @@ paging (`perPage=500` until the last page) and the load orchestration.
   its deal.
 
 Measured against the local PocketBase 0.40.6 instance with the 1,180-question
-Friends bank imported: SSR HTML of `/game/card-reading` renders the deck picker
+Friends bank imported: SSR HTML of `/game/clever-decks` renders the deck picker
 from PocketBase; with PocketBase stopped the same URL renders the offline
 warning and still deals; the dealt card shows a real Friends question.
 
@@ -816,7 +821,7 @@ against it, then a scripted walk over the real routes:
 | a 50 × 10 snapshot (500 entries) | 200 — 33,258 bytes of snapshot accepted by the 256 KB column |
 | out-of-range body (`questions_per_card 999`, `reader_index 0`, `answerer_index 99`, `current_turn -4`, `current_question_index 75`, `difficulty extreme`, `status nope`) | 200 — clamped to 50 / 1 / 6 / 1 / 50 / all / playing |
 | `DELETE /api/sessions/:id` | 200; the result row cascaded away; deleting again → 404 |
-| SSR `/` as a guest | 200, menu only (no CONTINUE / HISTORY sections); `/game/card-reading` → 302 `/login` |
+| SSR `/` as a guest | 200, menu only (no CONTINUE / HISTORY sections); `/game/clever-decks` → 302 `/login` |
 
 46/46 checks passed. What was **not** run: an in-browser click-through (the browser tool
 is unavailable in this unattended session) — the page-level behaviour is covered by the

@@ -66,6 +66,8 @@ export interface DeckMutationInput {
   name: string
   description?: string
   mode?: DeckMode
+  /** Starred (golden) deck. Omitted on an update keeps the current star. */
+  favourite?: boolean
   settings: CardReadingSettings
 }
 
@@ -160,11 +162,12 @@ export function useDecks() {
   /* Load — PocketBase first, localStorage fallback                          */
   /* ---------------------------------------------------------------------- */
 
-  function deckBody(deck: Pick<StoredCardReadingDeck, 'name' | 'description' | 'mode' | 'settings'>) {
+  function deckBody(deck: Pick<StoredCardReadingDeck, 'name' | 'description' | 'mode' | 'favourite' | 'settings'>) {
     return {
       name: deck.name,
       description: deck.description,
       mode: deck.mode,
+      favourite: deck.favourite === true,
       settings: deck.settings
     }
   }
@@ -335,6 +338,7 @@ export function useDecks() {
       description: normaliseDeckDescription(draft.description ?? ''),
       mode: normaliseDeckMode(draft.mode ?? 'card-reading'),
       settings: normaliseCardReadingSettings(draft.settings),
+      ...(draft.favourite === true ? { favourite: true } : {}),
       createdAt: now,
       updatedAt: now
     }
@@ -349,15 +353,39 @@ export function useDecks() {
     const existing = state.value.customDecks.find(deck => deck.id === target)
     if (!existing) return null
 
+    const favourite = draft.favourite === undefined ? existing.favourite === true : draft.favourite === true
     const next: StoredCardReadingDeck = {
       ...existing,
       name: normaliseDeckName(draft.name) || existing.name,
       description: draft.description === undefined ? existing.description : normaliseDeckDescription(draft.description),
       mode: draft.mode === undefined ? existing.mode : normaliseDeckMode(draft.mode),
       settings: normaliseCardReadingSettings(draft.settings),
+      ...(favourite ? { favourite: true } : {}),
       createdAt: existing.createdAt || now,
       updatedAt: now
     }
+    if (!favourite) delete next.favourite
+    setCustomDecks(state.value.customDecks.map(deck => (deck.id === target ? next : deck)))
+    schedulePush(next.id)
+    return next
+  }
+
+  /**
+   * Star / unstar one of the player's own decks as a GOLDEN DECK (the landing
+   * page quick-access list). Optimistic like every other deck write: the star
+   * flips immediately and the PUT follows in the background.
+   */
+  function setFavourite(id: string, favourite: boolean, now: number = Date.now()): StoredCardReadingDeck | null {
+    const target = resolveDeckId(id)
+    const existing = state.value.customDecks.find(deck => deck.id === target)
+    if (!existing) return null
+    const starred = favourite === true
+    const next: StoredCardReadingDeck = {
+      ...existing,
+      ...(starred ? { favourite: true } : {}),
+      updatedAt: now
+    }
+    if (!starred) delete next.favourite
     setCustomDecks(state.value.customDecks.map(deck => (deck.id === target ? next : deck)))
     schedulePush(next.id)
     return next
@@ -393,6 +421,7 @@ export function useDecks() {
     loadDecks,
     createDeck,
     updateDeck,
+    setFavourite,
     removeDeck,
     resolveDeckId
   }

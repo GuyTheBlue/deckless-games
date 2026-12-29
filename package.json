@@ -19,7 +19,8 @@
     "db:clean-test-data": "node scripts/clean-test-data.mjs",
     "db:seed-test-data": "node scripts/seed-test-data.mjs",
     "test:watch": "vitest",
-    "pwa:icons": "node scripts/generate-icons.mjs"
+    "pwa:icons": "node scripts/generate-icons.mjs",
+    "og:image": "node scripts/generate-og-image.mjs"
   },
   "dependencies": {
     "@nuxt/fonts": "^1.2.2",

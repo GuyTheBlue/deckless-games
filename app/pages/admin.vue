@@ -12,9 +12,10 @@ definePageMeta({
   middleware: 'admin'
 })
 
-useSeoMeta({
+usePageSeo({
   title: 'Admin — Guy\'s Games',
-  description: 'Behind-the-scenes admin: users, decks, questions, games.'
+  description: 'Behind-the-scenes admin: users, decks, questions, games.',
+  robots: 'noindex, nofollow'
 })
 
 type AdminTab = 'users' | 'decks' | 'questions' | 'games'

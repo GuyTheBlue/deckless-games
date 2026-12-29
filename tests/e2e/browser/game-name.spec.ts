@@ -37,7 +37,7 @@ test.describe('browser e2e — game name dialog', () => {
     expect(pbUser).not.toBeNull()
     const userId = String(pbUser?.id)
 
-    await page.goto('/game/card-reading')
+    await page.goto('/game/clever-decks')
     await waitForHydration(page)
     await page.waitForSelector('[data-deck="friends-6"]')
     await page.click('[data-deck="friends-6"] button.gg-pick__open')
@@ -127,7 +127,7 @@ test.describe('browser e2e — game name dialog', () => {
     const pbUser = await findPbUserByEmail(user.email)
     const userId = String(pbUser?.id)
 
-    await page.goto('/game/card-reading')
+    await page.goto('/game/clever-decks')
     await waitForHydration(page)
     await page.waitForSelector('[data-deck="friends-6"]')
     await page.click('[data-deck="friends-6"] button.gg-pick__open')

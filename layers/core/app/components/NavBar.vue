@@ -94,7 +94,7 @@ const SLIDEOVER_UI = {
           <NuxtLink to="/" class="gg-nav__drawer-link font-pixel" data-drawer-home @click="closeMenu">
             HOME
           </NuxtLink>
-          <NuxtLink to="/game/card-reading" class="gg-nav__drawer-link font-pixel" data-drawer-play @click="closeMenu">
+          <NuxtLink to="/game/clever-decks" class="gg-nav__drawer-link font-pixel" data-drawer-play @click="closeMenu">
             PLAY
           </NuxtLink>
 

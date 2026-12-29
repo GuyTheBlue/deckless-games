@@ -89,7 +89,7 @@ describe('NavBar — signed out', () => {
     })
 
     expect(document.querySelector('[data-drawer-home]')?.getAttribute('href')).toBe('/')
-    expect(document.querySelector('[data-drawer-play]')?.getAttribute('href')).toBe('/game/card-reading')
+    expect(document.querySelector('[data-drawer-play]')?.getAttribute('href')).toBe('/game/clever-decks')
     expect(document.querySelector('[data-drawer-login]')?.getAttribute('href')).toBe('/login')
     expect(document.querySelector('[data-drawer-account]')).toBeNull()
     expect(document.querySelector('[data-drawer-signout]')).toBeNull()

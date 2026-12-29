@@ -37,7 +37,7 @@ describe('landing page', () => {
     expect(html).toContain('No deck? No problem!')
     expect(html).toContain('Gsquared')
     expect(html).toContain('Clever Decks')
-    expect(html).toContain('/game/card-reading')
+    expect(html).toContain('/game/clever-decks')
     // One game on the menu — the multiple-choice page is reached as a deck, not a menu card.
     expect(html).not.toContain('/game/friends-trivia')
     // The menu and hero must actually RENDER, not resolve to empty placeholders
