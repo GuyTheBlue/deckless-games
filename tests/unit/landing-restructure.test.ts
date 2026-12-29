@@ -14,6 +14,7 @@ import LandingPage from '../../app/pages/index.vue'
 import LandingCategories from '../../app/components/landing/Categories.vue'
 import LandingCoffeeBanner from '../../app/components/landing/CoffeeBanner.vue'
 import {
+  BBT_LOGO,
   COFFEE_BANNER_COPY,
   COFFEE_URL,
   COMING_SOON_CATEGORIES,
@@ -110,6 +111,7 @@ describe('landing utils — golden decks + copy', () => {
     expect(deckCardCountLabel(customDeck('pb0000000000001', 'One', 6))).toBe('6 CARDS')
     expect(deckCardCountLabel(customDeck('pb0000000000001', 'One', 1))).toBe('1 CARD')
     expect(FRIENDS_LOGO).toBe('F•R•I•E•N•D•S')
+    expect(BBT_LOGO).toBe('The Big Bang Theory')
     expect(COFFEE_BANNER_COPY).toBe('Someone needs to stay awake to make all this. And free. Please buy me a coffee :)')
     expect(COFFEE_URL).toBe('https://buymeacoffee.com/guymeaker')
   })
@@ -146,6 +148,7 @@ describe('LandingCategories — layout', () => {
     expect(lonely.find('[data-device-count]').attributes('aria-label')).toBe('1 device')
     expect(lonely.text()).not.toContain('Clever Decks')
     expect(lonely.find('[data-friends-logo]').text()).toBe('F•R•I•E•N•D•S')
+    expect(lonely.find('[data-bbt-logo]').text()).toBe('The Big Bang Theory')
 
     const popular = wrapper.find('[data-deck="popular"]')
     expect(popular.exists()).toBe(true)

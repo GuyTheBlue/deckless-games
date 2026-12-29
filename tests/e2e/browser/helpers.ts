@@ -3,7 +3,8 @@
  *
  * The Playwright specs drive the REAL app against the dedicated test
  * PocketBase started by `scripts/e2e-stack.mjs` (fresh data dir per run,
- * 1180 Friends questions imported, 4 system decks + packs + tags seeded by
+ * 1180 Friends + 1395 Big Bang Theory questions imported, 7 system decks +
+ * packs + tags seeded by
  * the migrations). Nothing is mocked.
  *
  * Every helper here either:

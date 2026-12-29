@@ -24,7 +24,8 @@ import type { Page } from '@playwright/test'
  */
 const SUITE = 'decks'
 
-const SYSTEM_DECKS = ['friends-6', 'friends-10', 'mixed-6', 'friends-trivia-mc']
+const SYSTEM_DECKS = ['friends-6', 'friends-10', 'mixed-6', 'friends-trivia-mc', 'bbt-6', 'bbt-10', 'bbt-trivia-mc']
+const TOTAL_QUESTIONS = 2575
 
 async function openCardReading(page: Page): Promise<void> {
   await page.goto('/game/clever-decks')
@@ -48,12 +49,14 @@ test.describe('browser e2e — questions + decks', () => {
     const user = makeIdentity(SUITE)
     await registerViaUi(page, user)
 
-    // The real PocketBase bank: 1180 Friends questions imported by the stack.
+    // The real PocketBase bank: 1180 Friends + 1395 Big Bang Theory questions.
     const questions = await pbAdmin<{ totalItems: number }>('/api/collections/questions/records?perPage=1&fields=id')
     expect(questions.status).toBe(200)
-    expect(questions.data.totalItems).toBe(1180)
+    expect(questions.data.totalItems).toBe(TOTAL_QUESTIONS)
     const packs = await pbAdminList('packs', 'slug = "friends"')
     expect(packs).toHaveLength(1)
+    const bbtPacks = await pbAdminList('packs', 'slug = "bbt"')
+    expect(bbtPacks).toHaveLength(1)
 
     await openCardReading(page)
 
@@ -61,7 +64,7 @@ test.describe('browser e2e — questions + decks', () => {
     await expect(page.locator('.gg-cr__sub', { hasText: 'OFFLINE QUESTION BANK' })).toHaveCount(0)
 
     // System decks seeded by the migrations (not just the code defaults):
-    // the API and the UI agree on the same four templates.
+    // the API and the UI agree on the same seven templates.
     const apiDecks = (await userDecks(page)).filter(deck => SYSTEM_DECKS.includes(deck.id))
     expect(apiDecks.map(deck => deck.id).sort()).toEqual([...SYSTEM_DECKS].sort())
     for (const id of SYSTEM_DECKS) {

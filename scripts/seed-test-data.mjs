@@ -116,8 +116,16 @@ const SESSION_FREE_PLAY_PLAYING = '2026-12-27 19:00:00.000Z'
 const SESSION_FINISHED_START = '2026-12-26 20:00:00.000Z'
 const SESSION_FINISHED_END = '2026-12-26 20:12:00.000Z'
 
-const XLSX_QUESTION_COUNT = 1180
-const SYSTEM_DECK_SLUGS = ['friends-6', 'friends-10', 'mixed-6', 'friends-trivia-mc']
+const XLSX_QUESTION_COUNT = 2575
+const SYSTEM_DECK_SLUGS = [
+  'friends-6',
+  'friends-10',
+  'mixed-6',
+  'friends-trivia-mc',
+  'bbt-6',
+  'bbt-10',
+  'bbt-trivia-mc'
+]
 
 /* -------------------------------------------------------------------------- */
 /* Small helpers                                                              */
@@ -579,7 +587,7 @@ async function main() {
   // 2. Questions (the XLSX import must already be there) --------------------
   const questions = await verifyQuestions(pb)
   if (questions.total < 24) {
-    console.error(`✗ Only ${questions.total} questions in PocketBase — run the Friends XLSX import first (see pocketbase/README.md).`)
+    console.error(`✗ Only ${questions.total} questions in PocketBase — run the XLSX import first (see pocketbase/README.md).`)
     process.exit(1)
   }
   if (questions.total !== XLSX_QUESTION_COUNT) {

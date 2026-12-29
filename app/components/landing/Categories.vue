@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { GameSummary } from '~/types/game'
 import {
+  BBT_LOGO,
   CLEVER_DECKS_BLURB,
   CLEVER_DECKS_TITLE,
   COMING_SOON_CATEGORIES,
@@ -115,6 +116,7 @@ const comingSoonCount = computed(() => props.categories.length)
               <div class="gg-deckchoice__packs">
                 <span class="gg-deckchoice__packs-label font-pixel">PACKS AVAILABLE</span>
                 <span class="gg-friends font-pixel" data-friends-logo>{{ FRIENDS_LOGO }}</span>
+                <span class="gg-friends font-pixel" data-bbt-logo>{{ BBT_LOGO }}</span>
               </div>
               <span class="gg-deckchoice__cta font-pixel">PRESS START &gt;</span>
             </NuxtLink>
