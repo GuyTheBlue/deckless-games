@@ -1,0 +1,30 @@
+# /etc/systemd/system/pocketbase-deckless.service
+# PocketBase 0.40.6 for Deckless Card Bored Games (pb-deckless) on the xneelo
+# box, 127.0.0.1:8093 only (Caddy fronts it at pb-deckless-games.g-squared.co.za).
+#
+# Version note: the app's migrations/hooks target PocketBase 0.40.x (0.23+
+# JSVM: migrate((app) => ...), new Collection({fields})). The other PB instances
+# on this box run 0.22.22 — do NOT reuse those binaries for this instance.
+#
+# EnvironmentFile: NUXT_SMTP_* (the pb_hooks/email-queue.pb.js worker applies
+# them to PocketBase's mail settings and drains email_queue) and
+# NUXT_PUBLIC_SITE_URL (read by migration 1798560100 to seed meta.appURL).
+# 0600, root-readable (systemd reads EnvironmentFile as root before dropping
+# privileges). Values never go in git.
+[Unit]
+Description=PocketBase - Deckless Card Bored Games (pb-deckless)
+After=network.target
+
+[Service]
+Type=simple
+User=pbuser
+Group=pbuser
+LimitNOFILE=1024
+Restart=always
+RestartSec=5s
+WorkingDirectory=/opt/pb-deckless
+EnvironmentFile=/opt/pb-deckless/pb.env
+ExecStart=/opt/pb-deckless/pocketbase serve --http=127.0.0.1:8093 --dir=/opt/pb-deckless/pb_data --migrationsDir=/opt/pb-deckless/pb_migrations --hooksDir=/opt/pb-deckless/pb_hooks
+
+[Install]
+WantedBy=multi-user.target

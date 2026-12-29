@@ -152,7 +152,10 @@ export default defineNuxtConfig({
       // request's own origin (dev / preview). See app/composables/useSiteOrigin.ts.
       siteUrl: process.env.NUXT_PUBLIC_SITE_URL || '',
       // PocketBase base URL — overridable at runtime with NUXT_PUBLIC_POCKETBASE_URL.
-      pocketBaseUrl: process.env.NUXT_PUBLIC_POCKETBASE_URL || 'http://127.0.0.1:8090',
+      // NOTE: the key must be all-lowercase `pocketbaseUrl` — Nuxt maps camelCase
+      // keys to SNAKE_CASE env names (pocketBaseUrl -> NUXT_PUBLIC_POCKET_BASE_URL),
+      // which would NOT match NUXT_PUBLIC_POCKETBASE_URL at runtime.
+      pocketbaseUrl: process.env.NUXT_PUBLIC_POCKETBASE_URL || 'http://127.0.0.1:8090',
       // Layer feature flags — read by the UI (games registry, page guards) so a
       // disabled layer hides its entry points instead of leaking a dead link.
       features: {

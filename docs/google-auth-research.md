@@ -149,7 +149,7 @@ async function loginWithGoogle(): Promise<AuthUser> {
   document.cookie = `pb_auth=${encodeURIComponent(cookieValue)}; path=/; max-age=2592000; SameSite=Lax`
   user.value = userFromAuthCookie(
     parsePbAuthCookie(cookieValue),
-    useRuntimeConfig().public.pocketBaseUrl
+    useRuntimeConfig().public.pocketbaseUrl
   )
   return user.value!
 }
