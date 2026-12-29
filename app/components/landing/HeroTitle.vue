@@ -6,7 +6,7 @@ withDefaults(defineProps<{
 }>(), {
   title: 'DECKLESS CARD BORED GAMES',
   subtitle: "Can't see? No deck? No problem!",
-  blurb: "Welcome to Deckless Card Bored Games—where having a deck doesn't matter. Make a deck, choose a deck, and show off your deck with giant text built for bad light and zero squinting. Can't see? No deck? No problem!"
+  blurb: "Welcome to Deckless Card Bored Games — where having a deck doesn't matter. Make a deck, choose a deck, and show off your deck with giant text built for bad light and zero squinting. Can't see? No deck? No problem!"
 })
 </script>
 
