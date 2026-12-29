@@ -75,7 +75,7 @@ export default defineEventHandler(async (event) => {
 
   // Sign in with a clean client so the session token comes from the normal
   // auth flow (same shape as /api/auth/login).
-  const pb = new PocketBase(config.public.pocketBaseUrl)
+  const pb = new PocketBase(config.public.pocketbaseUrl)
   pb.autoCancellation(false)
 
   try {

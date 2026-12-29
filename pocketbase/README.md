@@ -159,7 +159,7 @@ The importer reads `data/<pack>-questions.json` (Friends = `data/friends-questio
 (4+ options; the importer aborts before writing or deleting anything when a
 bank fails) and upserts by `external_id`. Tags arrive as real `tags` relations.
 
-The Nuxt app reads `runtimeConfig.public.pocketBaseUrl` (default
+The Nuxt app reads `runtimeConfig.public.pocketbaseUrl` (default
 `http://127.0.0.1:8090`). `useQuestions()` is wired to this schema: it loads
 the whole `questions` collection (with the `tags` collection resolving the tag
 relation to names) over PocketBase's public REST API, pages 500 at a time, and

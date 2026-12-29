@@ -103,7 +103,7 @@ Suites and their prefixes:
 2. Nuxt's auto-import transform rewrites `useRuntimeConfig()` in server files
    to an import from `#app/nuxt` (which throws `NUXT_E1001` in a node worker),
    so `nitro-shim.ts` mocks `#app/nuxt` to return the same runtime config
-   `nuxt.config.ts` builds (`public.pocketBaseUrl` + admin credentials).
+   `nuxt.config.ts` builds (`public.pocketbaseUrl` + admin credentials).
 3. Handler modules MUST be loaded with a dynamic `await import(...)` **after**
    `installNitroShims()` — a static import would evaluate `defineEventHandler`
    before the globals exist.

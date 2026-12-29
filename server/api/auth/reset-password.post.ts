@@ -44,7 +44,7 @@ export default defineEventHandler(async (event) => {
   }
 
   const config = useRuntimeConfig(event)
-  const pb = new PocketBase(config.public.pocketBaseUrl)
+  const pb = new PocketBase(config.public.pocketbaseUrl)
   pb.autoCancellation(false)
 
   try {

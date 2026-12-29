@@ -39,7 +39,7 @@ async function requireSuperuser(event: Parameters<typeof readPbAuthCookie>[0]): 
   }
 
   const config = useRuntimeConfig(event)
-  const pb = new PocketBase(config.public.pocketBaseUrl)
+  const pb = new PocketBase(config.public.pocketbaseUrl)
   pb.autoCancellation(false)
   pb.authStore.save(auth.token, null)
 

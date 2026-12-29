@@ -1,0 +1,24 @@
+# Append to /etc/caddy/Caddyfile on 154.65.97.160 (then: caddy validate
+# --config /etc/caddy/Caddyfile && sudo systemctl reload caddy).
+# Both hostnames already resolve (A) to 154.65.97.160 (verified 2026-12-29),
+# so the reload fetches the Let's Encrypt certs for both.
+
+# Deckless Card Bored Games — Nuxt/Nitro app (deckless@<release>.service, :3040)
+deckless-card-bored-games.g-squared.co.za {
+	encode zstd gzip
+	reverse_proxy 127.0.0.1:3040
+}
+
+# PocketBase for Deckless Card Bored Games (pocketbase-deckless.service, :8093)
+# API is public (the browser SDK calls it); the admin UI (/_/*) is blocked on
+# the internet — reach it over an SSH tunnel:
+#   ssh -L 8093:127.0.0.1:8093 ubuntu@154.65.97.160
+# Same pattern as the tappdraw PB blocks on this box.
+pb-deckless-games.g-squared.co.za {
+	encode zstd gzip
+	@pbAdmin path /_/*
+	handle @pbAdmin {
+		respond 403
+	}
+	reverse_proxy 127.0.0.1:8093
+}
