@@ -131,4 +131,4 @@ Everything in this section changes the box. Do it in order.
 2. SMTP values for `/opt/pb-deckless/pb.env` (from the local `.env`, g-squared mailbox).
 3. Approval to import the Friends bank (1180 questions) into production PB.
 4. Which email becomes the `admin` user.
-5. Optional, not required for deploy: an app-side toast that listens to `maintenance_notices` (tappdraw has `MaintenanceNotice.vue`), and/or teaching box-deploy about `DEPLOYED_SKIN` so the `DEPLOYED_STORE: ""` workaround can go away.
+5. Optional, not required for deploy: teaching box-deploy about `DEPLOYED_SKIN` so the `DEPLOYED_STORE: ""` workaround can go away. (The app-side maintenance notice is DONE — `layers/core/app/components/MaintenanceNoticeBanner.vue` polls `maintenance_notices` and shows the box-deploy broadcast as a countdown banner; kanban `t_367087d0@guy-games`.)
