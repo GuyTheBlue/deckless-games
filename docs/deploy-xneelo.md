@@ -1,7 +1,20 @@
 # Deploy plan — Deckless Card Bored Games → xneelo box
 
-**Status:** prep only (kanban `t_ed252db2@guy-games`). Nothing provisioned, started or reloaded on the box yet.
+**Status:** DEPLOYED 2026-12-29 (kanban `t_16360a19@guy-games`). Release `663e935` on xneelo, PocketBase `pb-deckless` on `:8093` migrated (21 migrations + 3 hooks), superuser `guy.meaker@gmail.com`, Friends bank 1,180 questions imported.
 **Target box:** `xneelo` = `154.65.97.160` (ubuntu, `~/.ssh/id_ed25519_guytheblue`).
+
+## Deployed (2026-12-29, `t_16360a19@guy-games`)
+
+- **Box prep:** user `deckless` + dirs `/opt/deckless/{releases,shared}`, `/opt/pb-deckless/{pb_data,pb_migrations,pb_hooks}`; PocketBase **0.40.6** binary at `/opt/pb-deckless/pocketbase`; systemd units `deckless@.service` + `pocketbase-deckless.service`; `run-release.sh` → `/opt/deckless/shared/run-release.sh`; Caddy blocks appended + reloaded (certs obtained for both hostnames); `/opt/pb-deckless/pb.env` created (SMTP + site URL from local `.env`, 0600 root); `NUXT_PUBLIC_SITE_URL` added to `/opt/deckless/shared/app.env`.
+- **Fixed Batman typo in `/opt/deckless/shared/app.env`:** `NUXT_PUBLIC_POCKETBASE_URL` had `pb-deckless-games@g-squared.co.za` (an `@` instead of `.`) → fixed to `https://pb-deckless-games.g-squared.co.za` (restored after noticing `/api/pocketbase/health` failing with "URL includes credentials").
+- **PocketBase:** `box-deploy migrate` pushed 21 migrations + 3 hooks (backup `/opt/pb-backups/pre-migrate-deckless-20261229T141246Z.db`), `pb-restart` applied them (seeds: 4 packs, 4 system decks, 35 tags). `box-deploy pb-bootstrap` created superuser **guy.meaker@gmail.com** (auth verified).
+- **Questions import:** `scripts/pocketbase-import.mjs --pack friends` run on the box against `127.0.0.1:8093` → **questions 1180 · tags 507 · packs 4**.
+- **App deploy:** `box-deploy deploy --client deckless --yes` → preflight 5/5 (git/lint/typecheck/test/build), stage → `/opt/deckless/releases/663e935` (643 files, sha256 verified), release.json, migrate noop, pb-bootstrap skipped (auth ok), notice broadcast + 60s grace, swap `deckless@663e935.service` active (health 200), audit appended. Deploy id `7a34bca5-b690-46e3-a27e-8303375a2640` (release 663e935); earlier deploy `37bfe9c5-9408-4616-bf31-1c2d64f100bf` shipped 6e5bc90 then was replaced.
+- **Repo fixes landed on `feat/pocketbase-schema` for this deploy:**
+  - `6e5bc90` — vitest `testTimeout: 30000` (page-mount tests flaked past the 5s default under parallel load).
+  - `663e935` — `runtimeConfig.public.pocketBaseUrl` → **`pocketbaseUrl`** (Nuxt maps camelCase keys to SNAKE_CASE, so `NUXT_PUBLIC_POCKETBASE_URL` was never applied at runtime — prod silently used the baked dev URL `http://127.0.0.1:8090`; fixed, verified prod app health reports the HTTPS PB URL).
+- **Verified live:** `https://deckless-card-bored-games.g-squared.co.za/` → 200, landing renders; `/api/pocketbase/health` → `{"ok":true,"url":"https://pb-deckless-games.g-squared.co.za"}`; PB public `/api/health` 200 with CORS `access-control-allow-origin: *`; PB admin UI `/_/` → 403; public questions `totalItems 1180`, decks 4, tags 507, packs 4; register → login → `/api/auth/me` → bad-password 401 all work against prod (smoke user deleted afterwards, users 0); `box-deploy diff` → match (local 663e935 = box release = Caddy upstream); `box-deploy doctor` → all PASS except the known `super-admin` role-name mismatch (tappdraw convention; this app has no SUPER_ADMIN role).
+- **Not exercised:** real SMTP send (password reset email), admin-role promotion via `/admin`, game play/persist smoke (E2E covered locally; prod DB writes for sessions not exercised).
 
 | | |
 |---|---|
