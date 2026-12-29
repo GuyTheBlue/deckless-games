@@ -1,7 +1,7 @@
 /// <reference path="../pb_data/types.d.ts" />
 //
-// guy-games PocketBase — settings.meta.appName for the Deckless rebrand
-// (kanban:t_bcb330ca@guy-games)
+// deckless-games PocketBase — settings.meta.appName for the Deckless rebrand
+// (kanban:t_bcb330ca@deckless-games)
 //
 // PocketBase's auth emails use {APP_NAME} (reset password subject/body), and
 // the dashboard header shows it. The earlier migration only wrote appName when

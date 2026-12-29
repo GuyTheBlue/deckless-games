@@ -1,6 +1,6 @@
 /// <reference path="../pb_data/types.d.ts" />
 //
-// guy-games PocketBase schema — email_queue (kanban:t_f6fe2119@guy-games)
+// deckless-games PocketBase schema — email_queue (kanban:t_f6fe2119@deckless-games)
 //
 // The outbox for every transactional email (password reset, verification,
 // email change, test). Ported from tappdraw's `email_queue` collection.

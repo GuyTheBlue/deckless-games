@@ -1,7 +1,7 @@
 /// <reference path="../pb_data/types.d.ts" />
 //
-// guy-games PocketBase server hooks — questions collection guard
-// (kanban:t_2ce56824@guy-games)
+// deckless-games PocketBase server hooks — questions collection guard
+// (kanban:t_2ce56824@deckless-games)
 //
 // A schema can require a field, but it cannot say "4+ entries when type is
 // multiple-choice". This hook enforces that rule on every create/update of a

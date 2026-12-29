@@ -1,5 +1,5 @@
 /**
- * Admin gate for /api/admin/* routes (kanban:t_06b92687@guy-games).
+ * Admin gate for /api/admin/* routes (kanban:t_06b92687@deckless-games).
  *
  * `requireAdmin(event)` is the single authority for the behind-the-scenes
  * area. It:

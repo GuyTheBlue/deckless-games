@@ -32,7 +32,7 @@
       "exclude_migrations": []
     },
     "build": {
-      "repo": "/Volumes/CaseSensitiveWorkspace/Nuxt/guy-games",
+      "repo": "/Volumes/CaseSensitiveWorkspace/Nuxt/deckless-games",
       "command": "pnpm build",
       "env": {
         "DEPLOYED_STORE": "",
@@ -40,7 +40,11 @@
       },
       "output_dir": ".output",
       "node_version": "v24.24.0",
-      "gates": ["lint", "typecheck", "test"]
+      "gates": [
+        "lint",
+        "typecheck",
+        "test"
+      ]
     },
     "notice": {
       "grace_seconds": 60

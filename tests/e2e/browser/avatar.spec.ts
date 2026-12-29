@@ -9,7 +9,7 @@ import type { TestIdentity } from './helpers'
 import type { Page } from '@playwright/test'
 
 /**
- * Browser E2E — pixel avatar picker (kanban:t_ab545d3b@guy-games).
+ * Browser E2E — pixel avatar picker (kanban:t_ab545d3b@deckless-games).
  *
  * Against the real Nuxt app + a FRESH PocketBase (the e2e stack runs every
  * migration, so this also proves 1798600000_users_avatar_pixel_id.js turns

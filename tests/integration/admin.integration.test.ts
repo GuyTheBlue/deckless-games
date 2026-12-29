@@ -1,7 +1,7 @@
 /**
  * Integration — the admin area: /api/admin/* route handlers + the users.role
  * gate + the PocketBase role-escalation hook, against a REAL PocketBase
- * (kanban:t_06b92687@guy-games).
+ * (kanban:t_06b92687@deckless-games).
  *
  * Covers:
  *   - 401 for anonymous callers, 403 for signed-in players, 200 for admins

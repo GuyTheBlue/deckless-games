@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // Password strength meter + requirement checklist + "suggest a strong
 // password" button. Ported from tappdraw's SharedPasswordHelper.vue; the
-// layout and copy stay, the skin uses the guy-games NES tokens (no design
+// layout and copy stay, the skin uses the deckless-games NES tokens (no design
 // tokens touched — component-local classes only).
 import { usePasswordStrength } from '~/composables/usePasswordStrength'
 import { BTN_OUTLINE } from '~/utils/nes-ui'

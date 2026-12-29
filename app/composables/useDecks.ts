@@ -9,7 +9,7 @@
  *                  Every save/update/delete goes through the /api/decks routes
  *                  (the session cookie carries the auth, SSR and browser alike).
  *   offline        the local list is mirrored into localStorage
- *                  (`guy-games:card-reading:decks`) and a deck saved while
+ *                  (`deckless-games:card-reading:decks`) and a deck saved while
  *                  signed out (or when PocketBase is unreachable) keeps a
  *                  `local-…` id so the UI stays instant. On the next signed-in
  *                  load those pending decks are pushed to the account and their

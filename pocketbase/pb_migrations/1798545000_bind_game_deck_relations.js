@@ -1,6 +1,6 @@
 /// <reference path="../pb_data/types.d.ts" />
 //
-// guy-games PocketBase schema — game_sessions.deck / game_results.deck backstop
+// deckless-games PocketBase schema — game_sessions.deck / game_results.deck backstop
 //
 // `game_sessions` and `game_results` are created by their own migrations
 // (1798458700 / 1798458701), which attach the `deck` relation when the `decks`

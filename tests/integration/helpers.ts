@@ -1,6 +1,6 @@
 /**
  * Integration test helpers — ported from tappdraw's server/utils/testHelpers.ts
- * and trimmed to the guy-games schema (packs · tags · questions · decks ·
+ * and trimmed to the deckless-games schema (packs · tags · questions · decks ·
  * deck_slots · game_sessions · game_results + users).
  *
  * Contract (same as tappdraw):
@@ -27,7 +27,7 @@ export const ADMIN_PASSWORD = process.env.NUXT_POCKETBASE_ADMIN_PASSWORD || 'adm
 export const TEST_USER_PASSWORD = 'GgTestUser123!'
 
 /** Reserved `.test` TLD (RFC 6761) — test-only addresses, can never receive real mail. */
-export const TEST_EMAIL_DOMAIN = 'guy-games.test'
+export const TEST_EMAIL_DOMAIN = 'deckless-games.test'
 
 /** Stable cleanup prefix for a suite, e.g. `TEST-AUTH-`. Unique per suite. */
 export function testPrefix(suite: string): string {

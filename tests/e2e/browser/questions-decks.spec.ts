@@ -14,7 +14,7 @@ import type { Page } from '@playwright/test'
 
 /**
  * Browser E2E — questions + decks on the real PocketBase bank
- * (kanban:t_44072903@guy-games).
+ * (kanban:t_44072903@deckless-games).
  *
  *  - system decks from PB render with real question totals (1180 Friends bank)
  *  - a system deck is read-only and DEAL THE CARDS writes a game_sessions row

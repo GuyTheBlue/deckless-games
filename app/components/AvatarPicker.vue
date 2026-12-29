@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * Pixel avatar picker (kanban:t_ab545d3b@guy-games) — the grid of retro
+ * Pixel avatar picker (kanban:t_ab545d3b@deckless-games) — the grid of retro
  * characters that replaces the photo upload on the account page.
  *
  * Controlled component: `v-model` holds the chosen avatar id, the parent owns

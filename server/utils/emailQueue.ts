@@ -1,5 +1,5 @@
 /**
- * The email_queue outbox — ported from tappdraw (kanban:t_f6fe2119@guy-games).
+ * The email_queue outbox — ported from tappdraw (kanban:t_f6fe2119@deckless-games).
  *
  * PocketBase collection `email_queue` (pb_migrations/1798570000_created_email_queue.js)
  * holds one row per transactional email. The app only ever WRITES rows here

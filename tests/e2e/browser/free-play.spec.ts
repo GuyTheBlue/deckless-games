@@ -10,7 +10,7 @@ import {
 } from './helpers'
 
 /**
- * Browser E2E — Free Play mode (kanban:t_a3990dec@guy-games).
+ * Browser E2E — Free Play mode (kanban:t_a3990dec@deckless-games).
  *
  * On the real PocketBase stack:
  *   a custom deck is switched to FREE PLAY + 2 players (ALICE / BOB), the deal

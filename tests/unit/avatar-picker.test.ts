@@ -1,6 +1,6 @@
 // @vitest-environment nuxt
 /**
- * Pixel avatar UI (kanban t_ab545d3b@guy-games):
+ * Pixel avatar UI (kanban t_ab545d3b@deckless-games):
  *   - PixelAvatar paints the catalogue data as crisp SVG bars and renders
  *     nothing for unknown ids;
  *   - AvatarPicker lists the 6 characters, highlights the selection and emits

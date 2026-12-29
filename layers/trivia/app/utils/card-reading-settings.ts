@@ -70,11 +70,15 @@ import {
 import { filterQuestionsByTags, questionsMatchingAnySlot, SERIES_TAGS } from './question-tags'
 
 /** localStorage key — one settings object for the whole card-reading game type. */
-export const CARD_READING_SETTINGS_KEY = 'guy-games:card-reading:settings'
+export const CARD_READING_SETTINGS_KEY = 'deckless-games:card-reading:settings'
 /** localStorage key — the player's own saved decks (hard defaults are code). */
-export const CARD_READING_DECKS_KEY = 'guy-games:card-reading:decks'
+export const CARD_READING_DECKS_KEY = 'deckless-games:card-reading:decks'
 /** Legacy key from before presets were renamed to decks — read once for migration. */
 export const CARD_READING_LEGACY_PRESETS_KEY = 'guy-games:card-reading:presets'
+/** Pre-rename (guy-games → deckless-games) settings key — read once and moved across. */
+export const CARD_READING_OLD_SETTINGS_KEY = 'guy-games:card-reading:settings'
+/** Pre-rename (guy-games → deckless-games) decks key — read once and moved across. */
+export const CARD_READING_OLD_DECKS_KEY = 'guy-games:card-reading:decks'
 
 export const MIN_QUESTIONS_PER_CARD = 1
 export const MIN_TURNS = 1
@@ -277,7 +281,19 @@ export function serialiseCardReadingSettings(settings: CardReadingSettings): str
 /** Load the stored settings, or the defaults when nothing usable is stored. */
 export function readCardReadingSettings(storage: Storage): CardReadingSettings {
   try {
-    return parseCardReadingSettings(storage.getItem(CARD_READING_SETTINGS_KEY))
+    const current = storage.getItem(CARD_READING_SETTINGS_KEY)
+    if (current !== null) return parseCardReadingSettings(current)
+    // Pre-rename key (guy-games → deckless-games): read it once and copy it to the new key.
+    const old = storage.getItem(CARD_READING_OLD_SETTINGS_KEY)
+    if (old === null) return defaultCardReadingSettings()
+    const settings = parseCardReadingSettings(old)
+    try {
+      storage.setItem(CARD_READING_SETTINGS_KEY, serialiseCardReadingSettings(settings))
+    }
+    catch {
+      // A refusing storage still gets the migrated settings for this session.
+    }
+    return settings
   }
   catch {
     // Storage can throw (private mode, disabled cookies) — settings still work for the session.
@@ -813,7 +829,9 @@ export function readCustomDecks(storage: Storage): StoredCardReadingDeck[] {
   try {
     const current = storage.getItem(CARD_READING_DECKS_KEY)
     if (current !== null) return parseCustomDecks(current)
-    const legacy = storage.getItem(CARD_READING_LEGACY_PRESETS_KEY)
+    // Pre-rename (guy-games) decks key first, then the older presets key.
+    const legacy = storage.getItem(CARD_READING_OLD_DECKS_KEY)
+      ?? storage.getItem(CARD_READING_LEGACY_PRESETS_KEY)
     if (legacy === null) return []
     const migrated = parseCustomDecks(legacy)
     writeCustomDecks(storage, migrated)

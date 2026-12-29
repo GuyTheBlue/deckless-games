@@ -1,6 +1,6 @@
 # pocketbase/
 
-PocketBase schema for guy-games. Design review and the reasoning behind every
+PocketBase schema for deckless-games. Design review and the reasoning behind every
 collection: **`docs/pocketbase-schema.md`**.
 
 The 7-collection design (`packs`, `tags`, `questions`, `decks`, `deck_slots`,
@@ -149,7 +149,7 @@ node scripts/pocketbase-import.mjs --pack friends --clean
 
 # regenerate the Friends bank JSON from the XLSX workbook (no dependencies)
 node scripts/parse-xlsx-questions.mjs \
-  --xlsx "/Volumes/Secure/hermes-cmd-center/projects/guy-games/trivia-data-sets/Friends-TV-Show—Trivia Suite-Mania.xlsx" \
+  --xlsx "/Volumes/Secure/hermes-cmd-center/projects/deckless-games/trivia-data-sets/Friends-TV-Show—Trivia Suite-Mania.xlsx" \
   --pack friends --out data/friends-questions.json
 ```
 

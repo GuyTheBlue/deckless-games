@@ -9,7 +9,7 @@ import {
 
 /**
  * Browser E2E — nav bar, auth-aware links and the mobile drawer
- * (kanban:t_a3990dec@guy-games).
+ * (kanban:t_a3990dec@deckless-games).
  *
  *  guest (desktop):   LOGIN link, no ACCOUNT/SIGN OUT, MENU hidden
  *  guest (mobile):    MENU button replaces the inline actions; the drawer holds

@@ -14,7 +14,7 @@ import type { Locator, Page } from '@playwright/test'
 
 /**
  * Browser E2E — the full player journey against the real PocketBase
- * (kanban:t_44072903@guy-games):
+ * (kanban:t_44072903@deckless-games):
  *
  *   register → login → questions → decks → game → results → resume
  *

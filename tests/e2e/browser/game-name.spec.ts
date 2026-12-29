@@ -10,7 +10,7 @@ import {
 } from './helpers'
 
 /**
- * Browser E2E — the deal dialog + game name (kanban:t_59282425@guy-games):
+ * Browser E2E — the deal dialog + game name (kanban:t_59282425@deckless-games):
  *
  *   DEAL THE CARDS → dialog with the game info summary + rules + name input
  *   CANCEL → back on the deck card, nothing dealt

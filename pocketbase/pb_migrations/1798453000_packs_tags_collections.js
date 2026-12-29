@@ -1,6 +1,6 @@
 /// <reference path="../pb_data/types.d.ts" />
 //
-// guy-games PocketBase schema — card 1 of the 7-collection design:
+// deckless-games PocketBase schema — card 1 of the 7-collection design:
 //   packs   the quiz content units: a TV show, movie or book (friends, bbt, ...)
 //   tags    the one filter vocabulary; hierarchy lives in tags.parent
 //           (season -> pack, episode -> season)

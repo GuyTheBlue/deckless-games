@@ -2,7 +2,7 @@ import { beforeAll, describe, expect, it } from 'vitest'
 
 /**
  * E2E tier — SEO + social cards over HTTP against a RUNNING server
- * (kanban:t_9a32987c@guy-games).
+ * (kanban:t_9a32987c@deckless-games).
  *
  *   pnpm dev   (or pnpm build && PORT=3000 node .output/server/index.mjs)
  *   pnpm test:e2e

@@ -1,7 +1,7 @@
 /// <reference path="../pb_data/types.d.ts" />
 //
-// guy-games PocketBase schema — maintenance_notices
-// (kanban:t_ed252db2@guy-games, xneelo deploy prep)
+// deckless-games PocketBase schema — maintenance_notices
+// (kanban:t_ed252db2@deckless-games, xneelo deploy prep)
 //
 // The box-deploy tool's `notice` step (`box-deploy deploy` / `box-deploy
 // notice`) broadcasts a maintenance notice before every swap by creating one

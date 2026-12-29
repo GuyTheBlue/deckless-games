@@ -1,6 +1,6 @@
 /**
  * Deploy maintenance notice — pure parsing + countdown helpers
- * (kanban:t_367087d0@guy-games).
+ * (kanban:t_367087d0@deckless-games).
  *
  * box-deploy's `notice` step (`box-deploy deploy` / `box-deploy notice`)
  * writes ONE record into PocketBase's `maintenance_notices` collection right

@@ -1,5 +1,5 @@
 /**
- * Client for the /api/admin/* routes (kanban:t_06b92687@guy-games).
+ * Client for the /api/admin/* routes (kanban:t_06b92687@deckless-games).
  *
  * Thin wrappers over $fetch so the admin page components stay presentational:
  * every call goes through the session cookie, and the server's requireAdmin

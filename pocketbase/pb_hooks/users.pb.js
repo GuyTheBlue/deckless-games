@@ -1,6 +1,6 @@
 /// <reference path="../pb_data/types.d.ts" />
 //
-// guy-games PocketBase — users.role guard (kanban:t_06b92687@guy-games)
+// deckless-games PocketBase — users.role guard (kanban:t_06b92687@deckless-games)
 //
 // `role` is the app-level admin flag on the users auth collection
 // ("player" | "admin", see pb_migrations/1798580000_users_role_field.js).

@@ -1,6 +1,6 @@
 // @vitest-environment nuxt
 /**
- * usePageSeo head-tag tests (kanban:t_9a32987c@guy-games).
+ * usePageSeo head-tag tests (kanban:t_9a32987c@deckless-games).
  *
  * Mounts a probe component that calls usePageSeo() and checks that the full
  * social-card + SEO set lands in the document head: title, description,

@@ -1,7 +1,7 @@
 /// <reference path="../pb_data/types.d.ts" />
 //
-// guy-games PocketBase — users.avatar becomes a PIXEL AVATAR ID
-// (kanban:t_ab545d3b@guy-games)
+// deckless-games PocketBase — users.avatar becomes a PIXEL AVATAR ID
+// (kanban:t_ab545d3b@deckless-games)
 //
 // Photo upload is gone: the app now ships pre-made retro pixel avatars and the
 // player picks one. users.avatar therefore stops being an image file field and

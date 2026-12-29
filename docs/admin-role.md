@@ -1,6 +1,6 @@
 # Admin role — behind-the-scenes access (`/admin`)
 
-**Card:** `t_06b92687@guy-games` · **Branch:** `feat/pocketbase-schema`
+**Card:** `t_06b92687@deckless-games` · **Branch:** `feat/pocketbase-schema`
 **Author:** grunter
 
 Adds an app-level admin role to the `users` collection: admins get a `/admin`

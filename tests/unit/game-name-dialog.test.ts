@@ -1,7 +1,7 @@
 // @vitest-environment nuxt
 /**
  * Deal dialog — game name + info summary + CANCEL / CONTINUE
- * (kanban:t_59282425@guy-games).
+ * (kanban:t_59282425@deckless-games).
  *
  * Covers the dialog on its own (info, name, cancel/continue) and inside the
  * setup flow: DEAL THE CARDS opens the dialog instead of dealing straight
