@@ -11,8 +11,8 @@ export const MAX_GOLDEN_DECKS = 2
 /** The Friends pack, shown as its dotted logo wordmark. */
 export const FRIENDS_LOGO = 'F•R•I•E•N•D•S'
 
-/** The Buy Me a Coffee banner copy (card body, verbatim). */
-export const COFFEE_BANNER_COPY = 'This is free, but run and paid for by one poor guy. Please buy him a coffee.'
+/** The Buy Me a Coffee banner copy (verbatim, per the Boss's correction). */
+export const COFFEE_BANNER_COPY = 'Someone needs to stay awake to make all this. And free. Please buy me a coffee :)'
 
 /** Where the banner link sends people. */
 export const COFFEE_URL = 'https://buymeacoffee.com/guymeaker'
@@ -67,7 +67,7 @@ export const COMING_SOON_CATEGORIES: ComingSoonCategory[] = [
 export const TRIVIA_CATEGORY_TITLE = 'TRIVIA'
 export const CLEVER_DECKS_TITLE = 'CLEVER DECKS'
 export const CLEVER_DECKS_BLURB = 'Trivia games, one device — all current games fit here.'
-export const LONELY_DECK_LABEL = '1 DEVICE'
+export const LONELY_DECK_LABEL = 'LONELY DECKS'
 export const POPULAR_DECK_LABEL = '2+ POPULAR DECK'
 export const POPULAR_DECKS_BLURB = 'Invite other players to a game on their own device.'
 export const COMING_SOON_LABEL = 'COMING SOON'

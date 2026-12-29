@@ -110,7 +110,7 @@ describe('landing utils — golden decks + copy', () => {
     expect(deckCardCountLabel(customDeck('pb0000000000001', 'One', 6))).toBe('6 CARDS')
     expect(deckCardCountLabel(customDeck('pb0000000000001', 'One', 1))).toBe('1 CARD')
     expect(FRIENDS_LOGO).toBe('F•R•I•E•N•D•S')
-    expect(COFFEE_BANNER_COPY).toBe('This is free, but run and paid for by one poor guy. Please buy him a coffee.')
+    expect(COFFEE_BANNER_COPY).toBe('Someone needs to stay awake to make all this. And free. Please buy me a coffee :)')
     expect(COFFEE_URL).toBe('https://buymeacoffee.com/guymeaker')
   })
 
@@ -126,7 +126,7 @@ describe('landing utils — golden decks + copy', () => {
 })
 
 describe('LandingCategories — layout', () => {
-  it('renders Trivia → Clever Decks with the brain icon, Lonely Deck (1 device, Friends pack) and Popular Deck (2+ coming soon)', async () => {
+  it('renders Trivia → Clever Decks with the brain icon, Lonely Decks (1 device, Friends pack) and Popular Decks (2+ coming soon)', async () => {
     const wrapper = track(await mountSuspended(LandingCategories, {
       props: { games: availableGames({}) }
     }))
@@ -139,7 +139,8 @@ describe('LandingCategories — layout', () => {
     const lonely = wrapper.find('[data-deck="lonely"]')
     expect(lonely.exists()).toBe(true)
     expect(lonely.attributes('href')).toBe('/game/card-reading')
-    expect(lonely.text()).toContain('1 DEVICE')
+    expect(lonely.text()).toContain('LONELY DECKS')
+    expect(lonely.find('[data-device-count]').attributes('aria-label')).toBe('1 device')
     expect(lonely.text()).toContain('Clever Decks')
     expect(lonely.find('[data-friends-logo]').text()).toBe('F•R•I•E•N•D•S')
 
@@ -259,6 +260,27 @@ describe('LandingPage — favourites + coffee banner', () => {
       const wrapper = track(await mountSuspended(LandingPage))
       await flushPromises()
       expect(wrapper.find('[data-coffee-banner]').exists()).toBe(false)
+    }
+    finally {
+      delete (document.documentElement as unknown as Record<string, unknown>).scrollHeight
+    }
+  })
+
+  it('places the coffee banner right after the Clever Decks section, before the coming-soon categories', async () => {
+    Object.defineProperty(document.documentElement, 'scrollHeight', { value: 2000, configurable: true })
+    try {
+      const wrapper = track(await mountSuspended(LandingPage))
+      await flushPromises()
+
+      const banner = wrapper.find('[data-coffee-banner]').element
+      const clever = wrapper.find('[data-category="clever-decks"]').element
+      const comingSoon = wrapper.find('.gg-cats__soon').element
+      const coin = wrapper.find('[data-coffee-coin]').element
+
+      expect(clever.compareDocumentPosition(banner) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+      expect(banner.compareDocumentPosition(comingSoon) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+      // Mid-page now — not parked after the coin block at the bottom.
+      expect(banner.compareDocumentPosition(coin) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     }
     finally {
       delete (document.documentElement as unknown as Record<string, unknown>).scrollHeight

@@ -20,7 +20,7 @@ import {
 //
 //   TRIVIA ─▶ CLEVER DECKS (brain icon)
 //     · GOLDEN DECKS — the player's starred custom decks (max 2, signed in only)
-//     · LONELY DECK  — 1 device: every current Clever Decks game, Friends pack
+//     · LONELY DECKS — 1 device: every current Clever Decks game, Friends pack
 //     · POPULAR DECK — 2+ devices: coming soon / in development
 //   DECKS WE'VE SEEN · ODD DECKS · BIG DECKS / FANCY DECKS · NAUGHTY DECKS
 //     — coming soon, each with its own icon + label
@@ -139,6 +139,10 @@ const comingSoonCount = computed(() => props.categories.length)
         </div>
       </article>
     </section>
+
+    <!-- Host slot — the landing page drops the coffee banner in here, right
+         after Clever Decks and before the coming-soon categories. -->
+    <slot name="after-clever" />
 
     <!-- COMING SOON categories -->
     <section class="gg-cats__soon" aria-label="Coming soon" :data-coming-soon-count="comingSoonCount">

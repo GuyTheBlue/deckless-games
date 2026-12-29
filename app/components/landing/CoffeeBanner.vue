@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { COFFEE_BANNER_COPY, COFFEE_URL } from '~/utils/landing'
 
-// Buy Me a Coffee banner — shown at the foot of the landing page only when the
-// page has more rows than fit on screen (the page owns the scrollable check).
+// Buy Me a Coffee banner — shown just after the Clever Decks section (before
+// the coming-soon categories), only when the page has more rows than fit on
+// screen (the page owns the scrollable check).
 // Retro 8-bit strip: steaming cup sprite, the ask, and a link out to
 // buymeacoffee.com/guymeaker.
 </script>

@@ -5,7 +5,8 @@ import { goldenDecksFor } from '~/utils/landing'
 // Landing page: retro title block, the category menu (golden decks + Clever
 // Decks + coming-soon categories), the player's unfinished games and finished
 // history (both come from PocketBase and only render when there is something
-// to show), and the Buy Me a Coffee banner once the page scrolls.
+// to show), and the Buy Me a Coffee banner once the page scrolls (slotted
+// mid-menu, just after Clever Decks and before the coming-soon categories).
 const config = useRuntimeConfig()
 const games = computed(() => availableGames(config.public.features))
 
@@ -56,15 +57,18 @@ useSeoMeta({
       {{ sessionsWarning }}
     </p>
 
-    <LandingCategories :games="games" :golden-decks="goldenDecks" />
+    <LandingCategories :games="games" :golden-decks="goldenDecks">
+      <!-- Coffee banner sits right after Clever Decks, before Coming Soon. -->
+      <template #after-clever>
+        <LandingCoffeeBanner v-if="scrollable" />
+      </template>
+    </LandingCategories>
 
     <LandingGameHistory v-if="history.length" :results="history" />
 
     <div class="gg-landing__coffee">
       <BuyMeACoffee />
     </div>
-
-    <LandingCoffeeBanner v-if="scrollable" />
   </div>
 </template>
 
