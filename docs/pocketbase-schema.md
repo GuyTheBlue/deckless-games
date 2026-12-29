@@ -111,6 +111,7 @@ Migration chain (`pocketbase migrate up` applies all 8 in this order):
 | `1798580000_users_role_field.js` | adds `users.role` select (`player` \| `admin`) + backfills existing users with `player` |
 | `1798630000_game_sessions_name_field.js` | adds optional `name` text(60) to `game_sessions` + `game_results` (custom game name from the deal dialog) |
 | `1798640000_decks_favourite_field.js` | adds `decks.favourite` bool — starred "golden" custom decks for the landing page quick access |
+| `1798650000_game_category_field.js` | adds optional `category` select[`clever-decks`] to `game_sessions` + `game_results` + backfills existing rows (the resume/history card category icon + name) |
 
 Plus hooks in `pocketbase/pb_hooks/`:
 
@@ -254,6 +255,7 @@ Rules: list/view `deck.is_system = true || (@request.auth.id != "" && deck.owner
 | `deck` | relation → decks (no cascade) | no | Blanked if the deck is deleted |
 | `deck_name` | text(60) | no | Snapshot so the game stays readable |
 | `name` | text(60) | no | Optional custom game name given at deal time (empty = use `deck_name`) |
+| `category` | select[clever-decks] | no | Landing-page shelf the game sits on (`1798650000_game_category_field.js`). Empty = derived from `game_type` (every current game is a Clever Decks game) |
 | `game_type` | select[one-for-one \| free-play] | yes | |
 | `status` | select[playing \| finished \| abandoned] | yes | |
 | `questions_per_card` | number int (1–50) | yes | |
@@ -283,6 +285,7 @@ Rules: all five `@request.auth.id != "" && owner = @request.auth.id`
 | `deck` | relation → decks (no cascade) | no | |
 | `deck_name` | text(60) | no | |
 | `name` | text(60) | no | Optional custom game name copied from the session (empty = use `deck_name`) |
+| `category` | select[clever-decks] | no | Landing-page shelf, mirrored from the session (`1798650000_game_category_field.js`). Empty = derived from `game_type` |
 | `game_type` | select[one-for-one \| free-play] | yes | |
 | `started_at` | date | yes | |
 | `finished_at` | date | yes | |

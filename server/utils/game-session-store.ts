@@ -27,6 +27,7 @@ import {
   sessionRecordFromBody,
   sessionSummaryFromRecord
 } from '~~/layers/trivia/app/utils/session-records'
+import { sessionCategory } from '~~/layers/trivia/app/utils/game-category'
 import type {
   PbGameResultRecord,
   PbGameSessionRecord,
@@ -226,6 +227,8 @@ export async function finishSessionForOwner(
   }
   // normalise the status field of the result's game_type to the session's own
   resultWrite.game_type = normaliseGameTypeFromRecord(session)
+  // the result sits on the same shelf as its session (derived for rows that predate the column)
+  resultWrite.category = sessionCategory(session.category, normaliseGameTypeFromRecord(session))
 
   const existingResult = await pb.collection('game_results')
     .getFirstListItem<PbGameResultRecord>(`session = "${quoteFilter(id)}"`)

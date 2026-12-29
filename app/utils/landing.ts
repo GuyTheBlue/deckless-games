@@ -4,6 +4,7 @@
  * and its tests read from one place (no component-local magic strings).
  */
 import type { CardReadingDeck } from '~~/layers/trivia/app/utils/card-reading-settings'
+import type { GameCategory } from '~~/layers/trivia/app/utils/game-category'
 
 /** How many starred (golden) decks the landing page shows as quick access. */
 export const MAX_GOLDEN_DECKS = 2
@@ -66,6 +67,33 @@ export const COMING_SOON_CATEGORIES: ComingSoonCategory[] = [
 /** Trivia category + Clever Decks copy. */
 export const TRIVIA_CATEGORY_TITLE = 'TRIVIA'
 export const CLEVER_DECKS_TITLE = 'CLEVER DECKS'
+
+/** The pixel icon shown beside a game category on the CONTINUE / GAME HISTORY cards. */
+export const GAME_CATEGORY_ICONS: Record<GameCategory, LandingIconName> = {
+  'clever-decks': 'brain'
+}
+
+/** The category title printed beside that icon (matches the landing category box). */
+export const GAME_CATEGORY_LABELS: Record<GameCategory, string> = {
+  'clever-decks': CLEVER_DECKS_TITLE
+}
+
+/** The icon for a category (unknown/empty → the Clever Decks brain). */
+export function gameCategoryIcon(category: unknown): LandingIconName {
+  return GAME_CATEGORY_ICONS[category as GameCategory] ?? GAME_CATEGORY_ICONS['clever-decks']
+}
+
+/** The display label for a category (unknown/empty → CLEVER DECKS). */
+export function gameCategoryLabel(category: unknown): string {
+  return GAME_CATEGORY_LABELS[category as GameCategory] ?? CLEVER_DECKS_TITLE
+}
+
+/** `1 PLAYER` / `2 PLAYERS` / `SOLO` — the seat count printed on a card. */
+export function playerCountLabel(count: number): string {
+  const players = Math.max(0, Math.trunc(Number(count) || 0))
+  if (players === 0) return 'SOLO'
+  return `${players} PLAYER${players === 1 ? '' : 'S'}`
+}
 export const CLEVER_DECKS_BLURB = 'Trivia games, one device — all current games fit here.'
 export const LONELY_DECK_LABEL = 'LONELY DECKS'
 export const LONELY_DECK_DEVICE_LABEL = '1 DEVICE'

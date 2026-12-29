@@ -70,6 +70,13 @@ pocketbase/
                                                       independent of game_type; existing rows
                                                       backfilled (free-play -> multiple, else
                                                       single)
+  pb_migrations/1798630000_game_sessions_name_field.js  optional custom `name` on game_sessions +
+                                                      game_results (the deal dialog's game name)
+  pb_migrations/1798650000_game_category_field.js    game_sessions.category + game_results.category
+                                                      select [clever-decks] — the landing-page shelf
+                                                      shown on the resume / history cards; existing
+                                                      rows backfilled to clever-decks (the app
+                                                      derives it from game_type when empty)
   pb_hooks/questions.pb.js                             onRecordValidate guard on `questions`: type =
                                                       multiple-choice needs an options array with 4+
                                                       entries (returns e.next() so the built-in
