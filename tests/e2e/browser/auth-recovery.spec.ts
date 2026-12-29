@@ -13,7 +13,7 @@ import {
 } from './helpers'
 
 /**
- * Browser E2E — password recovery (kanban:t_a3990dec@guy-games).
+ * Browser E2E — password recovery (kanban:t_a3990dec@deckless-games).
  *
  * /reset-password without a token → INVALID LINK screen.
  * /forgot-password → neutral success screen + PENDING password_reset row in
@@ -82,7 +82,7 @@ test.describe('browser e2e — password recovery', () => {
     const token = match![1]!
 
     /* ---- 3. unknown address: same screen, no queue row ------------------ */
-    const unknown = `test-e2e-recovery-unknown-${Date.now().toString(36)}@guy-games.test`
+    const unknown = `test-e2e-recovery-unknown-${Date.now().toString(36)}@deckless-games.test`
     await page.goto('/forgot-password')
     await waitForHydration(page)
     await fillStable(page, '#forgot-email', unknown)

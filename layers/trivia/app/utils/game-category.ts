@@ -1,6 +1,6 @@
 /**
  * Game category — the landing-page shelf a game sits on
- * (kanban:t_24394864@guy-games).
+ * (kanban:t_24394864@deckless-games).
  *
  * Every game in this build is a Clever Decks game: both game types
  * ('one-for-one' and 'free-play') belong to the 'clever-decks' category.

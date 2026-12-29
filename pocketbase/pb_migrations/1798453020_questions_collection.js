@@ -1,7 +1,7 @@
 /// <reference path="../pb_data/types.d.ts" />
 //
-// guy-games PocketBase schema — questions (card 2 of the 7-collection design,
-// kanban:t_2ce56824@guy-games)
+// deckless-games PocketBase schema — questions (card 2 of the 7-collection design,
+// kanban:t_2ce56824@deckless-games)
 //
 //   questions  the bank: one row per trivia question. Every question belongs to
 //              exactly one pack and carries its filter vocabulary as a REAL

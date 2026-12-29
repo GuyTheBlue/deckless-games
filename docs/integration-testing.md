@@ -1,6 +1,6 @@
 # Integration tests — real PocketBase, test users, cleanup
 
-Port of tappdraw's integration test infrastructure (`t_1d1b495c@guy-games`).
+Port of tappdraw's integration test infrastructure (`t_1d1b495c@deckless-games`).
 Integration tests run the REAL server stores and route handlers against a REAL
 PocketBase instance — nothing is mocked except the Nitro auto-import plumbing
 (`tests/integration/nitro-shim.ts`).
@@ -46,7 +46,7 @@ instruction if a running instance rejects those credentials.
 
 Every suite creates its own users with `createTestUser()` (helpers):
 
-- email `<prefix>-user-<n>@guy-games.test` (reserved `.test` TLD, lowercase,
+- email `<prefix>-user-<n>@deckless-games.test` (reserved `.test` TLD, lowercase,
   starts with the suite prefix so cleanup can find it)
 - password **`GgTestUser123!`** (`TEST_USER_PASSWORD` in
   `tests/integration/helpers.ts`)

@@ -1,6 +1,6 @@
 /// <reference path="../pb_data/types.d.ts" />
 //
-// guy-games PocketBase — decks.answers_per_card (kanban:t_7ab0a4ec@guy-games)
+// deckless-games PocketBase — decks.answers_per_card (kanban:t_7ab0a4ec@deckless-games)
 //
 // "Answers per card" (single vs multiple) is a DECK setting, independent of
 // the game type: a One for One deck can answer one question per card or every

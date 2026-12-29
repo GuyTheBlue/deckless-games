@@ -1,6 +1,6 @@
 # Google Sign-In Research — Guy's Games
 
-> **Card:** `t_bb07e380@guy-games` — Research: Google Sign-In for Nuxt + PocketBase auth
+> **Card:** `t_bb07e380@deckless-games` — Research: Google Sign-In for Nuxt + PocketBase auth
 > **Author:** Oracle
 > **Date:** 2026-12-28
 

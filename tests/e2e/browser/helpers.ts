@@ -1,5 +1,5 @@
 /**
- * Browser E2E helpers (kanban:t_44072903@guy-games).
+ * Browser E2E helpers (kanban:t_44072903@deckless-games).
  *
  * The Playwright specs drive the REAL app against the dedicated test
  * PocketBase started by `scripts/e2e-stack.mjs` (fresh data dir per run,
@@ -27,7 +27,7 @@ export const PB_ADMIN_PASSWORD = process.env.E2E_PB_PASSWORD || 'admin123'
 export const TEST_USER_PASSWORD = 'GgTestUser123!'
 
 /** Reserved `.test` TLD (RFC 6761) — test-only addresses, can never receive real mail. */
-export const TEST_EMAIL_DOMAIN = 'guy-games.test'
+export const TEST_EMAIL_DOMAIN = 'deckless-games.test'
 
 /** Cleanup prefix for every user/deck the browser specs create. */
 export const TEST_PREFIX = 'TEST-E2E-'

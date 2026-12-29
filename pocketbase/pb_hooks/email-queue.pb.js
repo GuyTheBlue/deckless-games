@@ -1,6 +1,6 @@
 /// <reference path="../pb_data/types.d.ts" />
 //
-// guy-games PocketBase — email queue plumbing (kanban:t_f6fe2119@guy-games)
+// deckless-games PocketBase — email queue plumbing (kanban:t_f6fe2119@deckless-games)
 //
 // Ported from tappdraw's email queue (collection + enqueue flow), but the
 // worker lives IN PocketBase instead of a separate Node process:

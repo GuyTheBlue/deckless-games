@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test'
 import { waitForHydration } from './helpers'
 
 /**
- * Browser E2E — landing page layout (kanban:t_a3990dec@guy-games).
+ * Browser E2E — landing page layout (kanban:t_a3990dec@deckless-games).
  *
  * Anonymous landing: hero (PRESS START kicker, title, strapline, blurb), guest
  * nav (LOGIN, no ACCOUNT/SIGN OUT), the TRIVIA › CLEVER DECKS box, the LONELY

@@ -2,7 +2,7 @@
 /**
  * Landing resume + history cards — category icon + category name, template
  * (deck) name, custom game name, player count and turn progress / score
- * (kanban:t_24394864@guy-games).
+ * (kanban:t_24394864@deckless-games).
  *
  * Heading reads: [icon] CATEGORY — TEMPLATE — CUSTOM NAME (the custom clause
  * only when the game was given a name different from its deck).

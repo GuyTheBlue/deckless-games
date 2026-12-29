@@ -1,7 +1,7 @@
 /// <reference path="../pb_data/types.d.ts" />
 //
-// guy-games PocketBase schema — game_sessions.name + game_results.name
-// (kanban:t_59282425@guy-games)
+// deckless-games PocketBase schema — game_sessions.name + game_results.name
+// (kanban:t_59282425@deckless-games)
 //
 // The game-name dialog lets a table name a game when it deals ("Sunday Night
 // Trivia"). The optional custom name is stored on the session row and copied

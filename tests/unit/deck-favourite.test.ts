@@ -1,7 +1,7 @@
 // @vitest-environment nuxt
 /**
  * Golden (favourite) decks — the star flag that feeds the landing page's
- * quick-access cards (kanban:t_f6304e3f@guy-games).
+ * quick-access cards (kanban:t_f6304e3f@deckless-games).
  *
  * Covers the mapping layer (PocketBase record ↔ app deck ↔ write payload),
  * the optimistic `setFavourite` write in useDecks, and the star toggle on

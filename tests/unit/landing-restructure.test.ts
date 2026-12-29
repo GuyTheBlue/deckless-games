@@ -1,6 +1,6 @@
 // @vitest-environment nuxt
 /**
- * Landing page restructure (kanban:t_f6304e3f@guy-games).
+ * Landing page restructure (kanban:t_f6304e3f@deckless-games).
  *
  * Covers the category layout, the golden-deck quick access (max 2, inside the
  * Clever Decks category, signed-in only), the coming-soon categories with

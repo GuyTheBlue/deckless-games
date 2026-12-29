@@ -12,7 +12,7 @@ import {
 import type { Page } from '@playwright/test'
 
 /**
- * Browser E2E — pack badge on question cards (kanban:t_4cf14300@guy-games).
+ * Browser E2E — pack badge on question cards (kanban:t_4cf14300@deckless-games).
  *
  * Every question carries its series tag (`friends` / `bbt`) and the card shows
  * it as a `[data-pack-badge]` chip — FRIENDS or THE BIG BANG THEORY — so a

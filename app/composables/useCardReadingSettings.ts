@@ -34,7 +34,7 @@ export interface DeckInput {
 
 /**
  * Card-reading game-type settings — shared by every card-reading game and
- * persisted in localStorage (key `guy-games:card-reading:settings`).
+ * persisted in localStorage (key `deckless-games:card-reading:settings`).
  *
  * Lives in useState so the setup screen and the play screen agree, and so
  * navigating away and back keeps the table's settings. The stored copy is read

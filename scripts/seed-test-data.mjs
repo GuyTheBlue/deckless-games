@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Seed test data for local development + tests (kanban:t_6431c433@guy-games).
+ * Seed test data for local development + tests (kanban:t_6431c433@deckless-games).
  *
  * Gives Batman a known player, a known admin, a custom test deck and a few
  * game sessions/results so he never has to recreate a player after a wipe.

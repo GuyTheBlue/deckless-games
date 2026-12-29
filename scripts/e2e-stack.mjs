@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Dedicated E2E stack launcher (kanban:t_44072903@guy-games).
+ * Dedicated E2E stack launcher (kanban:t_44072903@deckless-games).
  *
  * Starts everything a browser E2E run needs, isolated from dev data:
  *

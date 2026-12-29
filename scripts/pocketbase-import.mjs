@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * PocketBase importer for the guy-games question banks (7-collection schema).
+ * PocketBase importer for the deckless-games question banks (7-collection schema).
  *
  * What it does
  *   1. reads the question bank(s) in the data dir — data/<pack>-questions.json,

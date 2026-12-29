@@ -11,7 +11,7 @@ import {
 } from './helpers'
 
 /**
- * Browser E2E — session UX (kanban:t_d3976c1f@guy-games):
+ * Browser E2E — session UX (kanban:t_d3976c1f@deckless-games):
  *
  *   refresh mid-game → back in the same game (URL ?session + stored pointer)
  *   EXIT → SAVE GAME? → SAVE keeps the row playing on the CONTINUE list

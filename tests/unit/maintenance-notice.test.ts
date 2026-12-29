@@ -1,6 +1,6 @@
 // @vitest-environment nuxt
 /**
- * Deploy maintenance notice (kanban:t_367087d0@guy-games).
+ * Deploy maintenance notice (kanban:t_367087d0@deckless-games).
  *
  * box-deploy's `notice` step writes one record into PocketBase's
  * `maintenance_notices` collection before every swap. The app polls that

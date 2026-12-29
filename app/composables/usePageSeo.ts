@@ -2,7 +2,7 @@ import type { MaybeRefOrGetter } from 'vue'
 import { toValue } from 'vue'
 
 /**
- * One call per page = the full SEO + social-card set (kanban:t_9a32987c@guy-games):
+ * One call per page = the full SEO + social-card set (kanban:t_9a32987c@deckless-games):
  * title, description, keywords, author, robots, canonical, Open Graph and
  * Twitter Card tags. Replaces the bare useSeoMeta() calls so every page
  * carries matching og / twitter values, an absolute og:image and a

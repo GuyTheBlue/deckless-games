@@ -1,7 +1,7 @@
 /// <reference path="../pb_data/types.d.ts" />
 //
-// guy-games PocketBase schema — decks + deck_slots (card 3 of the
-// 7-collection design, kanban:t_d660ec1c@guy-games)
+// deckless-games PocketBase schema — decks + deck_slots (card 3 of the
+// 7-collection design, kanban:t_d660ec1c@deckless-games)
 //
 //   decks       a saved deck configuration — everything that is one value per
 //               deck: questions_per_card (X), turns (N), difficulty, mode,

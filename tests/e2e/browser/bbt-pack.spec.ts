@@ -11,7 +11,7 @@ import {
 import type { Page } from '@playwright/test'
 
 /**
- * Browser E2E — The Big Bang Theory pack (kanban:t_b8901195@guy-games).
+ * Browser E2E — The Big Bang Theory pack (kanban:t_b8901195@deckless-games).
  *
  *  - the landing page carries the "The Big Bang Theory" wordmark beside Friends
  *  - the three seeded BBT system decks are listed and the deck tag filter

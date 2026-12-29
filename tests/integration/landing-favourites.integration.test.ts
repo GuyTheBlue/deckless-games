@@ -1,6 +1,6 @@
 /**
  * Integration — favourite (golden) decks through the REAL route handlers and
- * REAL PocketBase (kanban:t_f6304e3f@guy-games).
+ * REAL PocketBase (kanban:t_f6304e3f@deckless-games).
  *
  * Verifies the new `decks.favourite` column round-trips through
  * POST /api/decks and PUT /api/decks/:id, that a PUT without the flag keeps

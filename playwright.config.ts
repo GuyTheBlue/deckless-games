@@ -2,7 +2,7 @@ import { defineConfig, devices } from '@playwright/test'
 
 /**
  * Browser E2E suite — real Chrome against the real Nuxt app + a dedicated
- * PocketBase test instance (kanban:t_44072903@guy-games).
+ * PocketBase test instance (kanban:t_44072903@deckless-games).
  *
  * `scripts/e2e-stack.mjs` (Playwright's webServer) starts:
  *   - PocketBase on E2E_PB_PORT (default 8190) with a FRESH data dir,

@@ -1,6 +1,6 @@
 /**
  * game-category — the landing-page shelf a game sits on
- * (kanban:t_24394864@guy-games).
+ * (kanban:t_24394864@deckless-games).
  *
  * One category today: every game type (one-for-one / free-play) is a Clever
  * Decks game. The stored column wins when it is a known slug; anything else

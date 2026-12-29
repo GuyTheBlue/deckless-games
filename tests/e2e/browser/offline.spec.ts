@@ -8,7 +8,7 @@ import {
 } from './helpers'
 
 /**
- * Browser E2E — offline fallback (kanban:t_44072903@guy-games).
+ * Browser E2E — offline fallback (kanban:t_44072903@deckless-games).
  *
  * The question bank is loaded from PocketBase; when PocketBase cannot be
  * reached the app must show its warning and keep playing from the bundled

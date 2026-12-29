@@ -1,6 +1,6 @@
 /**
  * Integration — email queue flow through the REAL route handlers and REAL
- * PocketBase (kanban:t_f6fe2119@guy-games).
+ * PocketBase (kanban:t_f6fe2119@deckless-games).
  *
  *   POST /api/email/enqueue       (superuser only) → PENDING row in email_queue
  *   POST /api/auth/forgot-password → PocketBase renders the reset mail, the

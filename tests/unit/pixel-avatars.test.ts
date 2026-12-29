@@ -1,5 +1,5 @@
 /**
- * Pixel avatar catalogue (kanban t_ab545d3b@guy-games) — pure data + shape
+ * Pixel avatar catalogue (kanban t_ab545d3b@deckless-games) — pure data + shape
  * mask tests. No Nuxt environment needed: everything here is plain functions.
  */
 import { readFileSync } from 'node:fs'

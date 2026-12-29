@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * Deploy maintenance-notice banner (kanban:t_367087d0@guy-games).
+ * Deploy maintenance-notice banner (kanban:t_367087d0@deckless-games).
  *
  * Mounted once in app.vue. `useMaintenanceNotice()` polls PocketBase's
  * `maintenance_notices` collection — box-deploy's `notice` step writes one

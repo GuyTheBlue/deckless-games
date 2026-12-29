@@ -1,6 +1,6 @@
 // @vitest-environment nuxt
 /**
- * Auth-aware NavBar (kanban t_0673d4ac@guy-games):
+ * Auth-aware NavBar (kanban t_0673d4ac@deckless-games):
  *   - signed out: LOGIN link only (no ACCOUNT / SIGN OUT);
  *   - signed in: ACCOUNT link to /account + SIGN OUT button;
  *   - brand always links home;

@@ -52,7 +52,7 @@ async function typeInDialog(selector: string, value: string) {
 }
 
 function storedDecks(): StoredDeck[] {
-  return JSON.parse(window.localStorage.getItem('guy-games:card-reading:decks') ?? '[]') as StoredDeck[]
+  return JSON.parse(window.localStorage.getItem('deckless-games:card-reading:decks') ?? '[]') as StoredDeck[]
 }
 
 async function makeOwnDeck(wrapper: Awaited<ReturnType<typeof mountSuspended>>, name: string) {

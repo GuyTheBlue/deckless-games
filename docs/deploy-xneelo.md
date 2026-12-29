@@ -1,9 +1,9 @@
 # Deploy plan — Deckless Card Bored Games → xneelo box
 
-**Status:** DEPLOYED 2026-12-29 (kanban `t_16360a19@guy-games`). Release `663e935` on xneelo, PocketBase `pb-deckless` on `:8093` migrated (21 migrations + 3 hooks), superuser `guy.meaker@gmail.com`, Friends bank 1,180 questions imported.
+**Status:** DEPLOYED 2026-12-29 (kanban `t_16360a19@deckless-games`). Release `663e935` on xneelo, PocketBase `pb-deckless` on `:8093` migrated (21 migrations + 3 hooks), superuser `guy.meaker@gmail.com`, Friends bank 1,180 questions imported.
 **Target box:** `xneelo` = `154.65.97.160` (ubuntu, `~/.ssh/id_ed25519_guytheblue`).
 
-## Deployed (2026-12-29, `t_16360a19@guy-games`)
+## Deployed (2026-12-29, `t_16360a19@deckless-games`)
 
 - **Box prep:** user `deckless` + dirs `/opt/deckless/{releases,shared}`, `/opt/pb-deckless/{pb_data,pb_migrations,pb_hooks}`; PocketBase **0.40.6** binary at `/opt/pb-deckless/pocketbase`; systemd units `deckless@.service` + `pocketbase-deckless.service`; `run-release.sh` → `/opt/deckless/shared/run-release.sh`; Caddy blocks appended + reloaded (certs obtained for both hostnames); `/opt/pb-deckless/pb.env` created (SMTP + site URL from local `.env`, 0600 root); `NUXT_PUBLIC_SITE_URL` added to `/opt/deckless/shared/app.env`.
 - **Fixed Batman typo in `/opt/deckless/shared/app.env`:** `NUXT_PUBLIC_POCKETBASE_URL` had `pb-deckless-games@g-squared.co.za` (an `@` instead of `.`) → fixed to `https://pb-deckless-games.g-squared.co.za` (restored after noticing `/api/pocketbase/health` failing with "URL includes credentials").
@@ -16,7 +16,15 @@
 - **Verified live:** `https://deckless-card-bored-games.g-squared.co.za/` → 200, landing renders; `/api/pocketbase/health` → `{"ok":true,"url":"https://pb-deckless-games.g-squared.co.za"}`; PB public `/api/health` 200 with CORS `access-control-allow-origin: *`; PB admin UI `/_/` → 403; public questions `totalItems 1180`, decks 4, tags 507, packs 4; register → login → `/api/auth/me` → bad-password 401 all work against prod (smoke user deleted afterwards, users 0); `box-deploy diff` → match (local 663e935 = box release = Caddy upstream); `box-deploy doctor` → all PASS except the known `super-admin` role-name mismatch (tappdraw convention; this app has no SUPER_ADMIN role).
 - **Not exercised:** real SMTP send (password reset email), admin-role promotion via `/admin`, game play/persist smoke (E2E covered locally; prod DB writes for sessions not exercised).
 
-## Post-deploy fix 2026-12-29 — password-reset email blocked (kanban `t_c49cff1e@guy-games`)
+## Redeploy 2026-12-29 evening — maintenance banner + BBT pack + pack badge (kanban `t_5b77b8ee@deckless-games`)
+
+- **What shipped:** the code merged into `dev`/`main` after the first deploy — maintenance-notice countdown banner (`177cc17`), The Big Bang Theory pack (`3a7355e`, 1,395 questions / 12 seasons / 3 system decks + landing wordmark) and the per-question pack badge (`0eabf78`, E2E specs `e02f07a`).
+- **Method:** `box-deploy deploy --client deckless --yes --no-restart` from `/Volumes/CaseSensitiveWorkspace/Nuxt/deckless-games` on branch `feat/pocketbase-schema` (tree = `main`). Preflight 5/5 gates (git, lint, typecheck, test, build) passed.
+- **SSH gotcha:** the shell exports `BOX_DEPLOY_SSH_KEY=~/.ssh/id_ed25519_guytheblue` — the literal `~` is not expanded, so ssh says `Permission denied (publickey)`. Run with the absolute path: `BOX_DEPLOY_SSH_KEY=$HOME/.ssh/id_ed25519_guytheblue box-deploy deploy ...` (or `--key-file`).
+- **Post-deploy data step:** the BBT questions/packs/tags/decks live in seed migrations and the `data/bbt-questions.json` import — the import must be run against prod PB (`scripts/pocketbase-import.mjs --pack bbt`) after the app swap if the new pack rows are not already there (seeds cover packs/decks/tags only; questions import is separate).
+- **Verification:** see the ledger line for this card (`t_5b77b8ee@deckless-games`) for deploy id, release sha and the checked URLs/endpoints.
+
+## Post-deploy fix 2026-12-29 — password-reset email blocked (kanban `t_c49cff1e@deckless-games`)
 
 - **Symptom:** forgot-password on prod returned 200 and the `email_queue` row was created by the hook, but every attempt failed: `501 "<Deckless Bored Card Games [Admin] <decklesscardboredgames@g-squared.co.za>>: \"@\" or \".\" expected after \"Deckless\""`.
 - **Cause:** `NUXT_SMTP_FROM` in `/opt/pb-deckless/pb.env` (copied from the local `.env`) held a full mailbox string `Name <addr>`. `pb_hooks/email-queue.pb.js` wrote it verbatim into PocketBase `meta.senderAddress`, which PocketBase puts straight into the `From` header → malformed header → SMTP 501.
@@ -28,12 +36,12 @@
 |---|---|
 | App | https://deckless-card-bored-games.g-squared.co.za → Caddy → `127.0.0.1:3040` |
 | PocketBase | https://pb-deckless-games.g-squared.co.za → Caddy → `127.0.0.1:8093` |
-| Repo | `/Volumes/CaseSensitiveWorkspace/Nuxt/guy-games` — branch `feat/pocketbase-schema` |
+| Repo | `/Volumes/CaseSensitiveWorkspace/Nuxt/deckless-games` — branch `feat/pocketbase-schema` |
 | Box-deploy client | `deckless` in `~/.config/box-deploy/config.json` (snippet: `deploy/xneelo/box-deploy-client.json`) |
 
 ## Box state (inventoried live, 2026-12-29)
 
-- **Host:** x86_64 Ubuntu, 2 GB RAM (1.15 GB available), 8.7 GB disk (3.5 GB free, 60 % used). **Node 24 (v24.24.0)** via nvm at `/opt/nvm/current/bin/node`; the system **Node v22.23.5** stays at `/usr/bin/node` (provisioned 2026-12-29, `t_d0599723@guy-games`).
+- **Host:** x86_64 Ubuntu, 2 GB RAM (1.15 GB available), 8.7 GB disk (3.5 GB free, 60 % used). **Node 24 (v24.24.0)** via nvm at `/opt/nvm/current/bin/node`; the system **Node v22.23.5** stays at `/usr/bin/node` (provisioned 2026-12-29, `t_d0599723@deckless-games`).
 - **Ports in use:** apps 3000 (kgcstaff), 3020 (demo), 3030 (sandbox); PocketBase 8090 / 8091 / 8092; Caddy 80/443 + admin 2019; ssh 22.
   **Allocated for this app:** app **3040**, PocketBase **8093** (both free).
 - **/opt on box:** `pb-backups`, `pb-demo`, `pb-kgcstaff`, `pb-sandbox`, `tappdraw*`. **No** `/opt/deckless`, `/opt/pb-deckless`; no `deckless` user yet. `pbuser` exists (uid 999, home `/opt/pb-prod`).
@@ -42,7 +50,7 @@
 - **Existing PB binaries are v0.22.22** — see blocker #1.
 - **Tools on box:** `sqlite3`, `unzip`, `curl`, `jq`, `node` all present. GitHub release download of PocketBase 0.40.6 returns HTTP 200 from the box.
 
-## Node 24 provisioning (2026-12-29, `t_d0599723@guy-games`)
+## Node 24 provisioning (2026-12-29, `t_d0599723@deckless-games`)
 
 - **nvm v0.42.0** cloned to `/opt/nvm` (root-owned, world-readable), `NVM_DIR=/opt/nvm`. Node **v24.24.0** installed under `/opt/nvm/versions/node/v24.24.0`; stable pointer `/opt/nvm/current -> versions/node/v24.24.0` (exec `/opt/nvm/current/bin/node`). `nvm alias default 24`.
 - The system **Node v22.23.5** at `/usr/bin/node` (apt nodejs 22.23.5-1nodesource1) was left untouched — anything still calling `node` gets 22.
@@ -55,7 +63,7 @@
 1. **PocketBase version.** The app's 21 migrations + 3 hooks target **PocketBase 0.40.6** (0.23+ JSVM: `migrate((app) => ...)`, `new Collection({fields})`, `_superusers`). Every PB instance on the box runs **0.22.22** — do **not** reuse those binaries. Provision `/opt/pb-deckless/pocketbase` from the 0.40.6 linux_amd64 release:
    `https://github.com/pocketbase/pocketbase/releases/download/v0.40.6/pocketbase_0.40.6_linux_amd64.zip`.
    (Fresh 0.40.6 data dir applies all migrations + seeds cleanly — verified locally today.)
-2. ~~**Node major mismatch.**~~ **Resolved 2026-12-29 (`t_d0599723@guy-games`):** nvm v0.42.0 is installed system-wide at `/opt/nvm` with **Node v24.24.0** (`/opt/nvm/current` → `versions/node/v24.24.0`, world-readable). The deploy `run-release.sh` execs `/opt/nvm/current/bin/node` (falls back to `/usr/bin/node` if missing), and the three tappdraw `run-release.sh` wrappers on the box were patched the same way. Local build machine runs Node v24.12.0 — same major. `build.node_version` is `v24.24.0` in the box-deploy client so `release.json` records the box runtime. **Note: tappdraw services only pick up Node 24 on their next restart** (an unattended worker cannot restart services — the restart is an interactive step).
+2. ~~**Node major mismatch.**~~ **Resolved 2026-12-29 (`t_d0599723@deckless-games`):** nvm v0.42.0 is installed system-wide at `/opt/nvm` with **Node v24.24.0** (`/opt/nvm/current` → `versions/node/v24.24.0`, world-readable). The deploy `run-release.sh` execs `/opt/nvm/current/bin/node` (falls back to `/usr/bin/node` if missing), and the three tappdraw `run-release.sh` wrappers on the box were patched the same way. Local build machine runs Node v24.12.0 — same major. `build.node_version` is `v24.24.0` in the box-deploy client so `release.json` records the box runtime. **Note: tappdraw services only pick up Node 24 on their next restart** (an unattended worker cannot restart services — the restart is an interactive step).
 3. **`maintenance_notices` collection was missing.** `box-deploy deploy` aborts before the swap if its `notice` step fails, and that step writes one record into `maintenance_notices` (plus `doctor` checks it). **Added this card:** migration `pocketbase/pb_migrations/1798660000_maintenance_notices_collection.js` (message/graceSeconds/release; public read, superuser write). Tested on a fresh 0.40.6 DB: superuser POST → 200, anonymous list → 200, anonymous POST → 403.
 4. **box-deploy config wants `DEPLOYED_STORE`; this app uses `DEPLOYED_SKIN` (default only).** Config sets `DEPLOYED_STORE: ""` (validator's default-skin rule) plus `DEPLOYED_SKIN: "default"` (what `nuxt.config.ts` reads). No app change; no re-skin needed.
 5. **`doctor` `super-admin` check will report FAIL.** It probes for `users.role = 'SUPER_ADMIN'` (tappdraw convention); this app's roles are `player | admin` and its superuser is PocketBase's `_superusers`. Cosmetic — `doctor` is read-only and not part of the deploy pipeline. Leave as known mismatch unless we standardise role names later.
@@ -131,4 +139,4 @@ Everything in this section changes the box. Do it in order.
 2. SMTP values for `/opt/pb-deckless/pb.env` (from the local `.env`, g-squared mailbox).
 3. Approval to import the Friends bank (1180 questions) into production PB.
 4. Which email becomes the `admin` user.
-5. Optional, not required for deploy: teaching box-deploy about `DEPLOYED_SKIN` so the `DEPLOYED_STORE: ""` workaround can go away. (The app-side maintenance notice is DONE — `layers/core/app/components/MaintenanceNoticeBanner.vue` polls `maintenance_notices` and shows the box-deploy broadcast as a countdown banner; kanban `t_367087d0@guy-games`.)
+5. Optional, not required for deploy: teaching box-deploy about `DEPLOYED_SKIN` so the `DEPLOYED_STORE: ""` workaround can go away. (The app-side maintenance notice is DONE — `layers/core/app/components/MaintenanceNoticeBanner.vue` polls `maintenance_notices` and shows the box-deploy broadcast as a countdown banner; kanban `t_367087d0@deckless-games`.)

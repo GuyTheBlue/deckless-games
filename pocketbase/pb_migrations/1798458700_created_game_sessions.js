@@ -1,6 +1,6 @@
 /// <reference path="../pb_data/types.d.ts" />
 //
-// guy-games PocketBase schema — game_sessions
+// deckless-games PocketBase schema — game_sessions
 //
 // One row per game run, in progress or finished.
 //

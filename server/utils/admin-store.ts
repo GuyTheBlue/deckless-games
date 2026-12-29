@@ -1,5 +1,5 @@
 /**
- * Admin data layer (kanban:t_06b92687@guy-games) — the behind-the-scenes
+ * Admin data layer (kanban:t_06b92687@deckless-games) — the behind-the-scenes
  * reads/writes behind /api/admin/*.
  *
  * Every function takes a PocketBase client; the routes hand in the superuser

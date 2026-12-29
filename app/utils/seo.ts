@@ -1,5 +1,5 @@
 /**
- * SEO + social-card constants and JSON-LD builders (kanban:t_9a32987c@guy-games).
+ * SEO + social-card constants and JSON-LD builders (kanban:t_9a32987c@deckless-games).
  *
  * Pure functions only — no Nuxt/Vue imports — so the head tags, the JSON-LD
  * blocks and the unit tests all read from ONE source of truth. The composable
