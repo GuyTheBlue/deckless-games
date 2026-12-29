@@ -10,15 +10,18 @@ Stack: Nuxt 4 · Nuxt UI 4 · Tailwind CSS 4 · `@vite-pwa/nuxt` · PocketBase J
 ```bash
 pnpm install
 
-# dev admin credentials + root .env (idempotent; run BEFORE starting PocketBase)
+# one-off: dev admin credentials + root .env (idempotent; run BEFORE starting PocketBase)
 bash scripts/dev-pb-setup.sh    # superuser admin@example.com / admin123 + .env
 
-# PocketBase (schema migrations must be applied — see pocketbase/README.md)
-./pocketbase/pocketbase serve --http=127.0.0.1:8090 --dir=pocketbase/pb_data \
-  --migrationsDir=pocketbase/pb_migrations --hooksDir=pocketbase/pb_hooks
-
-pnpm dev          # http://localhost:3000
+pnpm dev          # PocketBase on http://127.0.0.1:8090 + Nuxt on http://localhost:3000
 ```
+
+`pnpm dev` boots both under `concurrently` — the PocketBase server (data dir
+`pocketbase/pb_data`, migrations `pocketbase/pb_migrations`, hooks `pocketbase/pb_hooks`)
+and Nuxt. One Ctrl+C stops both. PocketBase schema migrations are applied on start —
+see `pocketbase/README.md`.
+
+Already running PocketBase yourself? `pnpm dev:only` starts Nuxt alone.
 
 Registration (`POST /api/auth/register`) creates users through the PocketBase
 superuser, so `NUXT_POCKETBASE_ADMIN_EMAIL` / `NUXT_POCKETBASE_ADMIN_PASSWORD`
