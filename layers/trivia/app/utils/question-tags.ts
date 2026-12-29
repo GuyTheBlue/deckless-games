@@ -332,3 +332,29 @@ export function questionsMatchingAnySlot(
 export function questionSeries(question: Pick<Question, 'tags'>): string[] {
   return normaliseTags(question.tags).filter(tag => SERIES_TAGS.includes(tag))
 }
+
+/**
+ * Display names for the pack badge shown on question cards — the series tag
+ * (`friends`, `bbt`) mapped to the label the table sees. Unknown series tags
+ * fall back to their upper-cased tag so a new pack never renders blank.
+ */
+export const PACK_DISPLAY_NAMES: Record<string, string> = {
+  friends: 'FRIENDS',
+  bbt: 'THE BIG BANG THEORY'
+}
+
+/** The badge label for a series tag ("friends" → "FRIENDS", "bbt" → "THE BIG BANG THEORY"). */
+export function packDisplayName(tag: unknown): string {
+  const value = normaliseTag(tag)
+  if (!value) return ''
+  return PACK_DISPLAY_NAMES[value] ?? value.toUpperCase()
+}
+
+/**
+ * The pack badge label for a question — the series it belongs to, read off
+ * its pack tag. '' when the question carries no series tag.
+ */
+export function questionPackLabel(question: Pick<Question, 'tags'>): string {
+  const [series] = questionSeries(question)
+  return series ? packDisplayName(series) : ''
+}

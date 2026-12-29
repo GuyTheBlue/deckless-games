@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { CardMark } from '~/types/game'
 import type { FreePlayCard, FreePlayQuestion } from '~~/layers/trivia/app/utils/free-play'
-import { questionEpisodeLabel } from '~~/layers/trivia/app/utils/question-tags'
+import { questionEpisodeLabel, questionPackLabel } from '~~/layers/trivia/app/utils/question-tags'
 import { answerOptionIndex, answerWithLetter, optionLabel, optionLetter } from '~~/layers/trivia/app/utils/answer-format'
 
 // The single Free Play card in the middle. Unlike One for One, EVERY question
@@ -55,6 +55,13 @@ const slotTitle = computed(() => (props.titles?.[props.questionIndex] ?? '').tri
  * '' when the question carries none, so the line disappears.
  */
 const episodeMeta = computed(() => (question.value ? questionEpisodeLabel(question.value) : ''))
+
+/**
+ * Which series the question in play belongs to — the pack badge (e.g.
+ * "FRIENDS", "THE BIG BANG THEORY"). Matters in mixed decks where the card
+ * draws from more than one series; '' when the question carries no pack tag.
+ */
+const packBadge = computed(() => (question.value ? questionPackLabel(question.value) : ''))
 
 /**
  * Multiple-choice questions carry their four options with them: the card lists
@@ -119,6 +126,7 @@ function toggle(value: Exclude<CardMark, null>) {
       <span class="gg-fpcard__stripe" aria-hidden="true" />
 
       <header class="gg-fpcard__meta">
+        <span v-if="packBadge" class="gg-fpcard__pack font-pixel" data-pack-badge>{{ packBadge }}</span>
         <span v-if="question" class="gg-fpcard__badge font-pixel">{{ question.difficulty }}</span>
         <span v-else class="gg-fpcard__badge font-pixel">NO QUESTION</span>
         <span class="gg-fpcard__counter font-pixel" data-question-counter>
@@ -301,6 +309,17 @@ function toggle(value: Exclude<CardMark, null>) {
   padding: 0.3rem 0.45rem;
   color: var(--color-nes-black);
   background: var(--color-nes-cyan);
+}
+
+/* Pack badge — which series the question belongs to (e.g. FRIENDS, BBT). */
+.gg-fpcard__pack {
+  font-size: 8px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  padding: 0.3rem 0.5rem;
+  color: var(--color-nes-black);
+  background: var(--color-nes-white);
+  border-radius: 999px;
 }
 
 .gg-fpcard__counter {

@@ -96,6 +96,27 @@ describe('free-play/Card.vue', () => {
     expect(text).toContain('Question q2?')
   })
 
+  it('shows the pack badge of the question in play — a mixed deck swaps it between series', async () => {
+    const friendsQ = makeQuestion('q1').question
+    const bbtQ = { ...makeQuestion('q2').question, tags: ['bbt', 'season 2'] }
+    const card = makeCard('c1', [
+      makeQuestion('q1', { question: { ...friendsQ, tags: ['friends'] } }),
+      makeQuestion('q2', { question: bbtQ })
+    ])
+    const wrapper = mount(FreePlayCard, { props: { ...baseProps, questionIndex: 0, card }, global })
+
+    expect(wrapper.find('[data-pack-badge]').text()).toBe('FRIENDS')
+
+    await wrapper.setProps({ questionIndex: 1 })
+    expect(wrapper.find('[data-pack-badge]').text()).toBe('THE BIG BANG THEORY')
+
+    // A question with no series tag shows no pack badge at all.
+    await wrapper.setProps({
+      card: makeCard('c1', [makeQuestion('q9', { question: { ...friendsQ, tags: ['apartments'] } })])
+    })
+    expect(wrapper.find('[data-pack-badge]').exists()).toBe(false)
+  })
+
   it('flags answered dots with a tick / cross badge and keeps their slot colour', () => {
     const card = makeCard('c1', [
       makeQuestion('q1', { answerState: 'correct', answeredBy: 'player-1' }),
