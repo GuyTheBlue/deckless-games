@@ -138,7 +138,7 @@ describe('LandingCategories — layout', () => {
 
     const lonely = wrapper.find('[data-deck="lonely"]')
     expect(lonely.exists()).toBe(true)
-    expect(lonely.attributes('href')).toBe('/game/card-reading')
+    expect(lonely.attributes('href')).toBe('/game/clever-decks')
     // "Lonely Decks" is the card's main title (h4), not a pill badge; the
     // badge carries the small "1 DEVICE" label instead.
     expect(lonely.find('h4').text()).toBe('LONELY DECKS')
@@ -184,7 +184,7 @@ describe('LandingCategories — layout', () => {
 
     const card = wrapper.find('[data-golden-deck="pb0000000000001"]')
     expect(card.exists()).toBe(true)
-    expect(card.attributes('href')).toBe('/game/card-reading?deck=pb0000000000001')
+    expect(card.attributes('href')).toBe('/game/clever-decks?deck=pb0000000000001')
     expect(card.text()).toContain('Friday Night')
     expect(card.find('[data-golden-count]').text()).toBe('6 CARDS')
     expect(wrapper.find('[data-golden-deck="pb0000000000002"] [data-golden-count]').text()).toBe('12 CARDS')

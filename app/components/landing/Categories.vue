@@ -43,7 +43,7 @@ const props = withDefaults(defineProps<{
 
 /** Quick access opens the deck card straight away on the game page. */
 function deckRoute(id: string): string {
-  return `/game/card-reading?deck=${encodeURIComponent(id)}`
+  return `/game/clever-decks?deck=${encodeURIComponent(id)}`
 }
 
 const comingSoonCount = computed(() => props.categories.length)

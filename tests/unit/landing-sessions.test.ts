@@ -93,7 +93,7 @@ describe('landing page — resume + history', () => {
     expect(section.text()).toContain('TURN 3 OF 6')
     expect(section.text()).toContain('ALICE')
 
-    const link = section.find(`a[href="/game/card-reading?session=${PLAYING[0]!.id}"]`)
+    const link = section.find(`a[href="/game/clever-decks?session=${PLAYING[0]!.id}"]`)
     expect(link.exists()).toBe(true)
     expect(link.text()).toContain('RESUME')
   })
@@ -175,7 +175,7 @@ describe('landing page — resume + history', () => {
     })
 
     for (const row of twoOpen) {
-      expect(wrapper.find(`[data-session="${row.id}"] a[href="/game/card-reading?session=${row.id}"]`).exists()).toBe(true)
+      expect(wrapper.find(`[data-session="${row.id}"] a[href="/game/clever-decks?session=${row.id}"]`).exists()).toBe(true)
       expect(wrapper.find(`[data-delete-session="${row.id}"]`).exists()).toBe(true)
     }
   })

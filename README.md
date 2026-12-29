@@ -70,7 +70,7 @@ app/
   app.vue                     UApp + NuxtLayout shell
   pages/index.vue             landing (retro title + game menu + CONTINUE GAME / GAME HISTORY)
   pages/game/[id].vue         play page (reads the games registry)
-  pages/game/card-reading.vue read-aloud mode: setup → play → results
+  pages/game/clever-decks.vue read-aloud mode: setup → play → results
   pages/admin.vue             behind-the-scenes admin (users, decks, questions, games)
   components/admin/           UsersPanel, DecksPanel, QuestionsPanel, GamesPanel
   components/landing/         HeroTitle, GameMenu, ResumeGames, GameHistory
@@ -158,7 +158,7 @@ docs/e2e-browser-tests.md     browser E2E suite: stack launcher, specs, cleanup
   (`POST /api/sessions/:id/finish`). A deal mirrors its session id into the URL
   + localStorage so a refresh resumes the open game. A deck may hold several
   open games. The landing page lists the open games (CONTINUE GAME: `● OPEN`
-  badge, RESUME → `/game/card-reading?session=<id>`, DELETE to drop an open
+  badge, RESUME → `/game/clever-decks?session=<id>`, DELETE to drop an open
   game) and the finished ones (GAME HISTORY: `■ CLOSED` badge). Mapping:
   `layers/trivia/app/utils/session-records.ts`; routes: `server/api/sessions/*`,
   `server/api/results/`; schema: `docs/pocketbase-schema.md` §9.1.
@@ -178,7 +178,7 @@ GUY_GAMES_LAYER_TRIVIA=false pnpm build   # builds without the trivia engine
 ```
 
 The flag is also copied into `runtimeConfig.public.features`, so the landing menu
-hides the Clever Decks card and `/game/card-reading` + `/game/friends-trivia`
+hides the Clever Decks card and `/game/clever-decks` + `/game/friends-trivia`
 404 when the layer is off. A layer's `~` alias points at the LAYER's srcDir — cross-layer imports go
 by relative path.
 

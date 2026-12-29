@@ -572,7 +572,7 @@ only rewritten when the reference resolves (a transient lookup miss cannot wipe 
 - `fetchSession(id)` — the record a resume rebuilds from.
 - A failed write never breaks the game: it sets `warning` and the next write retries.
 
-**Page wiring** — `app/pages/game/card-reading.vue`:
+**Page wiring** — `app/pages/game/clever-decks.vue`:
 
 - the deal (`onStart`) records the deck/difficulty/seat-colour meta and begins tracking;
   a watcher on both engine sessions persists the game on every change (card change, pick,
@@ -587,13 +587,13 @@ only rewritten when the reference resolves (a transient lookup miss cannot wipe 
   stays on the CONTINUE list, resumable) and waits for the write to land; DON'T SAVE
   writes `status = abandoned` (off the list). CANCEL stays at the table;
 - PLAY AGAIN / RESHUFFLE deal a new session id → a new record;
-- `/game/card-reading?session=<id>` (the landing page's RESUME link) fetches the record,
+- `/game/clever-decks?session=<id>` (the landing page's RESUME link) fetches the record,
   rebuilds the session against the loaded bank and installs it into the engine for its
   game type; if the record is gone or the snapshot no longer resolves, a note says so and
   the setup flow stays put. Without a query the stored pointer is resumed the same way
   when it still points at an open game;
 - the app is SSR and the PWA workbox config leaves `navigateFallback` unset — a `'/'`
-  fallback would serve the cached landing page for `/game/card-reading?session=…` in the
+  fallback would serve the cached landing page for `/game/clever-decks?session=…` in the
   installed PWA (RESUME / refresh landed back on the landing screen).
 
 **Landing page** — `app/components/landing/ResumeGames.vue` (CONTINUE GAME: deck, game
@@ -777,7 +777,7 @@ paging (`perPage=500` until the last page) and the load orchestration.
   its deal.
 
 Measured against the local PocketBase 0.40.6 instance with the 1,180-question
-Friends bank imported: SSR HTML of `/game/card-reading` renders the deck picker
+Friends bank imported: SSR HTML of `/game/clever-decks` renders the deck picker
 from PocketBase; with PocketBase stopped the same URL renders the offline
 warning and still deals; the dealt card shows a real Friends question.
 
@@ -818,7 +818,7 @@ against it, then a scripted walk over the real routes:
 | a 50 × 10 snapshot (500 entries) | 200 — 33,258 bytes of snapshot accepted by the 256 KB column |
 | out-of-range body (`questions_per_card 999`, `reader_index 0`, `answerer_index 99`, `current_turn -4`, `current_question_index 75`, `difficulty extreme`, `status nope`) | 200 — clamped to 50 / 1 / 6 / 1 / 50 / all / playing |
 | `DELETE /api/sessions/:id` | 200; the result row cascaded away; deleting again → 404 |
-| SSR `/` as a guest | 200, menu only (no CONTINUE / HISTORY sections); `/game/card-reading` → 302 `/login` |
+| SSR `/` as a guest | 200, menu only (no CONTINUE / HISTORY sections); `/game/clever-decks` → 302 `/login` |
 
 46/46 checks passed. What was **not** run: an in-browser click-through (the browser tool
 is unavailable in this unattended session) — the page-level behaviour is covered by the

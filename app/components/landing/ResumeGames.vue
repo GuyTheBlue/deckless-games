@@ -71,7 +71,7 @@ function confirmDelete() {
 
         <div class="gg-resume__actions">
           <NuxtLink
-            :to="{ path: '/game/card-reading', query: { session: session.id } }"
+            :to="{ path: '/game/clever-decks', query: { session: session.id } }"
             class="gg-resume__cta font-pixel"
           >
             RESUME &gt;

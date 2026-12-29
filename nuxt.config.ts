@@ -157,7 +157,7 @@ export default defineNuxtConfig({
     workbox: {
       globPatterns: ['**/*.{js,css,html,png,svg,ico,json,woff2}'],
       // The app is SSR (each route renders its own HTML). A `'/'` navigate
-      // fallback hijacks every non-precached navigation (/game/card-reading,
+      // fallback hijacks every non-precached navigation (/game/clever-decks,
       // with or without ?session=) and serves the cached LANDING page instead
       // — the RESUME link and a mid-game refresh both landed back on the
       // landing screen in the installed PWA. Leaving navigateFallback unset

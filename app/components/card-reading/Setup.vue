@@ -135,7 +135,7 @@ const showDeck = computed(() => screen.value === 'deck' && activeDeck.value !== 
  * Leaving the page (or deleting the deck) drops the active deck — the flow
  * falls back to the template picker rather than showing a card for nothing.
  * A deck selected from OUTSIDE the picker (the landing page quick access,
- * `/game/card-reading?deck=<id>`) opens its deck card straight away.
+ * `/game/clever-decks?deck=<id>`) opens its deck card straight away.
  */
 watch(() => props.activeDeckId, (id) => {
   if (id) {

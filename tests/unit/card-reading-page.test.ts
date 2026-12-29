@@ -9,7 +9,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { nextTick } from 'vue'
 import { mountSuspended } from '@nuxt/test-utils/runtime'
-import CardReadingPage from '../../app/pages/game/card-reading.vue'
+import CardReadingPage from '../../app/pages/game/clever-decks.vue'
 
 /** Mount the page and wait for the question bank (PocketBase) to arrive. */
 async function mountPage() {

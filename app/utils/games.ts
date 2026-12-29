@@ -25,7 +25,7 @@ export const GAMES: GameSummary[] = [
     tagline: 'One player reads the question aloud, the table calls the answer. Reveal it, mark it right or wrong, jump between cards as you please.',
     players: '1-6 players',
     accent: '#35e0ff',
-    route: '/game/card-reading'
+    route: '/game/clever-decks'
   }
 ]
 

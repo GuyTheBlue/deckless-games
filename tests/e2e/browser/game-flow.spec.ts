@@ -55,7 +55,7 @@ test.describe('browser e2e — full game flow', () => {
     /* ------------------------------------------------------------------ */
     /* 1. REGISTER through the guarded flow                                 */
     /* ------------------------------------------------------------------ */
-    await page.goto('/game/card-reading')
+    await page.goto('/game/clever-decks')
     await page.waitForURL(url => new URL(url).pathname === '/login')
     await waitForHydration(page)
     await page.click('[data-register-link]')
@@ -66,7 +66,7 @@ test.describe('browser e2e — full game flow', () => {
     await page.fill('#register-password', user.password)
     await page.fill('#register-confirm', user.password)
     await page.click('[data-register-submit]')
-    await page.waitForURL(url => new URL(url).pathname === '/game/card-reading')
+    await page.waitForURL(url => new URL(url).pathname === '/game/clever-decks')
     await waitForHydration(page)
 
     const pbUser = await findPbUserByEmail(user.email)
@@ -87,7 +87,7 @@ test.describe('browser e2e — full game flow', () => {
     /* ------------------------------------------------------------------ */
     /* 3. QUESTIONS + DECKS — land on the game page, real PB bank + deck    */
     /* ------------------------------------------------------------------ */
-    await page.goto('/game/card-reading')
+    await page.goto('/game/clever-decks')
     await waitForHydration(page)
     await page.waitForSelector('[data-deck="friends-6"]')
     await expect(page.locator('.gg-cr__sub', { hasText: 'OFFLINE QUESTION BANK' })).toHaveCount(0)
@@ -137,7 +137,7 @@ test.describe('browser e2e — full game flow', () => {
     await expect(page.locator('[data-game-history]')).toHaveCount(0)
 
     await continueCard.getByRole('link', { name: /RESUME/ }).click()
-    await page.waitForURL(url => new URL(url).pathname === '/game/card-reading' && new URL(url).searchParams.get('session') === sessionId)
+    await page.waitForURL(url => new URL(url).pathname === '/game/clever-decks' && new URL(url).searchParams.get('session') === sessionId)
     await page.waitForSelector('.gg-rcard')
     await expect(page.locator('.gg-cr__sub').first()).toContainText('CARD 2 OF 6')
 

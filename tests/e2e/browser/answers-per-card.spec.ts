@@ -23,7 +23,7 @@ import type { Page } from '@playwright/test'
 const SUITE = 'answerspercard'
 
 async function openCardReading(page: Page): Promise<void> {
-  await page.goto('/game/card-reading')
+  await page.goto('/game/clever-decks')
   await waitForHydration(page)
   await page.waitForSelector('[data-deck="friends-6"]')
 }

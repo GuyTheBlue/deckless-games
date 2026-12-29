@@ -32,7 +32,7 @@ describe('card-reading game', () => {
   it('serves the card-reading setup screen — the template picker', async (ctx) => {
     if (!serverUp) return ctx.skip()
 
-    const res = await fetch(`${BASE_URL}/game/card-reading`)
+    const res = await fetch(`${BASE_URL}/game/clever-decks`)
     const html = await res.text()
 
     expect(res.status).toBe(200)
@@ -62,7 +62,7 @@ describe('card-reading game', () => {
     const html = await (await fetch(`${BASE_URL}/`)).text()
 
     expect(html).toContain('Clever Decks')
-    expect(html).toContain('/game/card-reading')
+    expect(html).toContain('/game/clever-decks')
     // The multiple-choice page is a deck/preset now — no menu card of its own.
     expect(html).not.toContain('/game/friends-trivia')
   })
