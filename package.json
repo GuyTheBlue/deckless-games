@@ -5,7 +5,8 @@
   "version": "0.1.0",
   "description": "Deckless Card Bored Games — Can't see? No deck? No problem! Retro 8-bit game platform by Gsquared (Nuxt 4 PWA).",
   "scripts": {
-    "dev": "nuxt dev",
+    "dev": "concurrently --kill-others -n \"pocketbase,nuxt\" -c \"cyan,green\" \"./pocketbase/pocketbase serve --dir=\\\"./pocketbase/pb_data\\\" --http=\\\"127.0.0.1:8090\\\" --migrationsDir=\\\"./pocketbase/pb_migrations\\\" --hooksDir=\\\"./pocketbase/pb_hooks\\\"\" \"nuxt dev\"",
+    "dev:only": "nuxt dev",
     "build": "nuxt build",
     "preview": "nuxt preview",
     "postinstall": "nuxt prepare",
@@ -36,6 +37,7 @@
     "@types/node": "^26.6.12",
     "@vite-pwa/nuxt": "^1.1.1",
     "@vue/test-utils": "^2.6.0",
+    "concurrently": "^10.1.0",
     "eslint": "^10.3.0",
     "eventsource": "3.0.7",
     "happy-dom": "^20.14.6",
