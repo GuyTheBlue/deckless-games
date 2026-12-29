@@ -79,8 +79,8 @@ Credentials are never committed. Set these env vars on the PocketBase process:
 | `NUXT_SMTP_PORT` | 465 (implicit TLS, default) or 587 (STARTTLS) |
 | `NUXT_SMTP_USER` | mailbox username |
 | `NUXT_SMTP_PASS` | mailbox password |
-| `NUXT_SMTP_FROM` | From address (default: `NUXT_SMTP_USER`) |
-| `NUXT_SMTP_FROM_NAME` | From name (default: `Deckless Card Bored Games`) |
+| `NUXT_SMTP_FROM` | From **email address** (default: `NUXT_SMTP_USER`). Keep it bare — PocketBase's `meta.senderAddress` goes straight into the `From` header, so a `Name <addr>` string there gets rejected with SMTP 501. The worker tolerates the mailbox form by pulling the address out of `<...>`, but don't rely on that. |
+| `NUXT_SMTP_FROM_NAME` | From name (default: `NUXT_SMTP_FROM`'s leading text if given as `Name <addr>`, else `Deckless Card Bored Games`) |
 
 On the next `email_queue_worker` tick (within a minute of boot) the worker
 writes them into PocketBase's Mail settings (`smtp.enabled=true`,

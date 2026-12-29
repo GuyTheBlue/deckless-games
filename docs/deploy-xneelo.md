@@ -16,6 +16,14 @@
 - **Verified live:** `https://deckless-card-bored-games.g-squared.co.za/` → 200, landing renders; `/api/pocketbase/health` → `{"ok":true,"url":"https://pb-deckless-games.g-squared.co.za"}`; PB public `/api/health` 200 with CORS `access-control-allow-origin: *`; PB admin UI `/_/` → 403; public questions `totalItems 1180`, decks 4, tags 507, packs 4; register → login → `/api/auth/me` → bad-password 401 all work against prod (smoke user deleted afterwards, users 0); `box-deploy diff` → match (local 663e935 = box release = Caddy upstream); `box-deploy doctor` → all PASS except the known `super-admin` role-name mismatch (tappdraw convention; this app has no SUPER_ADMIN role).
 - **Not exercised:** real SMTP send (password reset email), admin-role promotion via `/admin`, game play/persist smoke (E2E covered locally; prod DB writes for sessions not exercised).
 
+## Post-deploy fix 2026-12-29 — password-reset email blocked (kanban `t_c49cff1e@guy-games`)
+
+- **Symptom:** forgot-password on prod returned 200 and the `email_queue` row was created by the hook, but every attempt failed: `501 "<Deckless Bored Card Games [Admin] <decklesscardboredgames@g-squared.co.za>>: \"@\" or \".\" expected after \"Deckless\""`.
+- **Cause:** `NUXT_SMTP_FROM` in `/opt/pb-deckless/pb.env` (copied from the local `.env`) held a full mailbox string `Name <addr>`. `pb_hooks/email-queue.pb.js` wrote it verbatim into PocketBase `meta.senderAddress`, which PocketBase puts straight into the `From` header → malformed header → SMTP 501.
+- **Fix on box:** `NUXT_SMTP_FROM=decklesscardboredgames@g-squared.co.za` (display name stays in `NUXT_SMTP_FROM_NAME`); updated `pb_hooks/email-queue.pb.js` installed; `box-deploy pb-restart --client deckless`. PB settings now `senderAddress = decklesscardboredgames@g-squared.co.za`.
+- **Repo fix (branch `feat/pocketbase-schema`):** the worker now normalises `NUXT_SMTP_FROM` — if given as `Name <addr>` it extracts `<addr>` for `senderAddress` and uses the leading text as fallback display name; docs + `deploy/xneelo/pb.env.example` say bare address only.
+- **Verified:** `POST /api/auth/forgot-password {email: guy@g-squared.co.za}` → `200`, log `[email-queue] queued password_reset ...` → 10s later `[email-queue] sent password_reset email to guy@g-squared.co.za`, row `status=SENT attempts=1 lastError=""`. Old failed row `sboy0pft3a1str2` left as history.
+
 | | |
 |---|---|
 | App | https://deckless-card-bored-games.g-squared.co.za → Caddy → `127.0.0.1:3040` |
@@ -123,4 +131,4 @@ Everything in this section changes the box. Do it in order.
 2. SMTP values for `/opt/pb-deckless/pb.env` (from the local `.env`, g-squared mailbox).
 3. Approval to import the Friends bank (1180 questions) into production PB.
 4. Which email becomes the `admin` user.
-5. Optional, not required for deploy: an app-side toast that listens to `maintenance_notices` (tappdraw has `MaintenanceNotice.vue`), and/or teaching box-deploy about `DEPLOYED_SKIN` so the `DEPLOYED_STORE: ""` workaround can go away.
+5. Optional, not required for deploy: teaching box-deploy about `DEPLOYED_SKIN` so the `DEPLOYED_STORE: ""` workaround can go away. (The app-side maintenance notice is DONE — `layers/core/app/components/MaintenanceNoticeBanner.vue` polls `maintenance_notices` and shows the box-deploy broadcast as a countdown banner; kanban `t_367087d0@guy-games`.)

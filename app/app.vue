@@ -20,6 +20,9 @@ useHead({
   <UApp>
     <!-- injects <link rel="manifest"> from the active skin's theme.json -->
     <VitePwaManifest />
+    <!-- Deploy maintenance notice: polls PocketBase maintenance_notices and
+         shows the box-deploy broadcast as a countdown banner (t_367087d0). -->
+    <MaintenanceNoticeBanner />
     <NuxtLayout>
       <NuxtPage />
     </NuxtLayout>
