@@ -1,11 +1,13 @@
 <script setup lang="ts">
-import type { GameType, PlayerOrder, ReaderMode } from '~/types/game'
+import type { AnswersPerCard, GameType, PlayerOrder, ReaderMode } from '~/types/game'
 import type { CardReadingSettings } from '~~/layers/trivia/app/utils/card-reading-settings'
 import { BTN_GHOST, BTN_OUTLINE, BTN_PRIMARY, MODAL_UI } from '~/utils/nes-ui'
 
 // GAME STYLE section dialog — how the table plays this deck: ONE FOR ONE (the
 // board-game model: one card per turn, one question read off it) or FREE PLAY
 // (one card in the middle, read as many as you like, taps switch the turn),
+// how many ANSWERS A CARD takes (single = one question per card, multiple =
+// every question on the card — a deck setting independent of the play style),
 // the turn order Free Play walks, and whether the reader rotates between
 // players. Edits sit on a draft: SAVE writes them, CANCEL throws them away.
 const open = defineModel<boolean>('open', { default: false })
@@ -20,12 +22,17 @@ const props = withDefaults(defineProps<{
 
 const emit = defineEmits<{
   /** SAVE pressed: the style the table plays with. */
-  save: [payload: { gameType: GameType, playerOrder: PlayerOrder, readerMode: ReaderMode }]
+  save: [payload: { gameType: GameType, playerOrder: PlayerOrder, readerMode: ReaderMode, answersPerCard: AnswersPerCard }]
 }>()
 
 const GAME_TYPES: { value: GameType, label: string }[] = [
   { value: 'one-for-one', label: 'ONE FOR ONE' },
   { value: 'free-play', label: 'FREE PLAY' }
+]
+
+const ANSWERS_PER_CARD: { value: AnswersPerCard, label: string }[] = [
+  { value: 'single', label: 'SINGLE' },
+  { value: 'multiple', label: 'MULTIPLE' }
 ]
 
 const PLAYER_ORDERS: { value: PlayerOrder, label: string }[] = [
@@ -40,12 +47,14 @@ const READERS: { value: ReaderMode, label: string }[] = [
 ]
 
 const gameType = ref<GameType>('one-for-one')
+const answersPerCard = ref<AnswersPerCard>('single')
 const playerOrder = ref<PlayerOrder>('default')
 const reader = ref<ReaderMode>('rotate')
 
 watch(open, (isOpen) => {
   if (!isOpen) return
   gameType.value = props.settings.gameType
+  answersPerCard.value = props.settings.answersPerCard === 'multiple' ? 'multiple' : 'single'
   playerOrder.value = props.settings.playerOrder
   reader.value = props.readerMode
 }, { immediate: true })
@@ -54,7 +63,12 @@ watch(open, (isOpen) => {
 const hasTable = computed(() => props.settings.playerMode === 'group')
 
 function save() {
-  emit('save', { gameType: gameType.value, playerOrder: playerOrder.value, readerMode: reader.value })
+  emit('save', {
+    gameType: gameType.value,
+    playerOrder: playerOrder.value,
+    readerMode: reader.value,
+    answersPerCard: answersPerCard.value
+  })
   open.value = false
 }
 
@@ -92,7 +106,9 @@ function cancel() {
             TAP A PLAYER ICON TO MAKE THEM THE ANSWERER · STATS PER ANSWERER · RESHUFFLE AT THE END.
           </p>
           <p v-else class="gg-sdlg__hint font-pixel">
-            EACH PLAYER GETS A CARD IN TURN · READ ONE QUESTION · REVEAL · MARK IT · NEXT CARD.
+            {{ answersPerCard === 'multiple'
+              ? 'EACH PLAYER GETS A CARD IN TURN · READ EVERY QUESTION ON IT · REVEAL · MARK EACH ONE · NEXT CARD.'
+              : 'EACH PLAYER GETS A CARD IN TURN · READ ONE QUESTION · REVEAL · MARK IT · NEXT CARD.' }}
           </p>
 
           <template v-if="gameType === 'free-play'">
@@ -110,6 +126,28 @@ function cancel() {
               />
             </div>
           </template>
+        </div>
+
+        <div class="gg-sdlg__block">
+          <span class="gg-sdlg__label font-pixel">ANSWERS PER CARD</span>
+          <div class="gg-sdlg__choices" role="group" aria-label="Answers per card">
+            <UButton
+              v-for="option in ANSWERS_PER_CARD"
+              :key="option.value"
+              class="gg-sdlg__choice font-pixel"
+              :data-answers-per-card="option.value"
+              :ui="{ base: answersPerCard === option.value ? `gg-sdlg__choice--on ${BTN_PRIMARY}` : BTN_OUTLINE }"
+              :label="option.label"
+              :aria-pressed="answersPerCard === option.value"
+              @click="answersPerCard = option.value"
+            />
+          </div>
+          <p class="gg-sdlg__hint font-pixel">
+            SINGLE: ONE QUESTION ON THE CARD IS ANSWERED, THEN NEXT CARD · MULTIPLE: EVERY QUESTION ON THE CARD CAN BE MARKED.
+          </p>
+          <p v-if="gameType === 'free-play'" class="gg-sdlg__hint font-pixel" data-answers-free-play-note>
+            FREE PLAY MARKS EVERY QUESTION ON THE CARD WHATEVER THIS SAYS.
+          </p>
         </div>
 
         <div v-if="hasTable" class="gg-sdlg__block">

@@ -1,6 +1,9 @@
 <script setup lang="ts">
-// Answer options. Once the card is revealed the correct option lights up and a
-// wrong pick greys out; the parent owns the scoring.
+import { optionLabel, optionLetter } from '~~/layers/trivia/app/utils/answer-format'
+
+// Answer options, lettered A) B) C) D) in option order. Once the card is
+// revealed the correct option lights up and a wrong pick greys out; the parent
+// owns the scoring.
 const props = defineProps<{
   options: string[]
   answer: string
@@ -22,15 +25,16 @@ function stateOf(option: string): 'correct' | 'wrong' | 'picked' | 'idle' {
 
 <template>
   <ul class="gg-answers">
-    <li v-for="option in options" :key="option">
+    <li v-for="(option, index) in options" :key="option">
       <button
         type="button"
         class="gg-answers__btn font-pixel"
         :class="`gg-answers__btn--${stateOf(option)}`"
+        :data-option-letter="optionLetter(index)"
         :disabled="revealed"
         @click="emit('select', option)"
       >
-        {{ option }}
+        {{ optionLabel(option, index) }}
       </button>
     </li>
   </ul>

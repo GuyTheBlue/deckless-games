@@ -9,7 +9,7 @@ import CardReadingNavigator from '../../app/components/card-reading/Navigator.vu
 import CardReadingScoreboard from '../../app/components/card-reading/Scoreboard.vue'
 import UiPixelPanel from '../../app/components/ui/PixelPanel.vue'
 import { defaultCardReadingDecks, defaultCardReadingSettings } from '../../layers/trivia/app/utils/card-reading-settings'
-import type { Card, CardMark, CardQuestion } from '../../app/types/game'
+import type { Card, CardMark, CardQuestion, Question } from '../../app/types/game'
 
 // The settings panel itself is Nuxt UI components (auto-imported), so its suite
 // runs in the Nuxt test environment: tests/unit/card-reading-settings-ui.test.ts
@@ -71,6 +71,17 @@ describe('card-reading/Setup.vue', () => {
     expect(wrapper.find('.gg-deck').exists()).toBe(false)
   })
 
+  /** Click DEAL THE CARDS and confirm the deal dialog's CONTINUE. */
+  async function dealCards(wrapper: Awaited<ReturnType<typeof mountSuspended>>) {
+    await wrapper.find('[aria-label="Deal the cards"]').trigger('click')
+    await nextTick()
+    const all = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-deal-continue]'))
+    const confirm = all.at(-1)
+    if (!confirm) throw new Error('deal dialog did not open')
+    confirm.click()
+    await nextTick()
+  }
+
   it('deals a picked template with a solo payload', async () => {
     const wrapper = await mountSuspended(CardReadingSetup, {
       props: { counts, settings: defaultCardReadingSettings(), decks: defaultCardReadingDecks() }
@@ -80,13 +91,14 @@ describe('card-reading/Setup.vue', () => {
     // 6 questions per card × 6 turns = 6 cards, 36 questions, every slot Friends.
     expect(wrapper.find('[data-deck-summary]').text()).toContain('6 CARDS · 36 QUESTIONS')
 
-    await wrapper.find('[aria-label="Deal the cards"]').trigger('click')
+    await dealCards(wrapper)
 
     const payload = wrapper.emitted('start')?.[0]?.[0] as Record<string, unknown>
     expect(payload).toEqual({
       players: [{ name: 'You' }],
       readerMode: 'rotate',
       difficulty: 'all',
+      answersPerCard: 'single',
       questionsPerCard: 6,
       turns: 6,
       colours: defaultCardReadingSettings().colours.slice(0, 6),
@@ -109,7 +121,7 @@ describe('card-reading/Setup.vue', () => {
     })
 
     await openTemplate(wrapper, 'friends-6', 'Friends Trivia 6')
-    await wrapper.find('[aria-label="Deal the cards"]').trigger('click')
+    await dealCards(wrapper)
 
     const payload = wrapper.emitted('start')?.[0]?.[0] as Record<string, unknown>
     expect(payload.players).toEqual([{ name: 'Alice' }, { name: 'Player 2' }, { name: 'Cara' }])
@@ -201,6 +213,46 @@ describe('card-reading/Card.vue', () => {
     await wrapper.find('[data-mark="correct"]').trigger('click')
     await wrapper.find('[data-mark="wrong"]').trigger('click')
     expect(wrapper.emitted('mark')).toEqual([['correct'], ['wrong']])
+  })
+
+  it('shows a multiple-choice question with its A) B) C) D) options and the answer as letter + text', () => {
+    const mcQuestion: Question = {
+      id: 'c1-mc',
+      question: 'What is the name of the guy Monica dates who lies about his ex-wife?',
+      answer: 'Paul',
+      difficulty: 'medium',
+      type: 'multiple-choice',
+      options: ['Richard', 'Paul', 'Steve', 'Alan'],
+      tags: ['friends'],
+      color: '#4CAF50'
+    }
+    const hidden = mount(CardReadingCard, {
+      props: {
+        ...baseProps,
+        card: makeCard('c1', [{ question: mcQuestion, revealed: false, answerState: 'unanswered' }], 0)
+      },
+      global
+    })
+
+    const options = hidden.findAll('.gg-rcard__option')
+    expect(options.map(option => option.text())).toEqual(['A) Richard', 'B) Paul', 'C) Steve', 'D) Alan'])
+    expect(options.map(option => option.attributes('data-option-letter'))).toEqual(['A', 'B', 'C', 'D'])
+    // The right option is not given away before REVEAL ANSWER.
+    expect(hidden.findAll('.gg-rcard__option--correct')).toHaveLength(0)
+    expect(hidden.find('.gg-rcard__answer-text').exists()).toBe(false)
+
+    const shown = mount(CardReadingCard, {
+      props: {
+        ...baseProps,
+        card: makeCard('c1', [{ question: mcQuestion, revealed: true, answerState: 'unanswered' }], 0)
+      },
+      global
+    })
+
+    const correct = shown.findAll('.gg-rcard__option--correct')
+    expect(correct).toHaveLength(1)
+    expect(correct[0]?.text()).toBe('B) Paul')
+    expect(shown.find('.gg-rcard__answer-text').text()).toBe('B) Paul')
   })
 
   it('reflects the turn mark on the card and clears it when tapped again', async () => {

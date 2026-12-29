@@ -97,12 +97,49 @@ withDefaults(defineProps<{
   opacity: 0.9;
 }
 
+/* Medium screens (tablets): keep the logo + title as one CENTERED lockup, capped
+   to 44rem so the glasses never sit flush against the viewport edge and the
+   title block does not stretch across the whole screen. */
 @media (min-width: 640px) {
   .gg-hero__row {
     flex-direction: row;
     justify-content: center;
     align-items: center;
+    gap: 1.5rem;
+    max-width: 44rem;
+    margin-inline: auto;
+    padding-inline: 0.5rem;
+  }
+
+  .gg-hero__glasses {
+    flex: 0 0 auto;
+    width: clamp(140px, 19vw, 190px);
+  }
+
+  .gg-hero__text {
+    flex: 0 1 auto;
+    min-width: 0;
+    /* 16 × the title's clamp(1.5rem, 3.4vw, 2.1rem) — wide enough for the
+       13-char first line "DECKLESS CARD", too narrow for "… BORED" to join it,
+       so the title breaks cleanly as DECKLESS CARD / BORED GAMES at every
+       medium width instead of orphaning GAMES. */
+    max-width: clamp(24rem, 54.4vw, 33.6rem);
+    align-items: flex-start;
+    text-align: left;
+  }
+
+  .gg-hero__title {
+    font-size: clamp(1.5rem, 3.4vw, 2.1rem);
+    line-height: 1.15;
+  }
+}
+
+/* Large desktop: the row fills the 72rem shell again (big logo, big title). */
+@media (min-width: 1024px) {
+  .gg-hero__row {
     gap: 2rem;
+    max-width: none;
+    padding-inline: 0;
   }
 
   .gg-hero__glasses {
@@ -110,8 +147,7 @@ withDefaults(defineProps<{
   }
 
   .gg-hero__text {
-    align-items: flex-start;
-    text-align: left;
+    max-width: none;
   }
 
   .gg-hero__title {

@@ -153,13 +153,15 @@ docs/e2e-browser-tests.md     browser E2E suite: stack launcher, specs, cleanup
   is played: the deal creates a `game_sessions` row (`useGameSessions()` → `POST
   /api/sessions`), every change (card, pick, reveal, mark, reader/answerer
   switch) queues a `PATCH /api/sessions/:id` carrying the pointers + the resume
-  snapshot, EXIT / NEW GAME marks it `abandoned`, and finishing writes the
-  `game_results` row (`POST /api/sessions/:id/finish`). The landing page lists
-  the unfinished games (CONTINUE GAME → `/game/card-reading?session=<id>`, the
-  game page rebuilds the deal, marks and turn from the record) and the finished
-  ones (GAME HISTORY). Mapping: `layers/trivia/app/utils/session-records.ts`;
-  routes: `server/api/sessions/*`, `server/api/results/`; schema:
-  `docs/pocketbase-schema.md` §9.1.
+  snapshot, EXIT / NEW GAME asks `SAVE GAME?` (SAVE keeps it `playing`, DON'T
+  SAVE marks it `abandoned`), and finishing writes the `game_results` row
+  (`POST /api/sessions/:id/finish`). A deal mirrors its session id into the URL
+  + localStorage so a refresh resumes the open game. A deck may hold several
+  open games. The landing page lists the open games (CONTINUE GAME: `● OPEN`
+  badge, RESUME → `/game/card-reading?session=<id>`, DELETE to drop an open
+  game) and the finished ones (GAME HISTORY: `■ CLOSED` badge). Mapping:
+  `layers/trivia/app/utils/session-records.ts`; routes: `server/api/sessions/*`,
+  `server/api/results/`; schema: `docs/pocketbase-schema.md` §9.1.
 
 ## Layers (features on/off)
 

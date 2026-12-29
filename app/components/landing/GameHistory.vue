@@ -44,11 +44,17 @@ function seats(result: ResultSummary): string {
         :data-result="result.id"
       >
         <div class="gg-history__main">
-          <p class="gg-history__deck font-pixel">
-            {{ result.deckName }}
+          <p class="gg-history__deck font-pixel" data-history-name>
+            {{ result.name || result.deckName }}
           </p>
           <p class="gg-history__meta font-pixel">
+            <span
+              class="gg-history__status font-pixel"
+              data-session-status="finished"
+              aria-label="Closed game"
+            >■ CLOSED</span>
             {{ gameTypeLabel(result.gameType) }} · {{ dateLabel(result.finishedAt) }}
+            <span v-if="result.name && result.name !== result.deckName" data-history-deck> · {{ result.deckName }}</span>
           </p>
           <p v-if="result.players.length" class="gg-history__seats font-pixel">
             {{ seats(result) }}
@@ -118,6 +124,10 @@ function seats(result: ResultSummary): string {
   font-size: 8px;
   letter-spacing: 0.08em;
   color: color-mix(in srgb, var(--color-nes-white) 70%, transparent);
+}
+
+.gg-history__status {
+  color: var(--color-nes-cyan);
 }
 
 .gg-history__score {

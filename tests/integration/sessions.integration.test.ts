@@ -55,6 +55,7 @@ let deckName = ''
 const bank = makeQuestionBank(prefix, 8, ['test-slot'])
 let meta: SessionMeta
 const live = createCardReadingSession(bank, {
+  name: 'Integration Sunday Night',
   questionsPerCard: 2,
   turns: 2,
   players: [{ name: 'Alice' }, { name: 'Bob' }],
@@ -145,6 +146,7 @@ describe('POST /api/sessions — create', () => {
     expect(session.owner).toBe(userA.id)
     expect(session.deck).toBe(deckId)
     expect(session.deck_name).toBe(deckName)
+    expect(session.name).toBe('Integration Sunday Night')
     expect(session.status).toBe('playing')
     expect(session.game_type).toBe('one-for-one')
     expect(session.questions_per_card).toBe(2)
@@ -177,6 +179,7 @@ describe('GET /api/sessions — list, fetch, resume', () => {
     const row = rows.find(r => r.id === sessionId)
     expect(row).toMatchObject({
       id: sessionId,
+      name: 'Integration Sunday Night',
       deckName,
       gameType: 'one-for-one',
       status: 'playing',
@@ -199,6 +202,8 @@ describe('GET /api/sessions — list, fetch, resume', () => {
 
     const resumed = resumeCardReading(record, bank)
     expect(resumed).not.toBeNull()
+    expect(resumed!.session.name).toBe('Integration Sunday Night')
+    expect(resumed!.config.name).toBe('Integration Sunday Night')
     expect(resumed!.session.cards).toHaveLength(2)
     expect(resumed!.session.players.map(p => p.name)).toEqual(['Alice', 'Bob'])
     expect(resumed!.config.questionsPerCard).toBe(2)
@@ -301,6 +306,7 @@ describe('POST /api/sessions/:id/finish — result row', () => {
     finishedResult = row
     expect(row.session).toBe(sessionId)
     expect(row.owner).toBe(userA.id)
+    expect(row.name).toBe('Integration Sunday Night')
     expect(row.game_type).toBe('one-for-one')
     expect(row.turns_played).toBe(2)
     expect(row.questions_played).toBe(2)
@@ -355,6 +361,7 @@ describe('POST /api/sessions/:id/finish — result row', () => {
     const row = history.find(r => r.sessionId === sessionId)
     expect(row).toMatchObject({
       sessionId,
+      name: 'Integration Sunday Night',
       deckName,
       gameType: 'one-for-one',
       correct: 2,

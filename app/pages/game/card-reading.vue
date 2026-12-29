@@ -13,6 +13,7 @@ import {
 } from '~~/layers/trivia/app/utils/session-records'
 import type { ResultWritePayload, SessionMeta, SessionWritePayload } from '~~/layers/trivia/app/utils/session-records'
 import type { FreePlaySession } from '~~/layers/trivia/app/utils/free-play'
+import { BTN_GHOST, BTN_PRIMARY, MODAL_UI } from '~/utils/nes-ui'
 
 // Card-reading game mode, played one of two ways (the PLAY STYLE setting,
 // saved with the deck):
@@ -82,6 +83,7 @@ const {
   session,
   card,
   mark,
+  marks,
   total,
   summary,
   tallies,
@@ -110,7 +112,9 @@ const playing = useState<GameType | null>('gg-card-reading-playing-type', () => 
 /* -------------------------------------------------------------------------- */
 
 const route = useRoute()
+const router = useRouter()
 const {
+  activeId: activeSessionId,
   warning: sessionWarning,
   signedIn: sessionsSignedIn,
   begin: beginSession,
@@ -119,6 +123,7 @@ const {
   save: saveSession,
   finish: finishSession,
   abandon: abandonSession,
+  flush: flushSessions,
   fetchSession
 } = useGameSessions()
 
@@ -130,6 +135,44 @@ let trackedSessionId: string | null = null
 let finishedSaved = false
 /** A RESUME that could not be rebuilt — shown under the header. */
 const resumeNote = ref('')
+
+/**
+ * The game open on THIS device: its session record id is mirrored in
+ * localStorage (`gg-open-session`) and in the URL (`?session=<id>`) the moment
+ * the deal lands, so a refresh mid-game drops straight back into the same game
+ * instead of losing the table's progress.
+ */
+const OPEN_SESSION_KEY = 'gg-open-session'
+
+function rememberOpenSession(id: string) {
+  if (!import.meta.client) return
+  try {
+    window.localStorage.setItem(OPEN_SESSION_KEY, id)
+  }
+  catch {
+    // Private mode / storage disabled — the URL query still carries the id.
+  }
+}
+
+function forgetOpenSession() {
+  if (!import.meta.client) return
+  try {
+    window.localStorage.removeItem(OPEN_SESSION_KEY)
+  }
+  catch {
+    // nothing to clear
+  }
+}
+
+function storedOpenSession(): string {
+  if (!import.meta.client) return ''
+  try {
+    return String(window.localStorage.getItem(OPEN_SESSION_KEY) ?? '').trim()
+  }
+  catch {
+    return ''
+  }
+}
 
 /** The session in play, whichever game type is being played. */
 const liveSession = computed<GameSession | FreePlaySession | null>(() => (
@@ -174,6 +217,9 @@ function persistLive() {
   if (active.status === 'finished') {
     if (finishedSaved) return
     finishedSaved = true
+    // The game is closed: no open-game pointer survives it (a refresh on the
+    // final score still works off ?session=<id> in the URL).
+    forgetOpenSession()
     finishSession(sessionPayload(active, meta), sessionResult(active, meta))
     return
   }
@@ -182,18 +228,20 @@ function persistLive() {
 
 watch([() => session.value, () => freePlay.session.value], persistLive)
 
-/** Leaving a game in flight (EXIT / NEW GAME): mark it abandoned so it leaves the CONTINUE list. */
-function abandonLive() {
-  const meta = gameMeta.value
+/**
+ * The game open on this device: its record id is written into the URL and
+ * localStorage as soon as the deal's POST answers, so a refresh mid-game puts
+ * the table straight back into the same game (a signed-in game only).
+ */
+watch(activeSessionId, (id) => {
+  if (!id || !import.meta.client) return
   const active = liveSession.value
-  if (meta && active && active.status !== 'finished' && sessionsSignedIn.value) {
-    abandonSession(sessionPayload(active, meta, 'abandoned'))
+  if (!active || active.status === 'finished') return
+  rememberOpenSession(id)
+  if (String(route.query.session ?? '') !== id) {
+    void router.replace({ path: route.path, query: { ...route.query, session: id } })
   }
-  gameMeta.value = null
-  trackedSessionId = null
-  finishedSaved = false
-  resetSession()
-}
+})
 
 const RESUME_BANK_WAIT_MS = 15000
 
@@ -206,26 +254,47 @@ async function waitForBank() {
 }
 
 /**
- * Resume a game from its PocketBase record: `/game/card-reading?session=<id>`
- * (the landing page's RESUME link). The record is fetched, the snapshot is
- * resolved against the bank and the rebuilt session is installed into the
- * engine that owns that game type.
+ * Resume a game from its PocketBase record:
+ *   - `/game/card-reading?session=<id>` (the landing page's RESUME link), and
+ *   - a refresh mid-game: the deal mirrors its id into the URL + localStorage,
+ *     so a cold load with no query picks the last open game back up.
+ * The record is fetched, the snapshot is resolved against the bank and the
+ * rebuilt session is installed into the engine that owns that game type.
  */
 async function resumeFromQuery() {
-  const id = String(route.query.session ?? '').trim()
-  if (!id || !sessionsSignedIn.value) return
+  const queryId = String(route.query.session ?? '').trim()
+  const storedId = queryId ? '' : storedOpenSession()
+  const id = queryId || storedId
+  if (!id) {
+    dropFinishedSession()
+    return
+  }
+  if (!sessionsSignedIn.value) return
 
   await waitForBank()
   const record = await fetchSession(id)
   if (!record) {
-    resumeNote.value = 'GAME NOT FOUND — IT MAY HAVE BEEN DELETED'
+    if (queryId) resumeNote.value = 'GAME NOT FOUND — IT MAY HAVE BEEN DELETED'
+    else forgetOpenSession()
+    return
+  }
+  // A stored pointer only auto-resumes an OPEN game — a finished or abandoned
+  // leftover is dropped quietly.
+  if (storedId && record.status !== 'playing') {
+    forgetOpenSession()
+    return
+  }
+  if (record.status === 'abandoned') {
+    forgetOpenSession()
+    resumeNote.value = 'THIS GAME WAS ABANDONED — DEAL A NEW ONE'
     return
   }
 
   if (record.game_type === 'free-play') {
     const resumed = resumeFreePlay(record, questions.value)
     if (!resumed) {
-      resumeNote.value = 'THIS GAME CAN NO LONGER BE RESUMED — THE QUESTIONS CHANGED'
+      if (queryId) resumeNote.value = 'THIS GAME CAN NO LONGER BE RESUMED — THE QUESTIONS CHANGED'
+      else forgetOpenSession()
       return
     }
     clear()
@@ -237,7 +306,8 @@ async function resumeFromQuery() {
   else {
     const resumed = resumeCardReading(record, questions.value)
     if (!resumed) {
-      resumeNote.value = 'THIS GAME CAN NO LONGER BE RESUMED — THE QUESTIONS CHANGED'
+      if (queryId) resumeNote.value = 'THIS GAME CAN NO LONGER BE RESUMED — THE QUESTIONS CHANGED'
+      else forgetOpenSession()
       return
     }
     freePlay.clear()
@@ -249,6 +319,8 @@ async function resumeFromQuery() {
 
   finishedSaved = record.status === 'finished'
   adoptSession(record.id)
+  if (record.status === 'playing') rememberOpenSession(record.id)
+  else forgetOpenSession()
   showSetup.value = false
 }
 
@@ -261,6 +333,18 @@ onMounted(() => {
 // Re-entering the page with a live session resumes play; a cold load starts
 // at setup (also what SSR renders, so the setup screen is crawlable).
 const showSetup = ref(!playing.value)
+
+// Coming back from the landing page after a finished game: the in-memory
+// session is closed, so show the deck picker again instead of the old score.
+function dropFinishedSession() {
+  const active = liveSession.value
+  if (active && active.status === 'finished') {
+    clear()
+    freePlay.clear()
+    playing.value = null
+    showSetup.value = true
+  }
+}
 
 const phase = computed<'setup' | 'play' | 'over'>(() => {
   if (showSetup.value || !playing.value) return 'setup'
@@ -280,6 +364,18 @@ const counts = computed(() => ({
 const answererName = computed(() => {
   if (!session.value || session.value.players.length < 2) return null
   return answerer.value?.name ?? null
+})
+
+/**
+ * In-game title: the custom game name when the table gave one, otherwise the
+ * deck the game was dealt from. Empty on the setup screen (no game in play).
+ */
+const gameTitle = computed(() => {
+  if (phase.value === 'setup') return ''
+  const active = liveSession.value
+  const custom = active ? String((active as { name?: string }).name ?? '').trim() : ''
+  if (custom) return custom
+  return String(gameMeta.value?.deckName ?? '').trim()
 })
 
 const subtitle = computed(() => {
@@ -320,6 +416,7 @@ function onStart(payload: CardReadingConfig) {
     clear()
     const colours = activePlayerColours(settings.value)
     freePlay.start({
+      name: payload.name ?? '',
       difficulty: payload.difficulty,
       questionsPerCard: payload.questionsPerCard,
       turns: payload.turns,
@@ -332,7 +429,7 @@ function onStart(payload: CardReadingConfig) {
   }
   else {
     freePlay.clear()
-    start(payload)
+    start({ ...payload, name: payload.name ?? '' })
   }
   showSetup.value = false
 }
@@ -384,24 +481,79 @@ function onPlayAgain() {
   showSetup.value = false
 }
 
-function onNewGame() {
-  abandonLive()
-  clear()
-  freePlay.clear()
-  playing.value = null
-  showSetup.value = true
+/** The table asked to leave the game (EXIT or NEW GAME). */
+const exitDialog = ref(false)
+/** What to do once the save question is answered. */
+const pendingLeave = ref<'exit' | 'new-game'>('exit')
+
+/** A signed-in game is still open (not finished) — worth asking about. */
+function hasOpenGame(): boolean {
+  const active = liveSession.value
+  return Boolean(gameMeta.value && active && active.status !== 'finished' && sessionsSignedIn.value)
 }
 
-// EXIT — cancel the game in flight and go back to the landing page. The deck
-// itself is untouched: it is saved in localStorage and nothing here deletes it.
-// The session is marked abandoned so it leaves the CONTINUE list.
-function onExit() {
-  abandonLive()
+// EXIT — leaving the game in flight asks SAVE GAME?: SAVE keeps it on the
+// CONTINUE list (status playing, resumable), DON'T SAVE marks it abandoned.
+function requestExit() {
+  if (hasOpenGame()) {
+    pendingLeave.value = 'exit'
+    exitDialog.value = true
+    return
+  }
+  void leaveGame('exit', false)
+}
+
+// NEW GAME mid-game leaves the current game too — same save question; a
+// finished game goes straight back to the deck picker.
+function requestNewGame() {
+  if (hasOpenGame()) {
+    pendingLeave.value = 'new-game'
+    exitDialog.value = true
+    return
+  }
+  void leaveGame('new-game', false)
+}
+
+/**
+ * Leave the game in flight and wait for the write to land before the screen
+ * changes: SAVE writes status `playing` (resumable), DON'T SAVE writes
+ * status `abandoned` (off the CONTINUE list). The deck itself is never touched.
+ */
+async function leaveGame(action: 'exit' | 'new-game', save: boolean) {
+  const meta = gameMeta.value
+  const active = liveSession.value
+  if (meta && active && active.status !== 'finished' && sessionsSignedIn.value) {
+    if (save) saveSession(sessionPayload(active, meta, 'playing'))
+    else abandonSession(sessionPayload(active, meta, 'abandoned'))
+    await flushSessions()
+  }
+  forgetOpenSession()
+  gameMeta.value = null
+  trackedSessionId = null
+  finishedSaved = false
+  resetSession()
   clear()
   freePlay.clear()
   playing.value = null
   showSetup.value = true
-  navigateTo('/')
+  if (action === 'exit') {
+    await navigateTo('/')
+  }
+  else if (route.query.session) {
+    await router.replace({ path: route.path, query: {} })
+  }
+}
+
+function saveAndLeave() {
+  const action = pendingLeave.value
+  exitDialog.value = false
+  void leaveGame(action, true)
+}
+
+function discardAndLeave() {
+  const action = pendingLeave.value
+  exitDialog.value = false
+  void leaveGame(action, false)
 }
 
 function onGoTo(index: number) {
@@ -420,6 +572,9 @@ useSeoMeta({
       <h1 class="gg-cr__title font-pixel">
         CLEVER DECKS
       </h1>
+      <p v-if="gameTitle" class="gg-cr__game font-pixel" data-game-name>
+        {{ gameTitle }}
+      </p>
       <p class="gg-cr__sub font-pixel">
         {{ subtitle }}
       </p>
@@ -483,8 +638,8 @@ useSeoMeta({
 
     <FreePlayBoard
       v-else-if="phase === 'play' && playing === 'free-play'"
-      @new-game="onNewGame"
-      @exit="onExit"
+      @new-game="requestNewGame"
+      @exit="requestExit"
     />
 
     <div v-else-if="phase === 'play' && playing === 'one-for-one' && session && card" class="gg-cr__table">
@@ -494,6 +649,7 @@ useSeoMeta({
           :index="session.currentIndex"
           :total="total"
           :mark="mark"
+          :marks="marks"
           :reader-name="reader?.name ?? 'You'"
           :answerer-name="answererName"
           :colours="session.colours"
@@ -537,12 +693,12 @@ useSeoMeta({
           class="gg-cr__btn gg-cr__btn--ghost font-pixel"
           data-exit-game
           aria-label="Exit game"
-          @click="onExit"
+          @click="requestExit"
         >
           EXIT
         </button>
 
-        <button type="button" class="gg-cr__btn gg-cr__btn--ghost font-pixel" @click="onNewGame">
+        <button type="button" class="gg-cr__btn gg-cr__btn--ghost font-pixel" @click="requestNewGame">
           NEW GAME
         </button>
       </aside>
@@ -572,7 +728,7 @@ useSeoMeta({
         <button type="button" class="gg-cr__btn gg-cr__btn--primary font-pixel" @click="onPlayAgain">
           PLAY AGAIN
         </button>
-        <button type="button" class="gg-cr__btn gg-cr__btn--ghost font-pixel" @click="onNewGame">
+        <button type="button" class="gg-cr__btn gg-cr__btn--ghost font-pixel" @click="requestNewGame">
           NEW SETUP
         </button>
         <NuxtLink to="/" class="gg-cr__btn gg-cr__btn--ghost font-pixel">
@@ -580,6 +736,45 @@ useSeoMeta({
         </NuxtLink>
       </div>
     </UiPixelPanel>
+
+    <!-- Leaving a game in flight: SAVE GAME? -->
+    <UModal v-model:open="exitDialog" :ui="MODAL_UI">
+      <template #header>
+        <h2 class="gg-cr__over-title font-pixel" data-exit-dialog>
+          SAVE GAME?
+        </h2>
+      </template>
+      <template #body>
+        <p class="gg-cr__over-sub font-pixel">
+          SAVE THIS GAME SO YOU CAN PICK IT UP LATER? DON'T SAVE MARKS IT ABANDONED.
+        </p>
+      </template>
+      <template #footer>
+        <div class="gg-cr__actions">
+          <UButton
+            class="font-pixel"
+            data-exit-save
+            :ui="{ base: BTN_PRIMARY }"
+            label="SAVE"
+            @click="saveAndLeave"
+          />
+          <UButton
+            class="font-pixel"
+            data-exit-discard
+            :ui="{ base: BTN_GHOST }"
+            label="DON'T SAVE"
+            @click="discardAndLeave"
+          />
+          <UButton
+            class="font-pixel"
+            data-exit-cancel
+            :ui="{ base: BTN_GHOST }"
+            label="CANCEL"
+            @click="exitDialog = false"
+          />
+        </div>
+      </template>
+    </UModal>
   </div>
 </template>
 
@@ -611,6 +806,13 @@ useSeoMeta({
   font-size: 8px;
   letter-spacing: 0.12em;
   color: var(--color-nes-cyan);
+}
+
+.gg-cr__game {
+  font-size: 10px;
+  letter-spacing: 0.1em;
+  color: var(--color-nes-white);
+  text-transform: uppercase;
 }
 
 /* Mobile: one column, card first, scoreboard + controls below. */

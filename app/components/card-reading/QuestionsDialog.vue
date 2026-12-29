@@ -747,19 +747,44 @@ function cancel() {
   min-width: 0;
 }
 
+/* min-width: 0 + max-width: 100%: a flex item defaults to min-width: auto, so
+   the long TAGS summary label forced this whole block wider than the slot
+   (measured 985px inside a 456px row) and everything spilled out of the modal.
+   The widths are pinned to the slot instead, and the label wraps below. */
 .gg-qdlg__tagpick {
   flex: 1 1 100%;
   display: flex;
   flex-direction: column;
   gap: 0.4rem;
+  min-width: 0;
+  max-width: 100%;
   border: 2px solid color-mix(in srgb, var(--color-nes-cyan) 30%, transparent);
   padding: 0.35rem;
+}
+
+/* Nuxt UI's default label span is `truncate` (nowrap + ellipsis) — with many
+   tags selected that single line is wider than the dialog. Let the summary wrap. */
+.gg-qdlg__tagpick-toggle {
+  min-width: 0;
+  max-width: 100%;
+  text-align: left;
+  justify-content: flex-start;
+}
+
+.gg-qdlg__tagpick-toggle :deep(span) {
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
+  overflow-wrap: anywhere;
+  text-align: left;
 }
 
 .gg-qdlg__tagpick-body {
   display: flex;
   flex-direction: column;
   gap: 0.45rem;
+  min-width: 0;
+  max-width: 100%;
   padding: 0.45rem 0.5rem 0.6rem;
 }
 
@@ -767,12 +792,16 @@ function cancel() {
   display: flex;
   flex-direction: column;
   gap: 0.35rem;
+  min-width: 0;
+  max-width: 100%;
   border: 2px solid color-mix(in srgb, var(--color-nes-cyan) 22%, transparent);
   padding: 0.3rem;
 }
 
 .gg-qdlg__taggroup-toggle {
   width: 100%;
+  min-width: 0;
+  max-width: 100%;
   text-align: left;
 }
 
@@ -780,6 +809,8 @@ function cancel() {
   display: flex;
   flex-direction: column;
   gap: 0.4rem;
+  min-width: 0;
+  max-width: 100%;
   padding: 0.15rem 0.1rem 0.25rem;
 }
 
@@ -800,23 +831,36 @@ function cancel() {
   color: color-mix(in srgb, var(--color-nes-white) 55%, transparent);
 }
 
-/* Selected tags: a chip per tag, worn in its category's identity colour. */
+/* Selected tags: a chip per tag, worn in its category's identity colour.
+   flex-wrap keeps them stacking into rows however many are selected; the
+   width caps keep a long chip inside the slot instead of pushing the row out. */
 .gg-qdlg__selected {
   display: flex;
   flex-wrap: wrap;
   gap: 0.3rem;
+  min-width: 0;
+  max-width: 100%;
   margin: 0;
   padding: 0;
   list-style: none;
+}
+
+.gg-qdlg__selected > li {
+  min-width: 0;
+  max-width: 100%;
 }
 
 .gg-qdlg__chip {
   display: inline-flex;
   align-items: center;
   gap: 0.3rem;
+  max-width: 100%;
   padding: 0.2rem 0.4rem;
   font-size: 8px;
   letter-spacing: 0.06em;
+  text-align: left;
+  white-space: normal;
+  overflow-wrap: anywhere;
   color: var(--color-nes-white);
   border: 2px solid var(--chip-colour, var(--color-nes-cyan));
   background: color-mix(in srgb, var(--chip-colour, var(--color-nes-cyan)) 30%, var(--color-nes-black));

@@ -94,6 +94,7 @@ test.describe('browser e2e — questions + decks', () => {
 
     // Deal the cards: the game starts with 6 turns dealt from the PB bank.
     await page.click('[aria-label="Deal the cards"]')
+    await page.click('[data-deal-continue]')
     await page.waitForSelector('.gg-rcard')
     await expect(page.locator('.gg-cr__sub').first()).toContainText('CARD 1 OF 6')
     await expect(page.locator('[data-card-count]')).toContainText('6 CARDS IN THE DECK')
@@ -117,8 +118,9 @@ test.describe('browser e2e — questions + decks', () => {
     const bankRows = await pbAdminList<{ external_id: string }>('questions', dealtIds.map(id => `external_id = "${id}"`).join(' || '))
     expect(new Set(bankRows.map(row => row.external_id)).size).toBe(new Set(dealtIds).size)
 
-    // EXIT abandons the game: it leaves the CONTINUE list (status abandoned).
+    // EXIT asks SAVE GAME? → DON'T SAVE abandons the game (leaves CONTINUE).
     await page.click('[data-exit-game]')
+    await page.click('[data-exit-discard]')
     await page.waitForURL(url => new URL(url).pathname === '/')
     await expectEventually(
       async () => {

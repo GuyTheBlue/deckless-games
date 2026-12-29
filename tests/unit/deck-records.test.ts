@@ -90,6 +90,8 @@ describe('deck-records — PocketBase → app decks', () => {
     expect(deck.settings.slotTags[1]).toEqual(['friends', 'hard'])
     expect(deck.settings.playerNames[0]).toBe('You')
     expect(deck.settings.playerColours[0]).toBe('#F44336')
+    // No answers_per_card column in an old row: the game type's default (one per card).
+    expect(deck.settings.answersPerCard).toBe('single')
     expect(deck.createdAt).toBe(Date.parse('2026-12-28T14:19:32.612Z'))
     expect(deck.updatedAt).toBe(Date.parse('2026-12-28T14:19:32.612Z'))
   })
@@ -109,6 +111,18 @@ describe('deck-records — PocketBase → app decks', () => {
     expect(deck.settings.playerColours.slice(0, 2)).toEqual(['#4CAF50', '#FFEB3B'])
     expect(deck.settings.slotTags[0]).toEqual(['friends', 'multiple-choice'])
     expect(deck.settings.slotTitles[0]).toBe('Round One')
+    // Free Play row with no answers_per_card column → the game type's default (multiple).
+    expect(deck.settings.answersPerCard).toBe('multiple')
+  })
+
+  it('reads an explicit answers_per_card off the row, whatever the game type', () => {
+    const singleOnFreePlay = deckFromRecords({ ...CUSTOM_DECK, answers_per_card: 'single' }, CUSTOM_SLOTS, deckTagNameIndex(TAGS))!
+    expect(singleOnFreePlay.settings.gameType).toBe('free-play')
+    expect(singleOnFreePlay.settings.answersPerCard).toBe('single')
+
+    const multipleOnOneForOne = deckFromRecords({ ...SYSTEM_DECK, answers_per_card: 'multiple' }, SYSTEM_SLOTS, deckTagNameIndex(TAGS))!
+    expect(multipleOnOneForOne.settings.gameType).toBe('one-for-one')
+    expect(multipleOnOneForOne.settings.answersPerCard).toBe('multiple')
   })
 
   it('skips unusable rows and groups slots by deck', () => {
@@ -142,6 +156,7 @@ describe('deck-records — app deck → PocketBase write payload', () => {
       ...defaultCardReadingSettings(),
       gameType: 'free-play',
       playerOrder: 'ascending',
+      answersPerCard: 'multiple',
       questionsPerCard: 2,
       turns: 3,
       difficulty: 'hard',
@@ -164,6 +179,7 @@ describe('deck-records — app deck → PocketBase write payload', () => {
     expect(payload.record.mode).toBe('multiple-choice')
     expect(payload.record.game_type).toBe('free-play')
     expect(payload.record.player_order).toBe('ascending')
+    expect(payload.record.answers_per_card).toBe('multiple')
     expect(payload.record.questions_per_card).toBe(2)
     expect(payload.record.turns).toBe(3)
     expect(payload.record.difficulty).toBe('hard')

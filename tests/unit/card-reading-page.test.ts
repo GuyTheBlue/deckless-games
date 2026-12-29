@@ -35,6 +35,15 @@ async function typeInDialog(selector: string, value: string) {
   await nextTick()
 }
 
+/** Click DEAL THE CARDS and confirm the deal dialog's CONTINUE (or type a name first). */
+async function dealCards(wrapper: Awaited<ReturnType<typeof mountPage>>, name = '') {
+  await wrapper.find('[aria-label="Deal the cards"]').trigger('click')
+  await nextTick()
+  if (name) await typeInDialog('[data-deal-name]', name)
+  dialogEl<HTMLButtonElement>('[data-deal-continue]').click()
+  await nextTick()
+}
+
 describe('card-reading page — active deck', () => {
   it('drops the active deck when the player leaves the page', async () => {
     const wrapper = await mountPage()
@@ -77,8 +86,7 @@ describe('card-reading page — EXIT in the game view', () => {
     await nextTick()
 
     expect(wrapper.find('.gg-deck').exists()).toBe(true)
-    await wrapper.find('[aria-label="Deal the cards"]').trigger('click')
-    await nextTick()
+    await dealCards(wrapper)
 
     // In the game view: an EXIT control sits on the table.
     const exit = wrapper.find('[data-exit-game]')
@@ -94,5 +102,38 @@ describe('card-reading page — EXIT in the game view', () => {
 
     // The deck is still saved: it is in the deck list, playable again.
     expect(wrapper.text()).toContain('SUNDAY NIGHT')
+  })
+})
+
+describe('card-reading page — game name', () => {
+  it('shows the custom name typed in the deal dialog as the in-game title', async () => {
+    const wrapper = await mountPage()
+    await nextTick()
+
+    await wrapper.find('[aria-label="Open Friends Trivia 6"]').trigger('click')
+    await nextTick()
+    await dealCards(wrapper, 'Friday Night Quiz')
+
+    expect(wrapper.find('[data-game-name]').exists()).toBe(true)
+    expect(wrapper.find('[data-game-name]').text()).toBe('Friday Night Quiz')
+    // The game really dealt under that name.
+    expect(wrapper.find('[data-exit-game]').exists()).toBe(true)
+
+    // Leave the game so the next test starts from a clean setup screen.
+    await wrapper.find('[data-exit-game]').trigger('click')
+    await vi.waitFor(() => {
+      expect(wrapper.find('[data-exit-game]').exists()).toBe(false)
+    })
+  })
+
+  it('falls back to the deck name in-game when no custom name was given', async () => {
+    const wrapper = await mountPage()
+    await nextTick()
+
+    await wrapper.find('[aria-label="Open Friends Trivia 6"]').trigger('click')
+    await nextTick()
+    await dealCards(wrapper)
+
+    expect(wrapper.find('[data-game-name]').text()).toBe('Friends Trivia 6')
   })
 })
