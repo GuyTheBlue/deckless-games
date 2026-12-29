@@ -329,8 +329,14 @@ async function resumeFromQuery() {
 
 // The resume link lands here on client-side navigation: read the record after
 // hydration (SSR paints the setup screen, as before).
-onMounted(() => {
+onMounted(async () => {
   void resumeFromQuery()
+  // Quick access (`?deck=<id>`) waits for the bank so the setup screen exists
+  // before the deck is selected — selecting it while the LOADING panel is up
+  // means the setup screen mounts with the id already set and its watcher
+  // never sees the change, so the deck card would never open.
+  await waitForBank()
+  await nextTick()
   void applyDeckFromQuery()
 })
 
