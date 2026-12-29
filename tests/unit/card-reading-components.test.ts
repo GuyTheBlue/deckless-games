@@ -199,6 +199,27 @@ describe('card-reading/Card.vue', () => {
     expect(wrapper.emitted('pick')).toEqual([[0]])
   })
 
+  it('shows the pack badge of the picked question — a mixed deck swaps it between series', async () => {
+    const friendsQ = makeCardQuestion('c1-f').question
+    const bbtQ = { ...makeCardQuestion('c1-b').question, tags: ['bbt', 'season 2'] }
+    const card = makeCard('c1', [
+      makeCardQuestion('c1-f', { question: { ...friendsQ, tags: ['friends', 'season 1'] } }),
+      makeCardQuestion('c1-b', { question: bbtQ })
+    ], 0)
+    const wrapper = mount(CardReadingCard, { props: { ...baseProps, card }, global })
+
+    expect(wrapper.find('[data-pack-badge]').text()).toBe('FRIENDS')
+
+    await wrapper.setProps({ card: makeCard('c1', card.questions, 1) })
+    expect(wrapper.find('[data-pack-badge]').text()).toBe('THE BIG BANG THEORY')
+
+    // A question with no series tag shows no pack badge at all.
+    await wrapper.setProps({
+      card: makeCard('c1', [makeCardQuestion('c1-x', { question: { ...friendsQ, tags: ['apartments'] } })], 0)
+    })
+    expect(wrapper.find('[data-pack-badge]').exists()).toBe(false)
+  })
+
   it('shows the answer and emits a verdict once revealed', async () => {
     const wrapper = mount(CardReadingCard, {
       props: {

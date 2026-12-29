@@ -87,7 +87,8 @@ app/
   utils/games.ts              games registry (feature-gated)
   types/game.ts               Card, Question, GameSession, GameSummary
   assets/css/main.css         Tailwind + Nuxt UI + retro palette tokens
-data/friends-questions.json   Friends bank (1,180 questions from the XLSX dataset) — the offline fallback; PocketBase's `questions` collection is the live bank
+data/friends-questions.json   Friends bank (1,180 questions from the XLSX dataset) — offline fallback
+data/bbt-questions.json       The Big Bang Theory bank (1,395 questions from the XLSX dataset) — offline fallback; PocketBase's `questions` collection is the live bank
 layers/core/                  shell layer: NavBar, auth stub
 layers/trivia/                trivia layer: rules engine (auto-imported utils)
   app/utils/question-tags.ts       tag model: categories, AND-across/OR-within-slot matching, tag catalog
@@ -127,7 +128,9 @@ docs/e2e-browser-tests.md     browser E2E suite: stack launcher, specs, cleanup
 - **Decks** — a deck is a named, described CONFIGURATION of the one game
   (Clever Decks): `{ id, name, description, mode, settings, isDefault,
   createdAt, updatedAt }`. `Friends Trivia 6`, `Friends Trivia 10`,
-  `Mixed Trivia 6` and `Friends Trivia — Multiple Choice` ship as hard defaults
+  `Mixed Trivia 6`, `Friends Trivia — Multiple Choice`, `The Big Bang Theory Trivia 6`,
+  `The Big Bang Theory Trivia 10` and `The Big Bang Theory — Multiple Choice` ship as
+  seeded system decks (the Friends ones also stay as code defaults)
   (`isDefault`) — they can be played or copied, never altered. The player saves
   their own decks to localStorage (`guy-games:card-reading:decks`) and deletes
   them again; a legacy `guy-games:card-reading:presets` blob is migrated on

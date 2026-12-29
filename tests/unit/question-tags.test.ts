@@ -6,8 +6,10 @@ import {
   filterTagGroups,
   normaliseTag,
   normaliseTags,
+  packDisplayName,
   questionEpisodeLabel,
   questionMatchesTags,
+  questionPackLabel,
   questionSeries,
   questionTags,
   questionsMatchingAnySlot,
@@ -110,6 +112,26 @@ describe('questionTags — multi-tag questions', () => {
     expect(questionSeries(q('x', ['friends', 'season 1']))).toEqual(['friends'])
     expect(questionSeries(q('x', ['bbt']))).toEqual(['bbt'])
     expect(questionSeries(q('x', ['apartments']))).toEqual([])
+  })
+})
+
+describe('pack badge — packDisplayName / questionPackLabel', () => {
+  it('maps the series tag to the badge label the table sees', () => {
+    expect(packDisplayName('friends')).toBe('FRIENDS')
+    expect(packDisplayName('bbt')).toBe('THE BIG BANG THEORY')
+  })
+
+  it('normalises messy tags and never renders blank for an unknown series', () => {
+    expect(packDisplayName(' FRIENDS ')).toBe('FRIENDS')
+    expect(packDisplayName('LOTR')).toBe('LOTR')
+    expect(packDisplayName('')).toBe('')
+    expect(packDisplayName(null)).toBe('')
+  })
+
+  it('reads the pack badge off the question tags, empty when it has no series', () => {
+    expect(questionPackLabel(q('x', ['friends', 'season 1']))).toBe('FRIENDS')
+    expect(questionPackLabel(q('x', ['bbt', 'season 3', 'hard']))).toBe('THE BIG BANG THEORY')
+    expect(questionPackLabel(q('x', ['apartments']))).toBe('')
   })
 })
 

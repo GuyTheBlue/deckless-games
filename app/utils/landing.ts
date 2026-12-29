@@ -12,6 +12,9 @@ export const MAX_GOLDEN_DECKS = 2
 /** The Friends pack, shown as its dotted logo wordmark. */
 export const FRIENDS_LOGO = 'F•R•I•E•N•D•S'
 
+/** The Big Bang Theory pack wordmark — the show's logo is spelled out. */
+export const BBT_LOGO = 'The Big Bang Theory'
+
 /** The Buy Me a Coffee banner copy (verbatim, per the Boss's correction). */
 export const COFFEE_BANNER_COPY = 'Someone needs to stay awake to make all this. And free. Please buy me a coffee :)'
 

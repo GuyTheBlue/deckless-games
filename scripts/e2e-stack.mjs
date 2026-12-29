@@ -6,8 +6,9 @@
  *
  *   1. a FRESH PocketBase data dir  (tests/e2e/.tmp/pb_data — wiped on every start)
  *   2. the superuser upserted        (admin@example.com / admin123 by default)
- *   3. migrations + hooks applied   (schema, packs, tags, 4 system decks)
- *   4. the Friends question bank imported from data/friends-questions.json (1180 questions)
+ *   3. migrations + hooks applied   (schema, packs, tags, 7 system decks)
+ *   4. the question banks imported from data/*-questions.json
+ *      (Friends 1180 + Big Bang Theory 1395 = 2575 questions)
  *   5. a Nuxt dev server pointed at THAT PocketBase (NOT the dev instance)
  *   6. teardown — kill both, delete the temp data dir (clean after every run)
  *
@@ -156,9 +157,9 @@ async function main() {
   await waitFor(`${PB_URL}/api/health`, 30000, 'PocketBase')
   log(`PocketBase ready on ${PB_URL}`)
 
-  // 3. Import the Friends question bank (packs/tags/system decks come from migrations).
+  // 3. Import the question banks (packs/tags/system decks come from migrations).
   const imported = runSync(process.execPath, [
-    'scripts/pocketbase-import.mjs', '--pack', 'friends'
+    'scripts/pocketbase-import.mjs'
   ], {
     PB_URL,
     PB_SUPERUSER_EMAIL: PB_EMAIL,

@@ -45,6 +45,7 @@ test.describe('browser e2e — landing page layout', () => {
     await expect(lonely.locator('.gg-deckchoice__title')).toHaveText('LONELY DECKS')
     await expect(lonely).toContainText('PACKS AVAILABLE')
     await expect(lonely.locator('[data-friends-logo]')).toHaveText('F•R•I•E•N•D•S')
+    await expect(lonely.locator('[data-bbt-logo]')).toHaveText('The Big Bang Theory')
     await expect(lonely.locator('.gg-deckchoice__cta')).toHaveText('PRESS START >')
 
     /* ---- POPULAR DECKS coming-soon card (2+ devices) -------------------- */

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { Question } from '~/types/game'
-import { questionEpisodeLabel } from '~~/layers/trivia/app/utils/question-tags'
+import { questionEpisodeLabel, questionPackLabel } from '~~/layers/trivia/app/utils/question-tags'
 
 // The question side of a card: difficulty chip, theme colour strip, the prompt.
 const props = defineProps<{
@@ -9,11 +9,15 @@ const props = defineProps<{
 
 /** "S1 E5 · The One with the Thumb" from the display fields ('' = none). */
 const episodeMeta = computed(() => questionEpisodeLabel(props.question))
+
+/** Which series the question belongs to — the pack badge ('' = no pack tag). */
+const packBadge = computed(() => questionPackLabel(props.question))
 </script>
 
 <template>
   <div class="gg-prompt">
     <div class="gg-prompt__meta">
+      <span v-if="packBadge" class="gg-prompt__chip gg-prompt__chip--pack font-pixel" data-pack-badge>{{ packBadge }}</span>
       <span class="gg-prompt__chip font-pixel">{{ question.difficulty }}</span>
       <span class="gg-prompt__chip gg-prompt__chip--type font-pixel">{{ question.type }}</span>
       <span class="gg-prompt__swatch" :style="{ background: question.color }" aria-hidden="true" />
@@ -53,6 +57,14 @@ const episodeMeta = computed(() => questionEpisodeLabel(props.question))
 
 .gg-prompt__chip--type {
   background: var(--color-nes-white);
+}
+
+/* Pack badge — which series the question belongs to (e.g. FRIENDS, BBT). */
+.gg-prompt__chip--pack {
+  color: var(--color-nes-white);
+  background: var(--color-nes-blue);
+  border: 2px solid var(--color-nes-white);
+  border-radius: 999px;
 }
 
 /* Episode coordinates from the display fields (S1 E5 · The One with the ...). */
