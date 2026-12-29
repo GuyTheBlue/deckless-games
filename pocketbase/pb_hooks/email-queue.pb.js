@@ -76,8 +76,24 @@ cronAdd("email_queue_worker", "* * * * *", () => {
   if (envHost && envUser && envPass) {
     const portRaw = parseInt(($os.getenv("NUXT_SMTP_PORT") || "").trim(), 10)
     const envPort = portRaw > 0 ? portRaw : 465
-    const envFrom = ($os.getenv("NUXT_SMTP_FROM") || envUser).trim()
-    const envFromName = ($os.getenv("NUXT_SMTP_FROM_NAME") || "Deckless Card Bored Games").trim()
+    // NUXT_SMTP_FROM must be a BARE address: PocketBase puts senderAddress
+    // straight into the From header, so a "Name <addr>" string there produces
+    // a malformed From and an SMTP 501 ("@ or . expected after ...") — seen on
+    // the xneelo box 2026-12-29. Tolerate the mailbox form anyway by pulling
+    // the address out of <angle brackets>, and fall back to the leading text
+    // as the display name when NUXT_SMTP_FROM_NAME is unset.
+    const rawFrom = ($os.getenv("NUXT_SMTP_FROM") || envUser).trim()
+    let envFrom = rawFrom
+    let embeddedName = ""
+    const lt = rawFrom.indexOf("<")
+    const gt = rawFrom.indexOf(">", lt + 1)
+    if (lt >= 0 && gt > lt) {
+      envFrom = rawFrom.slice(lt + 1, gt).trim()
+      embeddedName = rawFrom.slice(0, lt).trim().replace(/^"|"$/g, "").trim()
+    }
+    const envFromName = ($os.getenv("NUXT_SMTP_FROM_NAME") || "").trim()
+      || embeddedName
+      || "Deckless Card Bored Games"
     const envTls = envPort === 465
 
     const current = app.settings()
