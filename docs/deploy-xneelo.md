@@ -12,7 +12,7 @@
 
 ## Box state (inventoried live, 2026-12-29)
 
-- **Host:** x86_64 Ubuntu, 2 GB RAM (1.15 GB available), 8.7 GB disk (3.5 GB free, 60 % used), **Node v22.23.5** at `/usr/bin/node`.
+- **Host:** x86_64 Ubuntu, 2 GB RAM (1.15 GB available), 8.7 GB disk (3.5 GB free, 60 % used). **Node 24 (v24.24.0)** via nvm at `/opt/nvm/current/bin/node`; the system **Node v22.23.5** stays at `/usr/bin/node` (provisioned 2026-12-29, `t_d0599723@guy-games`).
 - **Ports in use:** apps 3000 (kgcstaff), 3020 (demo), 3030 (sandbox); PocketBase 8090 / 8091 / 8092; Caddy 80/443 + admin 2019; ssh 22.
   **Allocated for this app:** app **3040**, PocketBase **8093** (both free).
 - **/opt on box:** `pb-backups`, `pb-demo`, `pb-kgcstaff`, `pb-sandbox`, `tappdraw*`. **No** `/opt/deckless`, `/opt/pb-deckless`; no `deckless` user yet. `pbuser` exists (uid 999, home `/opt/pb-prod`).
@@ -21,12 +21,20 @@
 - **Existing PB binaries are v0.22.22** — see blocker #1.
 - **Tools on box:** `sqlite3`, `unzip`, `curl`, `jq`, `node` all present. GitHub release download of PocketBase 0.40.6 returns HTTP 200 from the box.
 
+## Node 24 provisioning (2026-12-29, `t_d0599723@guy-games`)
+
+- **nvm v0.42.0** cloned to `/opt/nvm` (root-owned, world-readable), `NVM_DIR=/opt/nvm`. Node **v24.24.0** installed under `/opt/nvm/versions/node/v24.24.0`; stable pointer `/opt/nvm/current -> versions/node/v24.24.0` (exec `/opt/nvm/current/bin/node`). `nvm alias default 24`.
+- The system **Node v22.23.5** at `/usr/bin/node` (apt nodejs 22.23.5-1nodesource1) was left untouched — anything still calling `node` gets 22.
+- All three tappdraw `run-release.sh` wrappers (`/opt/tappdraw-{kgcstaff,demo,sandbox}/shared/run-release.sh`) now exec Node 24 (with fallback to `/usr/bin/node`); originals kept beside them as `run-release.sh.pre-node24`. Same change in `deploy/xneelo/run-release.sh`.
+- Smoke-verified: Node 24 boots the live kgcstaff bundle on a spare port (302, same as live). `tappdraw-kgcstaff`, `tappdraw-demo`, `tappdraw-sandbox` still answer 302 on 3000/3020/3030 (public URLs included) and pick up Node 24 on their next restart — **an unattended worker cannot restart units**, so that restart is an interactive step.
+- PocketBase binaries and the email workers are untouched.
+
 ## Blockers / findings (fix before deploy)
 
 1. **PocketBase version.** The app's 21 migrations + 3 hooks target **PocketBase 0.40.6** (0.23+ JSVM: `migrate((app) => ...)`, `new Collection({fields})`, `_superusers`). Every PB instance on the box runs **0.22.22** — do **not** reuse those binaries. Provision `/opt/pb-deckless/pocketbase` from the 0.40.6 linux_amd64 release:
    `https://github.com/pocketbase/pocketbase/releases/download/v0.40.6/pocketbase_0.40.6_linux_amd64.zip`.
    (Fresh 0.40.6 data dir applies all migrations + seeds cleanly — verified locally today.)
-2. **Node major mismatch.** Local build machine runs Node v24.12.0; box runs **v22.23.5** and `run-release.sh` execs `/usr/bin/node`. **Build with Node 22** (fetch Node 22.23.5, put it first on `PATH` for the `pnpm build`/`box-deploy` run; `node -v` must print `v22.23.5`). `build.node_version` is set to `v22.23.5` in the box-deploy client so `release.json` records it.
+2. ~~**Node major mismatch.**~~ **Resolved 2026-12-29 (`t_d0599723@guy-games`):** nvm v0.42.0 is installed system-wide at `/opt/nvm` with **Node v24.24.0** (`/opt/nvm/current` → `versions/node/v24.24.0`, world-readable). The deploy `run-release.sh` execs `/opt/nvm/current/bin/node` (falls back to `/usr/bin/node` if missing), and the three tappdraw `run-release.sh` wrappers on the box were patched the same way. Local build machine runs Node v24.12.0 — same major. `build.node_version` is `v24.24.0` in the box-deploy client so `release.json` records the box runtime. **Note: tappdraw services only pick up Node 24 on their next restart** (an unattended worker cannot restart services — the restart is an interactive step).
 3. **`maintenance_notices` collection was missing.** `box-deploy deploy` aborts before the swap if its `notice` step fails, and that step writes one record into `maintenance_notices` (plus `doctor` checks it). **Added this card:** migration `pocketbase/pb_migrations/1798660000_maintenance_notices_collection.js` (message/graceSeconds/release; public read, superuser write). Tested on a fresh 0.40.6 DB: superuser POST → 200, anonymous list → 200, anonymous POST → 403.
 4. **box-deploy config wants `DEPLOYED_STORE`; this app uses `DEPLOYED_SKIN` (default only).** Config sets `DEPLOYED_STORE: ""` (validator's default-skin rule) plus `DEPLOYED_SKIN: "default"` (what `nuxt.config.ts` reads). No app change; no re-skin needed.
 5. **`doctor` `super-admin` check will report FAIL.** It probes for `users.role = 'SUPER_ADMIN'` (tappdraw convention); this app's roles are `player | admin` and its superuser is PocketBase's `_superusers`. Cosmetic — `doctor` is read-only and not part of the deploy pipeline. Leave as known mismatch unless we standardise role names later.
@@ -41,7 +49,7 @@
 - `deploy/xneelo/` — box-side artifacts, ready to install:
   - `deckless@.service` — systemd template unit, port 3040, `EnvironmentFile=` lines after `Environment=` so `release.env` can override the port.
   - `pocketbase-deckless.service` — PB 0.40.6 on `:8093`, `EnvironmentFile=/opt/pb-deckless/pb.env`.
-  - `run-release.sh` — execs `/usr/bin/node` on `server/index.mjs` (flat output that `box-deploy stage` uploads) or `.output/server/index.mjs`.
+  - `run-release.sh` — execs Node 24 (`/opt/nvm/current/bin/node`, fallback `/usr/bin/node`) on `server/index.mjs` (flat output that `box-deploy stage` uploads) or `.output/server/index.mjs`.
   - `Caddyfile.blocks` — app + PB site blocks (PB `/_/*` → 403).
   - `app.env.example`, `pb.env.example` — key names with comments, no values.
   - `box-deploy-client.json` — the `deckless` client snippet.
@@ -68,9 +76,9 @@ Everything in this section changes the box. Do it in order.
    `PB_URL=http://127.0.0.1:8093` isn't reachable from the Mac directly; run it on the box or via SSH tunnel (`ssh -L 8093:127.0.0.1:8093 ubuntu@154.65.97.160`) then
    `PB_URL=http://127.0.0.1:8093 PB_SUPERUSER_EMAIL=… PB_SUPERUSER_PASSWORD=… node scripts/pocketbase-import.mjs --pack friends`
    Expect `questions 1180 · tags 507`.
-7. **Deploy the app** — build + deploy via box-deploy with Node 22 on the path (clean tree, on the commit to ship):
+7. **Deploy the app** — build + deploy via box-deploy on Node 24 (clean tree, on the commit to ship):
    - Merge `feat/pocketbase-schema` → `dev` → `main` per git-flow; push only on Batman's word.
-   - `PATH=<node22-bin>:$PATH node -v` → `v22.23.5`; `box-deploy deploy --client deckless` (preflight `git status`/`lint`/`typecheck`/`test`/`build` → stage → release.json → migrate → pb-bootstrap → notice → swap+health → audit). `--dry-run` first.
+   - `node -v` → `v24.x` (local Mac is v24.12.0, box runtime v24.24.0); `box-deploy deploy --client deckless` (preflight `git status`/`lint`/`typecheck`/`test`/`build` → stage → release.json → migrate → pb-bootstrap → notice → swap+health → audit). `--dry-run` first.
    - The tool's `migrate` step pushes `pocketbase/pb_migrations` + `pb_hooks` to `/opt/pb-deckless/` (backup first) and reports pending; `pb-bootstrap` creates the superuser if absent; `notice` writes a `maintenance_notices` record (grace 60 s); `swap` enables/starts `deckless@<sha>`, health-checks `127.0.0.1:3040`; `audit` appends to `/var/log/box-deploy/audit.jsonl`.
    - Since the tool never restarts PB by default, run `box-deploy pb-restart --client deckless` if migrations were pushed after PB started (or do step 5 after the migrate step).
 8. **Admin user** — register at `/register` with Batman's chosen email, promote to `role=admin` via PB superuser API; verify `/admin` loads.

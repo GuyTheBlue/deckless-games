@@ -39,7 +39,7 @@
         "DEPLOYED_SKIN": "default"
       },
       "output_dir": ".output",
-      "node_version": "v22.23.5",
+      "node_version": "v24.24.0",
       "gates": ["lint", "typecheck", "test"]
     },
     "notice": {

@@ -6,8 +6,10 @@
 #   releases/<rel>/server/index.mjs           (build output dir uploaded flat
 #                                              — what `box-deploy stage` does:
 #                                              it tars the CONTENTS of .output)
-# Node: /usr/bin/node is v22.23.5 on the xneelo box. Build locally on the same
-# Node major (22) so the bundle matches the runtime.
+# Node: the box runtime is Node 24 via nvm — /opt/nvm/current/bin/node (v24.24.0,
+# installed 2026-12-29 alongside the system Node 22 at /usr/bin/node). Falls back
+# to /usr/bin/node if the nvm path is ever missing. Build locally on Node 24
+# (v24.12.0 on the Mac) so the bundle matches the runtime.
 set -eu
 
 REL_NAME="${1:-}"
@@ -29,7 +31,10 @@ for candidate in \
 do
     if [ -f "$candidate" ]; then
         echo "run-release.sh: starting $candidate on ${HOST:-127.0.0.1}:${PORT:-3040}"
-        exec /usr/bin/node "$candidate"
+        NODE_BIN="${NODE_BIN:-/opt/nvm/current/bin/node}"
+        [ -x "$NODE_BIN" ] || NODE_BIN=/usr/bin/node
+        echo "run-release.sh: node $("$NODE_BIN" -v) ($NODE_BIN)"
+        exec "$NODE_BIN" "$candidate"
     fi
 done
 
