@@ -59,6 +59,7 @@ const {
   decks,
   activeDeckId,
   decksWarning,
+  decksLoading,
   loadSettings,
   updateSettings,
   resetSettings,
@@ -66,7 +67,9 @@ const {
   copyDeck,
   deleteDeck,
   updateDeck,
-  selectDeck
+  selectDeck,
+  applyDeckById,
+  setDeckFavourite
 } = useCardReadingSettings()
 // The stored settings are read after hydration so SSR paints the defaults.
 onMounted(loadSettings)
@@ -328,7 +331,23 @@ async function resumeFromQuery() {
 // hydration (SSR paints the setup screen, as before).
 onMounted(() => {
   void resumeFromQuery()
+  void applyDeckFromQuery()
 })
+
+/**
+ * Quick access from the landing page: `/game/card-reading?deck=<id>` opens
+ * that deck's card view. Custom decks arrive from PocketBase after hydration,
+ * so give the deck list a moment to include it before giving up.
+ */
+async function applyDeckFromQuery() {
+  const id = String(route.query.deck ?? '').trim()
+  if (!id) return
+  const startedAt = Date.now()
+  while (!decks.value.some(deck => deck.id === id) && decksLoading.value && Date.now() - startedAt < RESUME_BANK_WAIT_MS) {
+    await new Promise(resolve => setTimeout(resolve, 50))
+  }
+  if (decks.value.some(deck => deck.id === id)) applyDeckById(id)
+}
 
 // Re-entering the page with a live session resumes play; a cold load starts
 // at setup (also what SSR renders, so the setup screen is crawlable).
@@ -469,6 +488,11 @@ function onDeleteDeck(id: string) {
 /** SAVE over a custom deck in place (rename + description + current settings). */
 function onUpdateDeck(id: string, form: { name: string, description: string }) {
   updateDeck(id, form)
+}
+
+/** Star / unstar a custom deck as a golden deck (landing page quick access). */
+function onFavouriteDeck(id: string, favourite: boolean) {
+  setDeckFavourite(id, favourite)
 }
 
 /** A deck that opens another play page (the multiple-choice deck) — go there. */
@@ -633,6 +657,7 @@ useSeoMeta({
       @copy-deck="onCopyDeck"
       @update-deck="onUpdateDeck"
       @delete-deck="onDeleteDeck"
+      @favourite-deck="onFavouriteDeck"
       @play-route="onPlayRoute"
     />
 

@@ -1,14 +1,16 @@
 <script setup lang="ts">
 import { availableGames } from '~/utils/games'
+import { goldenDecksFor } from '~/utils/landing'
 
-// Landing page: retro title block + the game menu. A signed-in player also
-// gets their unfinished games (CONTINUE GAME) and finished-game history
-// (GAME HISTORY) — both come from PocketBase and only render when there is
-// something to show.
+// Landing page: retro title block, the category menu (golden decks + Clever
+// Decks + coming-soon categories), the player's unfinished games and finished
+// history (both come from PocketBase and only render when there is something
+// to show), and the Buy Me a Coffee banner once the page scrolls.
 const config = useRuntimeConfig()
 const games = computed(() => availableGames(config.public.features))
 
 const { isSignedIn } = useAuth()
+const { customDecks, loadDecks } = useDecks()
 const {
   playing: resumable,
   results: history,
@@ -18,10 +20,17 @@ const {
   loadResults
 } = useGameSessions()
 
+/** The signed-in player's starred custom decks — at most two, inside the category box. */
+const goldenDecks = computed(() => goldenDecksFor(customDecks.value, isSignedIn.value))
+
+/** The Buy Me a Coffee banner only appears when the page has more rows than the viewport. */
+const scrollable = usePageScrollable()
+
 // The lists need the session cookie, and the page must paint for guests too —
 // so they are read after hydration (SSR renders the menu alone, as before).
 onMounted(() => {
   if (!isSignedIn.value) return
+  void loadDecks()
   void loadPlaying(true)
   void loadResults(true)
 })
@@ -47,13 +56,15 @@ useSeoMeta({
       {{ sessionsWarning }}
     </p>
 
-    <LandingGameMenu :games="games" />
+    <LandingCategories :games="games" :golden-decks="goldenDecks" />
 
     <LandingGameHistory v-if="history.length" :results="history" />
 
     <div class="gg-landing__coffee">
       <BuyMeACoffee />
     </div>
+
+    <LandingCoffeeBanner v-if="scrollable" />
   </div>
 </template>
 

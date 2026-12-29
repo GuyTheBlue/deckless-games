@@ -72,6 +72,7 @@ export interface PbDeckRecord {
   answers_per_card?: string
   players?: unknown
   is_system?: boolean
+  favourite?: boolean
   created?: string
   updated?: string
 }
@@ -107,6 +108,7 @@ export interface DeckWritePayload {
     player_order: PlayerOrder
     answers_per_card: AnswersPerCard
     players: { name: string, colour: string }[]
+    favourite: boolean
   }
   slots: DeckSlotPayload[]
 }
@@ -124,6 +126,8 @@ export interface DeckWriteDraft {
   name: string
   description: string
   mode: DeckMode
+  /** Starred (golden) deck. Missing / false = not starred. */
+  favourite?: boolean
   settings: CardReadingSettings
 }
 
@@ -279,6 +283,7 @@ export function deckFromRecords(
     mode: normaliseDeckMode(record.mode),
     settings,
     isDefault: isSystem,
+    ...(record.favourite === true ? { favourite: true } : {}),
     createdAt,
     updatedAt
   }
@@ -316,6 +321,7 @@ export function storedDeckFromDeck(deck: CardReadingDeck): StoredCardReadingDeck
     description: deck.description,
     mode: deck.mode,
     settings: deck.settings,
+    ...(deck.favourite === true ? { favourite: true } : {}),
     createdAt: deck.createdAt ?? 0,
     updatedAt: deck.updatedAt ?? 0
   }
@@ -364,7 +370,8 @@ export function deckWritePayload(
       player_count: settings.playerCount,
       player_order: settings.playerOrder,
       answers_per_card: settings.answersPerCard,
-      players: seatsFromSettings(settings)
+      players: seatsFromSettings(settings),
+      favourite: draft.favourite === true
     },
     slots
   }

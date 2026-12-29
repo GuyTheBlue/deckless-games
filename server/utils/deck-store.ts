@@ -79,6 +79,7 @@ export function deckDraftFromBody(body: unknown): DeckWriteDraft {
     name?: unknown
     description?: unknown
     mode?: unknown
+    favourite?: unknown
     settings?: unknown
   }
   const name = normaliseDeckName(source.name)
@@ -89,6 +90,7 @@ export function deckDraftFromBody(body: unknown): DeckWriteDraft {
     name,
     description: normaliseDeckDescription(source.description),
     mode: normaliseDeckMode(source.mode),
+    favourite: source.favourite === undefined ? undefined : source.favourite === true,
     settings: normaliseCardReadingSettings(source.settings ?? {})
   }
 }
@@ -181,7 +183,8 @@ export async function updateDeckForOwner(
   }
 
   const tags = await loadDeckTags(pb)
-  const payload = deckWritePayload(draft, deckTagIdIndex(tags))
+  const favourite = draft.favourite === undefined ? existing.favourite === true : draft.favourite === true
+  const payload = deckWritePayload({ ...draft, favourite }, deckTagIdIndex(tags))
 
   await pb.collection('decks').update(deckId, payload.record)
   await syncDeckSlots(pb, deckId, payload.slots)

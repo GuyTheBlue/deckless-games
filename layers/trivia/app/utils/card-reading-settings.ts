@@ -548,6 +548,8 @@ export interface CardReadingDeck {
   settings: CardReadingSettings
   /** True for the hard defaults that ship with the game (cannot be altered, only copied). */
   isDefault: boolean
+  /** True when the owner starred this custom deck (a "golden deck"). Never set on hard defaults. */
+  favourite?: boolean
   /** Epoch ms the deck was first saved (undefined for hard defaults). */
   createdAt?: number
   /** Epoch ms the deck was last saved/updated (undefined for hard defaults). */
@@ -561,6 +563,8 @@ export interface StoredCardReadingDeck {
   description: string
   mode: DeckMode
   settings: CardReadingSettings
+  /** True when the owner starred this deck (the golden-deck quick access list). */
+  favourite?: boolean
   /** Epoch ms the deck was first saved. */
   createdAt: number
   /** Epoch ms the deck was last saved/updated. */
@@ -572,6 +576,7 @@ export interface DeckDraft {
   name?: unknown
   description?: unknown
   mode?: unknown
+  favourite?: unknown
   settings: CardReadingSettings
 }
 
@@ -789,6 +794,8 @@ export function parseCustomDecks(raw: string | null | undefined): StoredCardRead
       description: normaliseDeckDescription(source.description),
       mode: normaliseDeckMode(source.mode),
       settings,
+      // Only a starred deck carries the key, so an unstarred stored deck keeps its old shape.
+      ...(source.favourite === true ? { favourite: true } : {}),
       createdAt: timestampOf(source.createdAt, updatedAt),
       updatedAt
     })
@@ -862,12 +869,14 @@ export function saveCustomDeck(
   const existing = readCustomDecks(storage)
   const at = existing.findIndex(deck => deck.id === id)
   const stamp = timestampOf(now, 0)
+  const favourite = draft.favourite === undefined ? existing[at]?.favourite === true : draft.favourite === true
   const next: StoredCardReadingDeck = {
     id,
     name: clean,
     description: normaliseDeckDescription(draft.description),
     mode: normaliseDeckMode(draft.mode),
     settings: snapshot,
+    ...(favourite ? { favourite: true } : {}),
     createdAt: at >= 0 ? existing[at]!.createdAt || stamp : stamp,
     updatedAt: stamp
   }
@@ -918,12 +927,14 @@ export function updateCustomDeck(
   const stamp = timestampOf(now, 0)
   const nextName = normaliseDeckName(draft.name) || current.name
   const settings = normaliseCardReadingSettings(draft.settings)
+  const favourite = draft.favourite === undefined ? current.favourite === true : draft.favourite === true
   const next: StoredCardReadingDeck = {
     id: rekeyDeckId(existing, current.id, nextName),
     name: nextName,
     description: draft.description === undefined ? current.description : normaliseDeckDescription(draft.description),
     mode: draft.mode === undefined ? current.mode : normaliseDeckMode(draft.mode),
     settings,
+    ...(favourite ? { favourite: true } : {}),
     createdAt: current.createdAt || stamp,
     updatedAt: stamp
   }

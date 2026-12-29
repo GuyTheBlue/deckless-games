@@ -110,6 +110,7 @@ Migration chain (`pocketbase migrate up` applies all 8 in this order):
 | `1798560000_game_sessions_state_field.js` | adds `game_sessions.state` (json 256 KB) — the resume snapshot (§9) |
 | `1798580000_users_role_field.js` | adds `users.role` select (`player` \| `admin`) + backfills existing users with `player` |
 | `1798630000_game_sessions_name_field.js` | adds optional `name` text(60) to `game_sessions` + `game_results` (custom game name from the deal dialog) |
+| `1798640000_decks_favourite_field.js` | adds `decks.favourite` bool — starred "golden" custom decks for the landing page quick access |
 
 Plus hooks in `pocketbase/pb_hooks/`:
 
@@ -219,6 +220,7 @@ Rules: list/view `public` · create/update/delete superuser only
 | `player_order` | select[default \| ascending \| descending] | yes | |
 | `players` | json(2000) | no | Seat snapshot: `[{name, colour}]` |
 | `is_system` | bool | no | Shipped default deck — readable by all, writable by none but superuser |
+| `favourite` | bool | no | Starred ("golden") custom deck — the landing page quick-access list (max 2). Never set on system decks |
 
 Indexes:
 ```sql
